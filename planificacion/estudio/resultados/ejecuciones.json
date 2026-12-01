@@ -1,0 +1,846 @@
+[
+  {
+    "ejecucion": "A-nucleo",
+    "estado": "UNKNOWN",
+    "segundos": 79.99,
+    "condiciones": {
+      "cad": true,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "minute",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "A-pista",
+    "estado": "UNKNOWN",
+    "segundos": 150.4,
+    "condiciones": {
+      "cad": true,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "A",
+    "estado": "UNKNOWN",
+    "segundos": 90.07,
+    "condiciones": {
+      "cad": true,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "A2",
+    "estado": "UNKNOWN",
+    "segundos": 180.3,
+    "condiciones": {
+      "cad": true,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "five",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "B-etapa-1",
+    "estado": "UNKNOWN",
+    "segundos": 65.02,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "B-pista",
+    "estado": "UNKNOWN",
+    "segundos": 150.48,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "B",
+    "estado": "UNKNOWN",
+    "segundos": 90.1,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "B2",
+    "estado": "UNKNOWN",
+    "segundos": 150.06,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "B3",
+    "estado": "INFEASIBLE",
+    "segundos": 134.0,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "B4",
+    "estado": "INFEASIBLE",
+    "segundos": 194.68,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "B5",
+    "estado": "INFEASIBLE",
+    "segundos": 149.51,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "C-etapa-1",
+    "estado": "UNKNOWN",
+    "segundos": 65.13,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "five",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "C-pista",
+    "estado": "UNKNOWN",
+    "segundos": 150.3,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "C",
+    "estado": "UNKNOWN",
+    "segundos": 90.06,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "C2",
+    "estado": "UNKNOWN",
+    "segundos": 240.37,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "D-pista",
+    "estado": "UNKNOWN",
+    "segundos": 150.38,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "D",
+    "estado": "UNKNOWN",
+    "segundos": 90.02,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "D2",
+    "estado": "UNKNOWN",
+    "segundos": 240.41,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "five",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "E",
+    "estado": "UNKNOWN",
+    "segundos": 90.02,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 30,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "F-etapa-1",
+    "estado": "UNKNOWN",
+    "segundos": 65.1,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "F-pista",
+    "estado": "UNKNOWN",
+    "segundos": 150.29,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "F",
+    "estado": "UNKNOWN",
+    "segundos": 90.16,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "F2",
+    "estado": "INFEASIBLE",
+    "segundos": 120.2,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "F3",
+    "estado": "UNKNOWN",
+    "segundos": 180.39,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "five",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-AF",
+    "estado": "UNKNOWN",
+    "segundos": 150.07,
+    "condiciones": {
+      "cad": true,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-BD",
+    "estado": "INFEASIBLE",
+    "segundos": 38.83,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": true
+    },
+    "rejilla": "minute",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-BDF-fijo",
+    "estado": "FEASIBLE",
+    "segundos": 150.03,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "five",
+    "partidos": 146,
+    "verificacion": "verificada"
+  },
+  {
+    "ejecucion": "G-BDF-local",
+    "estado": "OPTIMAL",
+    "segundos": 14.08,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "minute",
+    "partidos": 146,
+    "verificacion": "verificada"
+  },
+  {
+    "ejecucion": "G-BDF",
+    "estado": "UNKNOWN",
+    "segundos": 172.52,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-BDF45",
+    "estado": "UNKNOWN",
+    "segundos": 130.01,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 45,
+      "genova": true
+    },
+    "rejilla": "minute",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-CDEF",
+    "estado": "OPTIMAL",
+    "segundos": 132.07,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": true,
+      "morning": 30,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 146,
+    "verificacion": "verificada"
+  },
+  {
+    "ejecucion": "G-CEF",
+    "estado": "UNKNOWN",
+    "segundos": 240.21,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": false,
+      "morning": 30,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "five",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-DF",
+    "estado": "UNKNOWN",
+    "segundos": 150.16,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-descanso45-50",
+    "estado": "UNKNOWN",
+    "segundos": 100.49,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "minute",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-fijado",
+    "estado": "INFEASIBLE",
+    "segundos": 78.39,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": false,
+      "morning": 30,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "minute",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-fijo-cad-inf",
+    "estado": "OPTIMAL",
+    "segundos": 132.07,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": true,
+      "morning": 30,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 107
+  },
+  {
+    "ejecucion": "G-min",
+    "estado": "UNKNOWN",
+    "segundos": 211.58,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": true,
+      "morning": 30,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-nucleo",
+    "estado": "UNKNOWN",
+    "segundos": 80.17,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": true,
+      "morning": 30,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "five",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-previos",
+    "estado": "OPTIMAL",
+    "segundos": 132.07,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": true,
+      "morning": 30,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 79
+  },
+  {
+    "ejecucion": "G-reparado",
+    "estado": "FEASIBLE",
+    "segundos": 150.1,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 30,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "five",
+    "partidos": 146,
+    "verificacion": "verificada"
+  },
+  {
+    "ejecucion": "G-sedes",
+    "estado": "UNKNOWN",
+    "segundos": 90.26,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 30,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G-turnos45-50",
+    "estado": "UNKNOWN",
+    "segundos": 100.43,
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "five",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "G2",
+    "estado": "UNKNOWN",
+    "segundos": 240.22,
+    "condiciones": {
+      "cad": true,
+      "a11": true,
+      "travel": false,
+      "morning": 30,
+      "afternoon": 60,
+      "genova": true
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H-etapa-1",
+    "estado": "OPTIMAL",
+    "segundos": 23.81,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "regular",
+    "partidos": 89
+  },
+  {
+    "ejecucion": "H-etapa-2",
+    "estado": "UNKNOWN",
+    "segundos": 80.03,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H-etapa-3",
+    "estado": "UNKNOWN",
+    "segundos": 190.03,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H-fijo",
+    "estado": "INFEASIBLE",
+    "segundos": 39.81,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "five",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H-pista",
+    "estado": "UNKNOWN",
+    "segundos": 150.28,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H",
+    "estado": "UNKNOWN",
+    "segundos": 90.01,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H2",
+    "estado": "UNKNOWN",
+    "segundos": 240.19,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H3",
+    "estado": "UNKNOWN",
+    "segundos": 65.01,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H4",
+    "estado": "UNKNOWN",
+    "segundos": 220.29,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H5",
+    "estado": "UNKNOWN",
+    "segundos": 220.13,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "regular",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H6",
+    "estado": "UNKNOWN",
+    "segundos": 180.13,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "five",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H7",
+    "estado": "UNKNOWN",
+    "segundos": 150.3,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "five",
+    "partidos": 0
+  },
+  {
+    "ejecucion": "H8",
+    "estado": "UNKNOWN",
+    "segundos": 240.4,
+    "condiciones": {
+      "cad": false,
+      "a11": false,
+      "travel": false,
+      "morning": 0,
+      "afternoon": 0,
+      "genova": false
+    },
+    "rejilla": "five",
+    "partidos": 0
+  }
+]

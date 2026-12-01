@@ -1,0 +1,2330 @@
+{
+  "1800-desde1830": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1080,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 80,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 0.52
+  },
+  "1830-combinado": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "sedes",
+      "priority": "equilibrado",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 70,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": true,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 70.01
+  },
+  "1830-con-reservas": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "reservas individuales verificadas",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 90,
+      "mobile_categories": [
+        "cadete",
+        "u11"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false,
+      "reserve_by_match": {
+        "cad-c1": 10,
+        "cad-c2": 10,
+        "cad-c3": 1,
+        "cad-c4": 1,
+        "cadete-final": 1,
+        "cadete-sf1": 10,
+        "cadete-sf2": 1,
+        "cadete-third": 1,
+        "inf-c1": 1,
+        "inf-c2": 2,
+        "infantil-final": 12,
+        "infantil-sf1": 1,
+        "infantil-sf2": 1,
+        "infantil-third": 1,
+        "u10-final": 3,
+        "u10-third": 11,
+        "u11-final": 3,
+        "u11-sf1": 3,
+        "u11-sf2": 3,
+        "u11-third": 3,
+        "u12-c1": 3,
+        "u12-c2": 3,
+        "u12-c3": 3,
+        "u12-c4": 3,
+        "u12-final": 3,
+        "u12-sf1": 12,
+        "u12-sf2": 3,
+        "u12-third": 12,
+        "u9-final": 3,
+        "u9-sf1": 12,
+        "u9-sf2": 3,
+        "u9-third": 12
+      }
+    },
+    "estado": "VERIFICADO",
+    "segundos": 66.52
+  },
+  "1830-espera-exacta": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "horario",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 40,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": true,
+      "fixed_hours": false
+    },
+    "estado": "OPTIMAL",
+    "segundos": 0.34
+  },
+  "1830-espera": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "horario",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 55,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 54.98
+  },
+  "1830-finales12-ampliado": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 12,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "reservas individuales verificadas",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 75,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false,
+      "reserve_by_match": {
+        "cad-c1": 10,
+        "cad-c2": 1,
+        "cad-c3": 1,
+        "cad-c4": 1,
+        "cadete-final": 12,
+        "cadete-sf1": 1,
+        "cadete-sf2": 1,
+        "cadete-third": 1,
+        "inf-c1": 1,
+        "inf-c2": 1,
+        "infantil-final": 12,
+        "infantil-sf1": 1,
+        "infantil-sf2": 1,
+        "infantil-third": 1,
+        "u10-final": 12,
+        "u10-third": 11,
+        "u11-final": 12,
+        "u11-sf1": 3,
+        "u11-sf2": 3,
+        "u11-third": 3,
+        "u12-c1": 12,
+        "u12-c2": 4,
+        "u12-c3": 3,
+        "u12-c4": 3,
+        "u12-final": 12,
+        "u12-sf1": 3,
+        "u12-sf2": 3,
+        "u12-third": 12,
+        "u9-final": 12,
+        "u9-sf1": 3,
+        "u9-sf2": 3,
+        "u9-third": 3
+      }
+    },
+    "estado": "VERIFICADO",
+    "segundos": 75.01
+  },
+  "1830-finales12": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 12,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "sedes",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 75,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 75.01
+  },
+  "1830-foco": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 90,
+      "mobile_categories": [
+        "cadete",
+        "u11"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 66.52
+  },
+  "1830-sin-alargar28": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1140,
+      "close29": 1110,
+      "mode": "conjunto",
+      "priority": "viajes",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 80,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 80.49
+  },
+  "1830-viajes": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "sedes",
+      "priority": "viajes",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 65,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": true
+    },
+    "estado": "OPTIMAL",
+    "segundos": 9.66
+  },
+  "1850-foco": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1130,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 80,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 80.59
+  },
+  "1900-espera-exacta": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 40,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": true,
+      "fixed_hours": false
+    },
+    "estado": "OPTIMAL",
+    "segundos": 0.3
+  },
+  "balance": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1170,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "equilibrado",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 65.0
+  },
+  "calidad-conjunta": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 90,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 90.05
+  },
+  "carga": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "carga",
+      "priority": "carga",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 65.0
+  },
+  "cierre-libre": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "cierre",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 35,
+      "fixed_order": true,
+      "fixed_hours": false
+    },
+    "estado": "OPTIMAL",
+    "segundos": 0.14
+  },
+  "cierre1800-amplio": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1185,
+      "close29": 1080,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 95,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 96.2
+  },
+  "cierre1800": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1080,
+      "mode": "horario",
+      "priority": "cierre",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 35,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 0.12
+  },
+  "cierre1830-amplio": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 95,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 95.82
+  },
+  "cierre1830": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1110,
+      "mode": "horario",
+      "priority": "cierre",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 35,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 0.09
+  },
+  "corto-flex": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1110,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 43.4
+  },
+  "equilibrado": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 95,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 95.01
+  },
+  "esperas": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 35,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 35.05
+  },
+  "insulares-opt": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "permutar grupos",
+      "priority": "insular",
+      "mobility": 1,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "OPTIMAL",
+    "segundos": 0.05
+  },
+  "local": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "carga",
+      "priority": "local",
+      "mobility": 1,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 65.02
+  },
+  "penaltis-amplio": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 12,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 95,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 96.08
+  },
+  "penaltis-fijo": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 12,
+      "close28": 1170,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "equilibrado",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 35,
+      "fixed_order": true,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 0.17
+  },
+  "penaltis-flex": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 12,
+      "close28": 1170,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 26.18
+  },
+  "penaltis-foco": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 8,
+      "final_penalties": 12,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 90,
+      "mobile_categories": [
+        "cadete",
+        "infantil",
+        "u11"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 1.36
+  },
+  "penaltis": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 12,
+      "close28": 1170,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "equilibrado",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 35,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 0.08
+  },
+  "rafel-opt": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "permutar grupos",
+      "priority": "rafel",
+      "mobility": 1,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "OPTIMAL",
+    "segundos": 0.02
+  },
+  "rafel": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "sedes",
+      "priority": "rafel",
+      "mobility": 1,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": true
+    },
+    "estado": "FEASIBLE",
+    "segundos": 58.45
+  },
+  "ref-1945": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 55,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 0.07
+  },
+  "ref-cierre1830": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1200,
+      "close29": 1110,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 65,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 63.73
+  },
+  "ref-con-reservas": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1200,
+      "close29": 1140,
+      "mode": "reservas individuales verificadas",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 65,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false,
+      "reserve_by_match": {
+        "cad-c1": 12,
+        "cad-c2": 7,
+        "cad-c3": 7,
+        "cad-c4": 12,
+        "cadete-final": 7,
+        "cadete-sf1": 7,
+        "cadete-sf2": 7,
+        "cadete-third": 7,
+        "inf-c1": 7,
+        "inf-c2": 12,
+        "infantil-final": 7,
+        "infantil-sf1": 7,
+        "infantil-sf2": 7,
+        "infantil-third": 12,
+        "u10-final": 9,
+        "u10-third": 12,
+        "u11-final": 6,
+        "u11-sf1": 6,
+        "u11-sf2": 6,
+        "u11-third": 6,
+        "u12-c1": 6,
+        "u12-c2": 6,
+        "u12-c3": 6,
+        "u12-c4": 6,
+        "u12-final": 6,
+        "u12-sf1": 6,
+        "u12-sf2": 6,
+        "u12-third": 12,
+        "u9-final": 12,
+        "u9-sf1": 6,
+        "u9-sf2": 6,
+        "u9-third": 6
+      }
+    },
+    "estado": "VERIFICADO",
+    "segundos": 43.33
+  },
+  "ref-desde-finales12": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1200,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 65,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 43.33
+  },
+  "ref-desde1830": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 80,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 80.71
+  },
+  "ref-margen28": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1200,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 80,
+      "mobile_categories": null,
+      "cap4": false,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 80.57
+  },
+  "reserva-1830-espera-exacta": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "reservas individuales verificadas",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 40,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": true,
+      "fixed_hours": false,
+      "reserve_by_match": {
+        "cad-c1": 10,
+        "cad-c2": 12,
+        "cad-c3": 1,
+        "cad-c4": 4,
+        "cadete-final": 1,
+        "cadete-sf1": 10,
+        "cadete-sf2": 1,
+        "cadete-third": 4,
+        "inf-c1": 1,
+        "inf-c2": 2,
+        "infantil-final": 12,
+        "infantil-sf1": 1,
+        "infantil-sf2": 1,
+        "infantil-third": 1,
+        "u10-final": 3,
+        "u10-third": 8,
+        "u11-final": 3,
+        "u11-sf1": 3,
+        "u11-sf2": 3,
+        "u11-third": 3,
+        "u12-c1": 3,
+        "u12-c2": 3,
+        "u12-c3": 3,
+        "u12-c4": 3,
+        "u12-final": 3,
+        "u12-sf1": 3,
+        "u12-sf2": 3,
+        "u12-third": 12,
+        "u9-final": 3,
+        "u9-sf1": 12,
+        "u9-sf2": 12,
+        "u9-third": 12
+      }
+    },
+    "estado": "VERIFICADO",
+    "segundos": 0.34
+  },
+  "reserva-1830-espera": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "reservas individuales verificadas",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 55,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false,
+      "reserve_by_match": {
+        "cad-c1": 1,
+        "cad-c2": 12,
+        "cad-c3": 3,
+        "cad-c4": 1,
+        "cadete-final": 1,
+        "cadete-sf1": 12,
+        "cadete-sf2": 1,
+        "cadete-third": 1,
+        "inf-c1": 2,
+        "inf-c2": 1,
+        "infantil-final": 4,
+        "infantil-sf1": 1,
+        "infantil-sf2": 1,
+        "infantil-third": 4,
+        "u10-final": 12,
+        "u10-third": 3,
+        "u11-final": 12,
+        "u11-sf1": 3,
+        "u11-sf2": 3,
+        "u11-third": 11,
+        "u12-c1": 12,
+        "u12-c2": 5,
+        "u12-c3": 3,
+        "u12-c4": 3,
+        "u12-final": 3,
+        "u12-sf1": 3,
+        "u12-sf2": 3,
+        "u12-third": 3,
+        "u9-final": 3,
+        "u9-sf1": 3,
+        "u9-sf2": 3,
+        "u9-third": 12
+      }
+    },
+    "estado": "VERIFICADO",
+    "segundos": 54.98
+  },
+  "reserva-1830-viajes": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "reservas individuales verificadas",
+      "priority": "viajes",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 65,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": true,
+      "reserve_by_match": {
+        "cad-c1": 10,
+        "cad-c2": 10,
+        "cad-c3": 1,
+        "cad-c4": 1,
+        "cadete-final": 1,
+        "cadete-sf1": 10,
+        "cadete-sf2": 1,
+        "cadete-third": 1,
+        "inf-c1": 1,
+        "inf-c2": 2,
+        "infantil-final": 12,
+        "infantil-sf1": 1,
+        "infantil-sf2": 1,
+        "infantil-third": 12,
+        "u10-final": 3,
+        "u10-third": 11,
+        "u11-final": 10,
+        "u11-sf1": 3,
+        "u11-sf2": 3,
+        "u11-third": 3,
+        "u12-c1": 3,
+        "u12-c2": 3,
+        "u12-c3": 3,
+        "u12-c4": 3,
+        "u12-final": 3,
+        "u12-sf1": 12,
+        "u12-sf2": 3,
+        "u12-third": 12,
+        "u9-final": 3,
+        "u9-sf1": 12,
+        "u9-sf2": 3,
+        "u9-third": 12
+      }
+    },
+    "estado": "VERIFICADO",
+    "segundos": 9.66
+  },
+  "reserva-calidad-conjunta": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "reservas individuales verificadas",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 90,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false,
+      "reserve_by_match": {
+        "cad-c1": 1,
+        "cad-c2": 7,
+        "cad-c3": 1,
+        "cad-c4": 1,
+        "cadete-final": 2,
+        "cadete-sf1": 1,
+        "cadete-sf2": 12,
+        "cadete-third": 2,
+        "inf-c1": 3,
+        "inf-c2": 1,
+        "infantil-final": 12,
+        "infantil-sf1": 1,
+        "infantil-sf2": 1,
+        "infantil-third": 12,
+        "u10-final": 12,
+        "u10-third": 12,
+        "u11-final": 3,
+        "u11-sf1": 3,
+        "u11-sf2": 3,
+        "u11-third": 3,
+        "u12-c1": 3,
+        "u12-c2": 3,
+        "u12-c3": 3,
+        "u12-c4": 3,
+        "u12-final": 3,
+        "u12-sf1": 4,
+        "u12-sf2": 3,
+        "u12-third": 3,
+        "u9-final": 12,
+        "u9-sf1": 12,
+        "u9-sf2": 12,
+        "u9-third": 3
+      }
+    },
+    "estado": "VERIFICADO",
+    "segundos": 90.05
+  },
+  "reserva-desde1830": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 8,
+      "final_penalties": 12,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 80,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 2.0
+  },
+  "reserva-esperas": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "reservas individuales verificadas",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 35,
+      "fixed_order": false,
+      "fixed_hours": false,
+      "reserve_by_match": {
+        "cad-c1": 1,
+        "cad-c2": 1,
+        "cad-c3": 7,
+        "cad-c4": 1,
+        "cadete-final": 1,
+        "cadete-sf1": 1,
+        "cadete-sf2": 12,
+        "cadete-third": 2,
+        "inf-c1": 2,
+        "inf-c2": 1,
+        "infantil-final": 12,
+        "infantil-sf1": 1,
+        "infantil-sf2": 1,
+        "infantil-third": 12,
+        "u10-final": 12,
+        "u10-third": 12,
+        "u11-final": 3,
+        "u11-sf1": 3,
+        "u11-sf2": 3,
+        "u11-third": 3,
+        "u12-c1": 12,
+        "u12-c2": 12,
+        "u12-c3": 3,
+        "u12-c4": 3,
+        "u12-final": 3,
+        "u12-sf1": 3,
+        "u12-sf2": 3,
+        "u12-third": 3,
+        "u9-final": 3,
+        "u9-sf1": 12,
+        "u9-sf2": 3,
+        "u9-third": 3
+      }
+    },
+    "estado": "VERIFICADO",
+    "segundos": 35.05
+  },
+  "reserva-finales": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 12,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "cierre",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 80,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 0.19
+  },
+  "reserva-insulares-opt": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "reservas individuales verificadas",
+      "priority": "insular",
+      "mobility": 1,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": false,
+      "reserve_by_match": {
+        "cad-c1": 1,
+        "cad-c2": 7,
+        "cad-c3": 1,
+        "cad-c4": 1,
+        "cadete-final": 1,
+        "cadete-sf1": 12,
+        "cadete-sf2": 12,
+        "cadete-third": 2,
+        "inf-c1": 4,
+        "inf-c2": 2,
+        "infantil-final": 12,
+        "infantil-sf1": 1,
+        "infantil-sf2": 3,
+        "infantil-third": 12,
+        "u10-final": 12,
+        "u10-third": 12,
+        "u11-final": 3,
+        "u11-sf1": 3,
+        "u11-sf2": 3,
+        "u11-third": 3,
+        "u12-c1": 3,
+        "u12-c2": 12,
+        "u12-c3": 3,
+        "u12-c4": 3,
+        "u12-final": 3,
+        "u12-sf1": 12,
+        "u12-sf2": 3,
+        "u12-third": 3,
+        "u9-final": 12,
+        "u9-sf1": 12,
+        "u9-sf2": 3,
+        "u9-third": 3
+      }
+    },
+    "estado": "VERIFICADO",
+    "segundos": 0.05
+  },
+  "reserva-local": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "reservas individuales verificadas",
+      "priority": "local",
+      "mobility": 1,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": false,
+      "reserve_by_match": {
+        "cad-c1": 1,
+        "cad-c2": 7,
+        "cad-c3": 1,
+        "cad-c4": 1,
+        "cadete-final": 1,
+        "cadete-sf1": 12,
+        "cadete-sf2": 12,
+        "cadete-third": 2,
+        "inf-c1": 4,
+        "inf-c2": 2,
+        "infantil-final": 12,
+        "infantil-sf1": 1,
+        "infantil-sf2": 3,
+        "infantil-third": 12,
+        "u10-final": 12,
+        "u10-third": 12,
+        "u11-final": 3,
+        "u11-sf1": 3,
+        "u11-sf2": 3,
+        "u11-third": 3,
+        "u12-c1": 3,
+        "u12-c2": 12,
+        "u12-c3": 3,
+        "u12-c4": 3,
+        "u12-final": 3,
+        "u12-sf1": 12,
+        "u12-sf2": 3,
+        "u12-third": 3,
+        "u9-final": 12,
+        "u9-sf1": 12,
+        "u9-sf2": 3,
+        "u9-third": 3
+      }
+    },
+    "estado": "VERIFICADO",
+    "segundos": 65.02
+  },
+  "reserva-media": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 8,
+      "final_penalties": 12,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 80,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 50.62
+  },
+  "reserva12-d28": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 8,
+      "final_penalties": 12,
+      "close28": 1200,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 80,
+      "mobile_categories": null,
+      "cap4": false,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 80.3
+  },
+  "reserva5-flex": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 5,
+      "final_penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "sedes",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 75,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": true,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 0.39
+  },
+  "reserva8-cierre1830": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 8,
+      "final_penalties": 12,
+      "close28": 1185,
+      "close29": 1110,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 55,
+      "mobile_categories": [
+        "cadete",
+        "infantil",
+        "u11"
+      ],
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 55.08
+  },
+  "reserva8-desde-finales12": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 8,
+      "final_penalties": 12,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "sedes",
+      "priority": "espera",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 60,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 60.01
+  },
+  "reserva8-menos-viajes": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 8,
+      "final_penalties": 12,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "sedes",
+      "priority": "viajes",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 50,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": true
+    },
+    "estado": "OPTIMAL",
+    "segundos": 5.75
+  },
+  "reserva8": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 8,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "cierre",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 80,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 0.21
+  },
+  "tempo48": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        44,
+        48
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 80,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": false,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 80.87
+  },
+  "turnos-amplio": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 0,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 95,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 95.79
+  },
+  "turnos-fijo": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 0,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "equilibrado",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 35,
+      "fixed_order": true,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 0.1
+  },
+  "turnos-flex": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 0,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 24.5
+  },
+  "turnos-foco": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 80,
+      "mobile_categories": [
+        "cadete",
+        "u11",
+        "infantil"
+      ],
+      "cap4": false,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 80.69
+  },
+  "turnos-y-reserva": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 8,
+      "final_penalties": 12,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "conjunto",
+      "priority": "cierre",
+      "mobility": 2,
+      "seed": 27,
+      "limit": 80,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "UNKNOWN",
+    "segundos": 80.7
+  },
+  "turnos": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        45,
+        50
+      ],
+      "penalties": 0,
+      "close28": 1185,
+      "close29": 1140,
+      "mode": "horario",
+      "priority": "equilibrado",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 35,
+      "fixed_order": false,
+      "fixed_hours": false
+    },
+    "estado": "INFEASIBLE",
+    "segundos": 0.03
+  },
+  "viajes-cupo4": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "sedes",
+      "priority": "viajes",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 90,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": false,
+      "fixed_hours": true
+    },
+    "estado": "FEASIBLE",
+    "segundos": 90.39
+  },
+  "viajes-exactos": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "sedes",
+      "priority": "viajes",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 95,
+      "fixed_order": false,
+      "fixed_hours": true
+    },
+    "estado": "FEASIBLE",
+    "segundos": 95.05
+  },
+  "viajes-flex": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "final_penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "sedes",
+      "priority": "viajes",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 80,
+      "mobile_categories": null,
+      "cap4": true,
+      "fixed_order": true,
+      "fixed_hours": false
+    },
+    "estado": "FEASIBLE",
+    "segundos": 79.97
+  },
+  "viajes": {
+    "condiciones": {
+      "cad": false,
+      "a11": true,
+      "travel": true,
+      "morning": 0,
+      "afternoon": 60,
+      "genova": true
+    },
+    "ajustes": {
+      "turns": [
+        42,
+        44
+      ],
+      "penalties": 0,
+      "close28": 1140,
+      "close29": 1140,
+      "mode": "sedes",
+      "priority": "viajes",
+      "mobility": 0,
+      "seed": 27,
+      "limit": 65,
+      "fixed_order": false,
+      "fixed_hours": true
+    },
+    "estado": "FEASIBLE",
+    "segundos": 65.0
+  }
+}

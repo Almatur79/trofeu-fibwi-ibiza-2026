@@ -238,7 +238,8 @@ export async function mountPlanner(host,token,language){
   const actions=node('div','','planner-actions');
   actions.append(button(tr(27),()=>refresh().catch(e=>{notice=e.message;failed=true;render();})));
   if(state.edit){
-   actions.append(button(tr(20),()=>run('undo')),button(tr(21),download),button(tr(22),()=>{
+   actions.append(button(tr(20),()=>run('undo')),button(tr(21),download));
+   if(state.canPublish)actions.append(button(window.TROFEU_INTEGRATED?({es:'Publicar calendario',ca:'Publica el calendari',en:'Publish schedule',pt:'Publicar calendário',uz:'Jadvalni e’lon qilish'}[language.value]||tr(22)):tr(22),()=>{
     if(window.confirm(tr(23)))run('publish',{confirm:true});
    },'planner-primary'));
   }

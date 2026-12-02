@@ -1,5 +1,7 @@
 # Preparación de producción del Trofeu fibwi Ibiza 2026
 
+La versión integrada tiene su propio [procedimiento de instalación y recuperación](INTEGRACION.md). El procedimiento de este archivo corresponde a la vía anterior de publicación del candidato sin planificador.
+
 Paquete preparado desde `ab54fb0`. La inspección del proyecto alojado fue de solo lectura. El ensayo se ejecutó en PostgreSQL local reconstruido a partir del inventario de ese proyecto. Este paquete cubre la publicación del calendario candidato y el ajuste de privilegios de clasificaciones. La puesta en producción de las funciones nuevas del planificador sigue su propia comprobación de integración.
 
 ## Archivos

@@ -1,0 +1,145 @@
+-- Instalar después del ajuste de privilegios y antes de publicar con el planificador.
+begin;
+set local lock_timeout='8s';
+lock table public.matches, public.players, public.match_events, public.group_qualifications
+  in share row exclusive mode;
+do $guard$
+begin
+  if (select count(*) from public.matches)<>146
+     or exists (select 1 from public.matches where status<>'scheduled' or scoring_mode<>'manual'
+                or num_nonnulls(home_score,away_score,home_penalties,away_penalties)>0)
+     or exists (select 1 from public.players)
+     or exists (select 1 from public.match_events)
+     or exists (select 1 from public.group_qualifications) then
+    raise exception 'La integración inicial requiere inventario íntegro y sin actividad.';
+  end if;
+end $guard$;
+create role trofeu_worker nologin;
+create schema trofeu_private;
+revoke all on schema trofeu_private from public,anon,authenticated;
+grant usage on schema trofeu_private,public to trofeu_worker;
+
+-- PRIVATE_SCHEMA
+
+create table trofeu_private.initial_schedule as
+select id,kickoff_at,pitch_id,venue,updated_at from public.matches;
+alter table trofeu_private.initial_schedule add primary key(id);
+
+create table trofeu_private.corrections (
+  id bigint generated always as identity primary key,
+  match_id text not null, actor uuid not null, reason text not null check(length(reason) between 5 and 300),
+  prior_score jsonb not null, prior_group jsonb, created_at timestamptz not null default now()
+);
+create table trofeu_private.incidents (
+  id bigint generated always as identity primary key, actor uuid not null, pitch text not null,
+  starts integer not null check(starts between 0 and 4319),
+  ends integer not null check(ends>starts and ends<=4320),
+  description text not null check(length(description) between 5 and 300),
+  created_at timestamptz not null default now()
+);
+do $rls$
+declare item record;
+begin
+  for item in select tablename from pg_tables where schemaname='trofeu_private' loop
+    execute format('alter table trofeu_private.%I enable row level security',item.tablename);
+    execute format('revoke all on table trofeu_private.%I from public,anon,authenticated',item.tablename);
+    execute format('create policy worker_only on trofeu_private.%I to trofeu_worker using (true) with check (true)',item.tablename);
+  end loop;
+end $rls$;
+grant select,insert,update,delete on all tables in schema trofeu_private to trofeu_worker;
+grant usage on all sequences in schema trofeu_private to trofeu_worker;
+revoke update,delete on trofeu_private.corrections,trofeu_private.incidents from trofeu_worker;
+revoke insert,update,delete on trofeu_private.initial_schedule from trofeu_worker;
+
+-- Single write path for records requiring version and dependency checks.
+revoke insert,update,delete on public.matches,public.match_events,public.players,
+  public.user_roles,public.field_assignments,public.group_qualifications from anon,authenticated;
+revoke execute on function public.operator_match_status(text,text,integer,integer),
+  public.operator_add_event(text,text,text,integer,uuid),public.cancel_match_event(uuid),
+  public.confirm_group_qualification(text,text,text[]),public.assign_knockout_teams(text)
+  from public,anon,authenticated;
+grant select on public.categories,public.teams,public.venues,public.pitches,public.matches,
+  public.user_roles,public.field_assignments,public.players,public.match_events,public.group_qualifications to trofeu_worker;
+grant update(kickoff_at,pitch_id,venue,updated_at,status,scoring_mode,home_score,away_score,
+  home_fair_play,away_fair_play,home_penalties,away_penalties,home_team_id,away_team_id)
+  on public.matches to trofeu_worker;
+grant insert,delete on public.field_assignments,public.user_roles,public.group_qualifications to trofeu_worker;
+grant insert,update(full_name) on public.players to trofeu_worker;
+grant insert,update(cancelled_at,cancelled_by) on public.match_events to trofeu_worker;
+-- The legacy event trigger calls this predicate while recalculating the score.
+create or replace function public.can_manage_match(p_match_id text)
+returns boolean language sql stable security definer set search_path='' as $fn$
+  select auth.uid() is not null and exists (
+    select 1 from public.matches m where m.id=p_match_id and exists (
+      select 1 from public.user_roles r where r.user_id=auth.uid() and
+       (r.role in ('admin','superadmin','competition') or
+        (r.role='field_operator' and exists (
+          select 1 from public.field_assignments a where a.user_id=r.user_id and a.pitch_id=m.pitch_id
+        )))
+    )
+  )
+$fn$;
+create policy worker_matches on public.matches to trofeu_worker using (true) with check (true);
+create policy worker_players on public.players to trofeu_worker using (true) with check (true);
+create policy worker_events on public.match_events to trofeu_worker using (true) with check (true);
+create policy worker_fields on public.field_assignments to trofeu_worker using (true) with check (true);
+create policy worker_roles on public.user_roles to trofeu_worker using (true) with check (true);
+create policy worker_groups on public.group_qualifications to trofeu_worker using (true) with check (true);
+create policy worker_pitches on public.pitches for select to trofeu_worker using (true);
+create policy worker_categories on public.categories for select to trofeu_worker using (true);
+create policy worker_teams on public.teams for select to trofeu_worker using (true);
+create policy worker_venues on public.venues for select to trofeu_worker using (true);
+
+create table public.trofeu_content (
+  id uuid primary key default gen_random_uuid(), kind text not null check(kind in ('news','notice','sponsor','advertisement')),
+  title text not null check(length(title) between 1 and 120),
+  body text not null check(length(body)<=3000),
+  url text check(url is null or (length(url)<=400 and url like 'https://%')),
+  published boolean not null default false, revision bigint not null default 1,
+  updated_at timestamptz not null default clock_timestamp()
+);
+alter table public.trofeu_content enable row level security;
+revoke all on public.trofeu_content from public,anon,authenticated;
+grant select on public.trofeu_content to anon,authenticated;
+grant select,insert,update on public.trofeu_content to trofeu_worker;
+create policy visible_content on public.trofeu_content for select to anon,authenticated using (published);
+create policy managed_content on public.trofeu_content for select to authenticated using (
+  exists (select 1 from public.user_roles r where r.user_id=(select auth.uid()) and
+    (r.role='superadmin' or (r.role='communication' and kind in ('news','notice'))
+                         or (r.role='advertising' and kind in ('sponsor','advertisement'))))
+);
+create policy worker_content_read on public.trofeu_content for select to trofeu_worker using (true);
+create policy worker_content_insert on public.trofeu_content for insert to trofeu_worker with check (
+  exists (select 1 from public.user_roles r where r.user_id=(select auth.uid()) and
+    (r.role='superadmin' or (r.role='communication' and kind in ('news','notice'))
+                         or (r.role='advertising' and kind in ('sponsor','advertisement'))))
+);
+create policy worker_content_update on public.trofeu_content for update to trofeu_worker using (
+  exists (select 1 from public.user_roles r where r.user_id=(select auth.uid()) and
+    (r.role='superadmin' or (r.role='communication' and kind in ('news','notice'))
+                         or (r.role='advertising' and kind in ('sponsor','advertisement'))))
+) with check (
+  exists (select 1 from public.user_roles r where r.user_id=(select auth.uid()) and
+    (r.role='superadmin' or (r.role='communication' and kind in ('news','notice'))
+                         or (r.role='advertising' and kind in ('sponsor','advertisement'))))
+);
+
+-- SEED
+do $guard$
+begin
+  if exists (
+    select 1 from trofeu_private.catalog c left join public.matches m using(id)
+    where c.kind='matches' and (m.id is null or
+      (m.category_id,m.phase,m.group_name,m.home_team_id,m.away_team_id,m.home_source,m.away_source)
+      is distinct from (c.payload::jsonb->>'category_id',c.payload::jsonb->>'phase',
+        c.payload::jsonb->>'group_name',c.payload::jsonb->>'home_team_id',
+        c.payload::jsonb->>'away_team_id',c.payload::jsonb->>'home_source',c.payload::jsonb->>'away_source'))
+  ) or (select count(*) from public.teams)<>51 or exists (
+    select 1 from trofeu_private.catalog c left join public.teams t using(id)
+    where c.kind='teams' and (t.id is null or (t.name,t.category_id,t.group_name) is distinct from
+      (c.payload::jsonb->>'name',c.payload::jsonb->>'category_id',c.payload::jsonb->>'group_name'))
+  ) then
+    raise exception 'Cambió el inventario de equipos o partidos. Revisa antes de integrar.';
+  end if;
+end $guard$;
+commit;

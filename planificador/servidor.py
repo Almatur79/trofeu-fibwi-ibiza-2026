@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime, timezone
 import hmac
 import hashlib
+from uuid import UUID
 import json
 import logging
 import os
@@ -20,11 +21,14 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
 from modelo import BASE, MATCHES, ROOT, conflict_report, excel, field_id, metadata, mutate, rest_rows, solve_weather
+import alojado
 from acta import EVENT_TYPES, totals
 from competicion import SCORE_KEYS, matches_with_results, score_update, standings
 
 LOG=logging.getLogger(__name__)
 EDITORS={'admin','superadmin'}
+SPORT=EDITORS|{'competition'}
+ROLES=('superadmin','admin','competition','field_operator','communication','advertising')
 ACTIONS={'move':'Mover partido','swap':'Intercambiar partidos','shift':'Cambio masivo','lock':'Cambiar bloqueo',
          'closure':'Registrar cierre','reopen':'Reabrir instalación','repair':'Reorganizar por incidencia','publish':'Publicar en pruebas'}
 INITIAL={'book':BASE['partidos'],'locks':[],'closures':[]}
@@ -127,16 +131,23 @@ def init(path):
 
 class App(ThreadingHTTPServer):
     daemon_threads=True
-    def __init__(self,addr,path,password,preview_origin=None,auth_url=None):
+    def __init__(self,addr,path,password,preview_origin=None,auth_url=None,integrated=False,publishable_key=None):
         super().__init__(addr,Handler)
         self.db_path=path
         self.password=password
         self.preview_origin=preview_origin
         self.auth_url=auth_url
+        self.integrated=integrated
+        self.publishable_key=publishable_key
         self.sessions={}
         self.session_lock=threading.Lock()
         self.solver_lock=threading.Lock()
-        init(path)
+        if integrated:
+            with connect(path) as db:
+                if not db.execute('select 1 from workspace where id=1').fetchone():
+                    raise RuntimeError('Falta aplicar la migración de integración.')
+        else:
+            init(path)
 
 class Handler(BaseHTTPRequestHandler):
     def send(self,status,data,mime='application/json; charset=utf-8',name=None,nonce=None):
@@ -183,21 +194,135 @@ class Handler(BaseHTTPRequestHandler):
                     raise ApiError(401,'La sesión ya se ha cerrado.')
             user=self.supabase_auth('/user',token=token)
             email=user.get('email')
-            role=TEST_ACCOUNTS.get(email)
+            identity=user.get('id') if self.server.integrated else email
+            if self.server.integrated:
+                with connect(self.server.db_path) as db:
+                    available={row['role'] for row in db.execute('select role from public.user_roles where user_id=?',(identity,))}
+                role=next((r for r in ROLES if r in available),None)
+            else:
+                role=TEST_ACCOUNTS.get(email)
             if role is None:
                 raise ApiError(403,'La cuenta no pertenece a la organización de pruebas.')
-            entry={'id':email,'role':role,'expires':float('inf')}
+            entry={'id':identity,'role':role,'expires':float('inf')}
         else:
             with self.server.session_lock:
                 entry=self.server.sessions.get(token)
         if not entry or entry['expires']<time.monotonic():
             raise ApiError(401,'Inicia sesión para continuar.')
-        if admin and entry['role'] not in EDITORS:
+        if admin and entry['role'] not in SPORT:
             raise ApiError(403,'El cambio requiere el rol de administrador.')
         return entry,token
 
+    def recheck_role(self,db,user):
+        if not self.server.integrated:
+            return
+        if not db.execute('select 1 from public.user_roles where user_id=? and role=?',
+                          (user['id'],user['role'])).fetchone():
+            raise ApiError(403,'El rol ha cambiado. Vuelve a iniciar sesión.')
+        db.execute("select set_config('request.jwt.claim.sub', ?, true)",(user['id'],))
+
+    def manage_role(self,body):
+        user,_=self.authenticate()
+        if user['role']!='superadmin':
+            raise ApiError(403,'La gestión de usuarios requiere superadministración.')
+        target,role,grant=(body.get(k) for k in ('user_id','role','grant'))
+        try:
+            target=str(UUID(target))
+        except (TypeError,AttributeError,ValueError) as exc:
+            raise ApiError(422,'Identificador de usuario inválido.') from exc
+        if role not in ROLES or type(grant) is not bool:
+            raise ApiError(422,'Rol inválido.')
+        with connect(self.server.db_path) as db:
+            db.execute('begin immediate')
+            self.recheck_role(db,user)
+            if grant:
+                try:
+                    db.execute('insert into public.user_roles(user_id,role) values (?,?) on conflict do nothing',(target,role))
+                except Exception as exc:
+                    from psycopg.errors import ForeignKeyViolation
+                    if not isinstance(exc,ForeignKeyViolation):
+                        raise
+                    raise ApiError(422,'La cuenta debe existir en Supabase Auth.') from exc
+            else:
+                if target==user['id'] and role=='superadmin':
+                    raise ApiError(422,'Otra cuenta superadmin debe retirar este rol.')
+                db.execute('delete from public.user_roles where user_id=? and role=?',(target,role))
+            self.audit(db,user,('Conceder ' if grant else 'Retirar ')+role+' · '+target)
+        return True
+
+    @staticmethod
+    def audit(db,user,action):
+        revision=db.execute('update workspace set revision=revision+1 where id=1 returning revision').fetchone()['revision']
+        db.execute('insert into history(revision,actor,action) values (?,?,?)',(revision,user['id'],action))
+
+    def incident(self,body=None):
+        user,_=self.authenticate()
+        if user['role'] not in SPORT|{'field_operator'}:
+            raise ApiError(403,'Las incidencias requieren un rol deportivo.')
+        with connect(self.server.db_path) as db:
+            db.execute('begin' if body is None else 'begin immediate')
+            self.recheck_role(db,user)
+            fields=self.assigned_fields(db,user)
+            if body is None:
+                rows=db.execute("""select id,pitch,starts,ends,description from incidents order by id desc limit 200""")
+                return [dict(r) for r in rows if user['role'] in SPORT or r['pitch'] in fields]
+            pitch,start,end,description=(body.get(k) for k in ('pitch','start','end','description'))
+            if not isinstance(pitch,str) or pitch not in FIELD_IDS or type(start) is not int or type(end) is not int or not 0<=start<end<=4320 or start//1440!=(end-1)//1440 or not isinstance(description,str) or not 5<=len(description.strip())<=300:
+                raise ApiError(422,'Incidencia inválida.')
+            if user['role'] not in SPORT and pitch not in fields:
+                raise ApiError(403,'Ese terreno no está asignado a tu cuenta.')
+            result=db.execute('insert into incidents(actor,pitch,starts,ends,description) values (?,?,?,?,?) returning id',
+                              (user['id'],pitch,start,end,description.strip())).fetchone()
+            self.audit(db,user,'Incidencia · '+pitch)
+            return result
+
+    def content(self,body=None,manage=False):
+        kinds={'communication':('news','notice'),'advertising':('sponsor','advertisement'),
+               'superadmin':('news','notice','sponsor','advertisement')}
+        user=None
+        if manage or body is not None:
+            user,_=self.authenticate()
+            if user['role'] not in kinds:
+                raise ApiError(403,'La cuenta no puede editar contenidos.')
+        with connect(self.server.db_path) as db:
+            db.execute('begin' if body is None else 'begin immediate')
+            if user:
+                self.recheck_role(db,user)
+            if body is None:
+                sql='select id::text,kind,title,body,url,published,revision from public.trofeu_content'
+                if not manage:
+                    return [dict(r) for r in db.execute(sql+' where published order by updated_at desc')]
+                return [dict(r) for r in db.execute(sql+' order by updated_at desc') if r['kind'] in kinds[user['role']]]
+            key,kind,title,details,url,published,revision=(body.get(k) for k in
+                ('id','kind','title','body','url','published','revision'))
+            valid_url=isinstance(url,str) and len(url)<=400 and urlsplit(url).scheme=='https' and urlsplit(url).hostname and not urlsplit(url).username
+            if kind not in kinds[user['role']]:
+                raise ApiError(403,'Tu cuenta no puede editar este tipo de contenido.')
+            if not isinstance(title,str) or not 1<=len(title.strip())<=120 or not isinstance(details,str) or len(details)>3000 or type(published) is not bool or (url not in (None,'') and not valid_url):
+                raise ApiError(422,'Contenido inválido.')
+            if key is None:
+                row=db.execute("""insert into public.trofeu_content(kind,title,body,url,published)
+                    values (?,?,?,?,?) returning id::text,revision""",(kind,title.strip(),details,url or None,published)).fetchone()
+            else:
+                try:
+                    key=str(UUID(key))
+                except (TypeError,ValueError,AttributeError) as exc:
+                    raise ApiError(422,'Identificador inválido.') from exc
+                if type(revision) is not int:
+                    raise ApiError(422,'Falta la revisión del contenido.')
+                row=db.execute("""update public.trofeu_content set title=?,body=?,url=?,published=?,
+                   revision=revision+1,updated_at=clock_timestamp()
+                   where id=? and kind=? and revision=? returning id::text,revision""",
+                   (title.strip(),details,url or None,published,key,kind,revision)).fetchone()
+                if not row:
+                    raise ApiError(409,'Contenido desactualizado.')
+            self.audit(db,user,'Contenido · '+kind+' · '+row['id'])
+            return row
+
     def supabase_auth(self,path,body=None,token=None):
         headers={'Content-Type':'application/json'}
+        if self.server.publishable_key:
+            headers['apikey']=self.server.publishable_key
         if token:
             headers['Authorization']='Bearer '+token
         request=Request(self.server.auth_url+path,headers=headers,
@@ -217,10 +342,10 @@ class Handler(BaseHTTPRequestHandler):
         b=self.body()
         email,pw=b.get('email'),b.get('password')
         if self.server.auth_url:
-            if not isinstance(email,str) or email not in TEST_ACCOUNTS or not isinstance(pw,str) or len(pw)>500:
+            if not isinstance(email,str) or (not self.server.integrated and email not in TEST_ACCOUNTS) or not isinstance(pw,str) or len(pw)>500:
                 raise ApiError(401,'Credenciales de pruebas inválidas.')
             session=self.supabase_auth('/token?grant_type=password',{'email':email,'password':pw})
-            return self.json({k:session[k] for k in ('access_token','token_type','expires_in')}|{'user':{'id':email}})
+            return self.json({k:session[k] for k in ('access_token','token_type','expires_in')}|{'user':{'id':session['user']['id'] if self.server.integrated else email}})
         if not isinstance(email,str) or not isinstance(pw,str) or len(pw)>500 or not hmac.compare_digest(pw.encode(),self.server.password.encode()) or email not in TEST_ACCOUNTS:
             raise ApiError(401,'Credenciales de pruebas inválidas.')
         token=secrets.token_urlsafe(32)
@@ -247,23 +372,35 @@ class Handler(BaseHTTPRequestHandler):
         rows,groups=matches_with_results(book,scores,official)
         return {'published':book is not None,'matches':list(rows.values()),'groups':list(groups.values())}
 
-    @staticmethod
-    def assigned_fields(db,user):
+    def assigned_fields(self,db,user):
+        if self.server.integrated:
+            return {alojado.PITCHES[r['pitch_id']] for r in db.execute(
+                'select pitch_id from public.field_assignments where user_id=?',(user['id'],))
+                if r['pitch_id'] in alojado.PITCHES}
         return {r['pitch_id'] for r in db.execute('select pitch_id from field_assignments where user_id=?',(user['id'],))}
 
     def can_manage(self,db,user,row):
-        return user['role'] in EDITORS or row.get('pitch_id') in self.assigned_fields(db,user)
+        return user['role'] in SPORT or (user['role']=='field_operator' and row.get('pitch_id') in self.assigned_fields(db,user))
 
     def update_assignment(self,body):
         user,_=self.authenticate(admin=True)
         if user['role']!='superadmin':
             raise ApiError(403,'Solo superadministración puede cambiar las asignaciones.')
         target,pitch,grant=(body.get(k) for k in ('user_id','pitch_id','grant'))
-        if not isinstance(target,str) or TEST_ACCOUNTS.get(target)!='field_operator' or not isinstance(pitch,str) or pitch not in FIELD_IDS or type(grant) is not bool:
+        if not isinstance(target,str) or (not self.server.integrated and TEST_ACCOUNTS.get(target)!='field_operator') or not isinstance(pitch,str) or pitch not in FIELD_IDS or type(grant) is not bool:
             raise ApiError(422,'Responsable o campo inválido.')
         with connect(self.server.db_path) as db:
             db.execute('begin immediate')
-            if grant:
+            self.recheck_role(db,user)
+            if self.server.integrated:
+                if not db.execute("select 1 from public.user_roles where user_id::text=? and role='field_operator'",(target,)).fetchone():
+                    raise ApiError(422,'La cuenta no tiene rol de campo.')
+                hosted=alojado.hosted_pitch(pitch)
+                if grant:
+                    change=db.execute('insert into public.field_assignments(user_id,pitch_id,assigned_by) values (?,?,?) on conflict do nothing',(target,hosted,user['id']))
+                else:
+                    change=db.execute('delete from public.field_assignments where user_id=? and pitch_id=?',(target,hosted))
+            elif grant:
                 change=db.execute('insert into field_assignments values (?,?) on conflict(user_id,pitch_id) do nothing',(target,pitch))
             else:
                 change=db.execute('delete from field_assignments where user_id=? and pitch_id=?',(target,pitch))
@@ -280,6 +417,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400,'Partido inválido.')
         with connect(self.server.db_path) as db:
             db.execute('begin immediate')
+            self.recheck_role(db,user)
             rev=db.execute('select revision from workspace where id=1').fetchone()['revision']
             if require_revision and (type(expected) is not int or rev!=expected):
                 raise ApiError(409,'Hay una revisión más reciente. Actualiza el borrador.')
@@ -287,6 +425,8 @@ class Handler(BaseHTTPRequestHandler):
             if book is None:
                 raise ApiError(422,'Publica el calendario de pruebas antes de registrar resultados.')
             rows,_=matches_with_results(book,scores,official)
+            if self.server.integrated and not require_revision:
+                alojado.add_revisions(db,rows)
             current=rows[mid]
             if not self.can_manage(db,user,current):
                 raise ApiError(403,'Partido fuera de tu asignación.')
@@ -314,6 +454,9 @@ class Handler(BaseHTTPRequestHandler):
                 payload=score_update(current,body)
             except ValueError as exc:
                 raise ApiError(422,str(exc)) from exc
+            if self.server.integrated:
+                scores[mid]=payload
+                alojado.store_results(db,matches_with_results(book,scores,official)[0],mid)
             db.execute('insert into scores values (?,?) on conflict(id) do update set payload=excluded.payload',(mid,json.dumps(payload)))
             db.execute('update workspace set revision=? where id=1',(rev+1,))
             db.execute('insert into history(revision,actor,action) values (?,?,?)',(rev+1,user['id'],'Marcador · '+mid))
@@ -323,6 +466,7 @@ class Handler(BaseHTTPRequestHandler):
         user,_=self.authenticate()
         with connect(self.server.db_path) as db:
             db.execute('begin immediate')
+            self.recheck_role(db,user)
             book,scores,official=self.competition(db)
             rows,_=matches_with_results(book,scores,official)
             key=body.get('p_event_id' if cancel else 'request_id')
@@ -364,21 +508,39 @@ class Handler(BaseHTTPRequestHandler):
                 payload={**scores[mid],**totals(row,events),'updated_at':now}
             except ValueError as exc:
                 raise ApiError(422,str(exc)) from exc
+            if self.server.integrated:
+                alojado.store_event(db,item)
+                scores[mid]=payload
+                alojado.store_results(db,matches_with_results(book,scores,official)[0],mid)
             db.execute('update scores set payload=? where id=?',(json.dumps(payload),mid))
             rev=db.execute('select revision from workspace where id=1').fetchone()['revision']+1
             db.execute('update workspace set revision=? where id=1',(rev,))
             db.execute('insert into history(revision,actor,action) values (?,?,?)',(rev,user['id'],('Anular acta · ' if cancel else 'Acta · ')+mid))
         return item
 
-    def reopen_score(self,mid,expected):
+    @staticmethod
+    def same_revision(stored,expected):
+        if not isinstance(expected,str):
+            return False
+        try:
+            return datetime.fromisoformat(stored)==datetime.fromisoformat(expected)
+        except ValueError:
+            return False
+
+    def reopen_score(self,mid,expected,reason=None):
         user,_=self.authenticate(admin=True)
+        if user['role'] not in EDITORS:
+            raise ApiError(403,'La rectificación requiere dirección.')
+        if self.server.integrated and (not isinstance(reason,str) or not 5<=len(reason.strip())<=300):
+            raise ApiError(422,'Indica el motivo de la rectificación.')
         if not isinstance(mid,str) or mid not in MATCHES:
             raise ApiError(400,'Partido inválido.')
         with connect(self.server.db_path) as db:
             db.execute('begin immediate')
+            self.recheck_role(db,user)
             book,scores,official=self.competition(db)
             row=scores.get(mid)
-            if not row or row['updated_at']!=expected:
+            if not row or not self.same_revision(row['updated_at'],expected):
                 raise ApiError(409,'Marcador desactualizado.')
             if row['status']!='finished':
                 raise ApiError(422,'El partido debe estar finalizado.')
@@ -393,9 +555,20 @@ class Handler(BaseHTTPRequestHandler):
                 if depends and (result['status']!='scheduled' or result.get('home_score') is not None):
                     raise ApiError(422,'No se puede rectificar una fase si ya ha comenzado un cruce dependiente.')
             if fixture['phase']=='group':
-                db.execute('delete from official where id=?',(fixture['category_id']+'-'+fixture['group_name'],))
+                key=fixture['category_id']+'-'+fixture['group_name']
+                db.execute('delete from official where id=?',(key,))
+                previous_order=official.pop(key,None)
+                if self.server.integrated:
+                    alojado.clear_group(db,fixture['category_id'],fixture['group_name'])
+            else:
+                previous_order=None
             payload={**row,'status':'live','home_penalties':None,'away_penalties':None,
                      'updated_at':datetime.now(timezone.utc).isoformat()}
+            if self.server.integrated:
+                scores[mid]=payload
+                alojado.store_results(db,matches_with_results(book,scores,official)[0],mid)
+                db.execute('insert into corrections(match_id,actor,reason,prior_score,prior_group) values (?,?,?,?,?)',
+                           (mid,user['id'],reason.strip(),json.dumps(row),json.dumps(previous_order)))
             db.execute('update scores set payload=? where id=?',(json.dumps(payload),mid))
             rev=db.execute('select revision from workspace where id=1').fetchone()['revision']+1
             db.execute('update workspace set revision=? where id=1',(rev,))
@@ -404,20 +577,43 @@ class Handler(BaseHTTPRequestHandler):
         return payload
 
     def add_player(self,body):
-        self.authenticate(admin=True)
+        user,_=self.authenticate(admin=not self.server.integrated)
+        field=user['role']=='field_operator'
+        if user['role'] not in SPORT and not (self.server.integrated and field):
+            raise ApiError(403,'La gestión de dorsales requiere un rol deportivo.')
         team,number,name=(body.get(k) for k in ('team_id','shirt_number','full_name'))
         if not isinstance(team,str) or team not in metadata()['teams'] or type(number) is not int or not 1<=number<=99:
             raise ApiError(422,'Equipo o dorsal inválido.')
+        if field and name is not None:
+            raise ApiError(403,'El responsable de campo solo puede preparar dorsales anónimos.')
         if name is not None and (not isinstance(name,str) or len(name.strip())>100):
             raise ApiError(422,'Nombre inválido.')
         key=f'{team}-{number}'
         player={'id':key,'team_id':team,'shirt_number':number,'full_name':(name or '').strip() or f'Dorsal {number}'}
         with connect(self.server.db_path) as db:
+            if self.server.integrated:
+                db.execute('begin immediate')
+                self.recheck_role(db,user)
+                if field:
+                    mid=body.get('match')
+                    book,scores,official=self.competition(db)
+                    rows,_=matches_with_results(book,scores,official)
+                    match=rows.get(mid) if isinstance(mid,str) else None
+                    if not match or not self.can_manage(db,user,match) or team not in (match['home_team_id'],match['away_team_id']) or match['status'] not in ('live','halftime'):
+                        raise ApiError(403,'El dorsal debe ser de un partido activo de tu campo.')
+                    existing=db.execute('select payload from players where id=?',(key,)).fetchone()
+                    if existing:
+                        return json.loads(existing['payload'])
+                alojado.store_player(db,player)
             db.execute('insert into players values (?,?,?) on conflict(id) do update set payload=excluded.payload',(key,team,json.dumps(player)))
+            if self.server.integrated:
+                self.audit(db,user,'Dorsal · '+key)
         return player
 
     def qualification_rpc(self,action,body):
         user,_=self.authenticate(admin=True)
+        if user['role'] not in EDITORS:
+            raise ApiError(403,'Solo dirección puede confirmar clasificaciones.')
         c=body.get('p_category_id')
         if not isinstance(c,str) or c not in {m['category_id'] for m in MATCHES.values()}:
             raise ApiError(400,'Categoría inválida.')
@@ -429,7 +625,8 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400,'Clasificación inválida.')
         with connect(self.server.db_path) as db:
             db.execute('begin immediate')
-            _,scores,official=self.competition(db)
+            self.recheck_role(db,user)
+            book,scores,official=self.competition(db)
             table=standings(c,g,scores,official)
             expected={r['team'] for r in table['rows']}
             if not table['complete'] or len(ids)!=len(expected) or set(ids)!=expected:
@@ -438,6 +635,10 @@ class Handler(BaseHTTPRequestHandler):
                    for i,r in scores.items()):
                 raise ApiError(422,'Hay eliminatorias iniciadas en esta categoría.')
             rev=db.execute('select revision from workspace where id=1').fetchone()['revision']
+            if self.server.integrated:
+                alojado.store_group(db,c,g,ids,user['id'])
+                official[c+'-'+g]=ids
+                alojado.store_bracket(db,matches_with_results(book,scores,official)[0])
             db.execute('insert into official values (?,?) on conflict(id) do update set payload=excluded.payload',(c+'-'+g,json.dumps(ids)))
             db.execute('update workspace set revision=? where id=1',(rev+1,))
             db.execute('insert into history(revision,actor,action) values (?,?,?)',(rev+1,user['id'],'Clasificación · '+c+' '+g))
@@ -450,14 +651,18 @@ class Handler(BaseHTTPRequestHandler):
             row=db.execute('select * from workspace where id=1').fetchone()
             public,scores,official=self.competition(db)
             versions=[r['revision'] for r in db.execute('select revision from published_versions order by revision desc limit 30')]
-            assigned=self.assigned_fields(db,user) if user['role'] not in EDITORS else set()
+            assigned=self.assigned_fields(db,user) if user['role'] not in SPORT else set()
             history=[dict(r) for r in db.execute('select revision,actor,action,created from history order by revision desc limit 30')]
         body=json.loads(row['draft'])
         fixed={i for i,r in scores.items() if r['status']!='scheduled' or r.get('home_score') is not None}
         body['locks']=sorted(fixed|set(body['locks']))
         issues=conflict_report(body['book'],body['closures'])
-        editor=user['role'] in EDITORS
+        editor=user['role'] in SPORT
         if not editor:
+            if user['role']!='field_operator':
+                raise ApiError(403,'El calendario interno requiere un rol deportivo.')
+            if self.server.integrated:
+                body['book']=public or {}
             allowed={i for i,(_,_,v,p) in body['book'].items() if field_id(v,p) in assigned}
             body['book']={i:v for i,v in body['book'].items() if i in allowed}
             body['locks']=[i for i in body['locks'] if i in allowed]
@@ -467,7 +672,7 @@ class Handler(BaseHTTPRequestHandler):
             for x in issues:
                 x['matches']=list(set(x['matches']) & allowed)
             history=[]
-        return {**body,'role':user['role'],'edit':editor,'history':history,'conflicts':issues,
+        return {**body,'role':user['role'],'edit':editor,'canPublish':user['role'] in EDITORS,'history':history,'conflicts':issues,
                 'revision':row['revision'],'published':row['published'] is not None,'versions':versions if editor else []}
 
     def change(self):
@@ -498,6 +703,8 @@ class Handler(BaseHTTPRequestHandler):
                 finally:
                     self.server.solver_lock.release()
             elif action=='publish':
+                if user['role'] not in EDITORS:
+                    raise ApiError(403,'Solo dirección puede publicar.')
                 if b.get('confirm') is not True:
                     raise ApiError(400,'Confirma la publicación en pruebas.')
                 if any(c['severity']=='error' for c in conflict_report(old['book'],old['closures'])):
@@ -511,6 +718,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(422,str(exc)) from exc
         with connect(self.server.db_path) as db:
             db.execute('begin immediate')
+            self.recheck_role(db,user)
             revision=db.execute('select revision from workspace where id=1').fetchone()['revision']
             if revision!=current['revision']:
                 raise ApiError(409,'Hay una revisión más reciente. Actualiza el borrador.')
@@ -543,6 +751,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(422,'Hay partidos con actividad cuyo turno publicado debe conservarse.')
             new['locks']=sorted(set(new['locks'])-(fixed-original_locks))
             if action=='publish':
+                if self.server.integrated:
+                    alojado.store_schedule(db,new['book'])
                 book=json.dumps(new['book'])
                 db.execute('update workspace set revision=?,published=? where id=1',(revision+1,book))
                 db.execute('insert into published_versions values (?,?)',(revision+1,book))
@@ -569,12 +779,23 @@ class Handler(BaseHTTPRequestHandler):
             if file=='index.html':
                 nonce=secrets.token_urlsafe(24)
                 tag=f'<script nonce="{nonce}">'.encode()
-                data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true</script>'+tag,1)
+                data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b'</script>'+tag,1)
             return self.send(200,data,mime,nonce=nonce)
+        if self.server.integrated:
+            if method=='POST' and path=='/api/organizacion/roles':
+                return self.json(self.manage_role(self.body()))
+            if method in ('GET','POST') and path=='/api/organizacion/incidencias':
+                return self.json(self.incident(self.body() if method=='POST' else None))
+            if method in ('GET','POST') and path=='/api/organizacion/contenidos':
+                return self.json(self.content(self.body() if method=='POST' else None,manage=True))
+            if method=='GET' and path=='/api/contenidos':
+                return self.json(self.content())
         if method=='GET' and path=='/api/planificador/state':
             return self.json(self.state())
         if method=='GET' and path=='/api/planificador/meta':
-            self.authenticate()
+            user,_=self.authenticate()
+            if user['role'] not in SPORT|{'field_operator'}:
+                raise ApiError(403,'El calendario interno requiere un rol deportivo.')
             return self.json(metadata())
         if method=='POST' and path=='/api/planificador/change':
             return self.change()
@@ -596,7 +817,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(self.update_assignment(self.body()))
             if action=='reopen_match_score':
                 b=self.body()
-                return self.json(self.reopen_score(b.get('p_match_id'),b.get('p_updated_at')))
+                return self.json(self.reopen_score(b.get('p_match_id'),b.get('p_updated_at'),b.get('p_reason')))
             if action=='cancel_match_event':
                 return self.json(self.event(self.body(),cancel=True))
             if action=='operator_add_event':
@@ -656,6 +877,11 @@ class Handler(BaseHTTPRequestHandler):
             if table=='field_assignments':
                 user,_=self.authenticate()
                 with connect(self.server.db_path) as db:
+                    if self.server.integrated:
+                        if user['role'] in EDITORS:
+                            rows=db.execute('select user_id::text,pitch_id from public.field_assignments order by user_id,pitch_id')
+                            return self.json([{**r,'pitch_id':alojado.PITCHES[r['pitch_id']]} for r in rows if r['pitch_id'] in alojado.PITCHES])
+                        return self.json([{'user_id':user['id'],'pitch_id':p} for p in self.assigned_fields(db,user)])
                     if user['role'] in EDITORS:
                         rows=db.execute('select * from field_assignments order by user_id,pitch_id')
                     else:
@@ -676,7 +902,7 @@ class Handler(BaseHTTPRequestHandler):
                         value=query.get('team_id',[''])[0]
                         ids=value[4:-1].split(',') if value.startswith('in.(') and value.endswith(')') else [value.removeprefix('eq.')]
                         fields=self.assigned_fields(db,user)
-                        allowed={r[k] for r in rows.values() if user['role'] in EDITORS or r['pitch_id'] in fields
+                        allowed={r[k] for r in rows.values() if user['role'] in SPORT or r['pitch_id'] in fields
                                  for k in ('home_team_id','away_team_id')}
                         all_players=[json.loads(r['payload']) for r in db.execute('select payload from players')]
                         return self.json([p for p in all_players if p['team_id'] in allowed and p['team_id'] in ids])
@@ -684,11 +910,15 @@ class Handler(BaseHTTPRequestHandler):
             with connect(self.server.db_path) as db:
                 db.execute('begin')
                 public,scores,official=self.competition(db)
+                if table=='matches':
+                    matches=matches_with_results(public,scores,official)[0]
+                    if self.server.integrated:
+                        alojado.add_revisions(db,matches)
                 if table in ('categories','teams','venues','pitches'):
                     catalog=[json.loads(r['payload']) for r in
                              db.execute('select payload from catalog where kind=? order by id',(table,))]
             if table=='matches':
-                rows=list(matches_with_results(public,scores,official)[0].values())
+                rows=list(matches.values())
             elif table=='group_qualifications':
                 self.authenticate(admin=True)
                 rows=[{'category_id':key.rsplit('-',1)[0],'group_name':key[-1],'position':i,'team_id':team}
@@ -730,6 +960,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--port',type=int,default=8090)
     parser.add_argument('--db',type=Path)
+    parser.add_argument('--integrated',action='store_true')
     parser.add_argument('--preview-origin',default=os.getenv('TROFEU_PREVIEW_ORIGIN'))
     parser.add_argument('--bind',default='127.0.0.1')
     pg=os.getenv('TROFEU_SUPABASE_DB')
@@ -738,7 +969,16 @@ def main():
     args=parser.parse_args()
     if bool(args.db)==bool(pg):
         parser.error('Configura un fichero --db o TROFEU_SUPABASE_DB.')
+    if args.integrated and not (pg and auth):
+        parser.error('La integración requiere PostgreSQL y Supabase Auth.')
     for url, schemes in ((pg,('postgres','postgresql')),(auth,('http',))):
+        if args.integrated and url and urlsplit(url).hostname not in ('127.0.0.1','localhost'):
+            from urllib.parse import parse_qs
+            verified_db=url==pg and parse_qs(urlsplit(url).query).get('sslmode')==['verify-full']
+            hosted_auth=url==auth and urlsplit(url).scheme=='https' and urlsplit(url).hostname.endswith('.supabase.co') and urlsplit(url).path=='/auth/v1'
+            if not (verified_db or hosted_auth):
+                parser.error('Exige TLS verificado para PostgreSQL y una URL Supabase Auth HTTPS.')
+            continue
         if url and (urlsplit(url).scheme not in schemes or urlsplit(url).hostname not in ('127.0.0.1','localhost')):
             parser.error('Esta versión solo admite servicios Supabase locales e independientes.')
     if args.preview_origin:
@@ -751,7 +991,7 @@ def main():
         parser.error('La contraseña de pruebas debe tener al menos 10 caracteres.')
     if args.db:
         args.db.parent.mkdir(parents=True,exist_ok=True)
-    with App((args.bind,args.port),pg or args.db,args.password,args.preview_origin,auth) as app:
+    with App((args.bind,args.port),pg or args.db,args.password,args.preview_origin,auth,args.integrated,os.getenv('TROFEU_SUPABASE_KEY')) as app:
         print(f'Pruebas aisladas en http://127.0.0.1:{app.server_port}',flush=True)
         app.serve_forever()
 

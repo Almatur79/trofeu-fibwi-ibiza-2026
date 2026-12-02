@@ -31,6 +31,16 @@ def insert(table, rows):
     return f"insert into {table} ({','.join(fields)}) values\n{data};\n"
 
 
+def grounds(catalog):
+    from alojado import hosted_pitch
+    existing = {row['id'] for row in catalog['fixtures'] if row['kind']=='pitch'}
+    added = [dict(p,id=hosted_pitch(p['id'])) for p in rest_rows('pitches',None) if hosted_pitch(p['id']) not in existing]
+    assert len(added)==6 and len(existing)==8
+    venue = dict(id='canto',name='Can Cantó',address='Carrer des Cubells 12, Eivissa',
+                 maps_url='https://www.google.com/maps/search/?api=1&query=Can+Cant%C3%B3+Eivissa')
+    return insert('public.venues',[venue])+insert('public.pitches',added)
+
+
 def approved(catalog):
     if any(row['severity']=='error' for row in conflict_report(BASE['partidos'],[])):
         raise ValueError('El candidato incumple restricciones deportivas.')
@@ -40,27 +50,18 @@ def approved(catalog):
         i:(t['name'],t['category_id'],t['group_name']) for i,t in TEAMS.items()}
     for mid, m in MATCHES.items():
         assert all(m[key]==snapshot[mid][key] for key in KEYS),mid
-    def pitch_id(value):
-        site,pitch=value.split('-')
-        if site=='canto' or (pitch=='0' and site in MIXED):
-            return value
-        return site if pitch=='0' else site+pitch
+    from alojado import hosted_pitch
     matches = [
         dict(id=row['id'], **{k:row[k] for k in KEYS},
              prior_kickoff=snapshot[row['id']]['kickoff_at'],prior_pitch=snapshot[row['id']]['pitch_id'],
              prior_venue=snapshot[row['id']]['venue'],kickoff_at=row['kickoff_at'],
-             pitch_id=pitch_id(row['pitch_id']),venue=row['venue'])
+             pitch_id=hosted_pitch(row['pitch_id']),venue=row['venue'])
         for row in rest_rows('matches',BASE['partidos'])
     ]
-    existing = {row['id'] for row in catalog['fixtures'] if row['kind']=='pitch'}
-    added = [dict(p,id=pitch_id(p['id'])) for p in rest_rows('pitches',None) if pitch_id(p['id']) not in existing]
-    assert len(matches)==146 and len(added)==6 and len(existing)==8
-    venue = dict(id='canto',name='Can Cantó',address='Carrer des Cubells 12, Eivissa',
-                 maps_url='https://www.google.com/maps/search/?api=1&query=Can+Cant%C3%B3+Eivissa')
     digest=hashlib.sha256(json.dumps(BASE['partidos'],sort_keys=True).encode()).hexdigest()
     rows=insert('trofeu_release.candidate',matches)
     rows+=insert('expected_teams',catalog['teams'])
-    rows+=insert('public.venues',[venue])+insert('public.pitches',added)
+    rows+=grounds(catalog)
     return (HERE/'publicar.sql.in').read_text().replace('-- CANDIDATE_DATA',rows).replace('CANDIDATE_SHA256',digest)
 
 

@@ -42,7 +42,8 @@ def standings(c,g,scores,official):
         for t in tier:
             keys[criteria(t)].append(t)
         for _,tied in sorted(keys.items(),reverse=True):
-            rows.extend({'team':t,**full[t],'unresolved':len(tied)>1} for t in tied)
+            rank_start=len(rows)+1
+            rows.extend({'team':t,**full[t],'unresolved':len(tied)>1,'tie_group':rank_start} for t in tied)
     ids=official.get(c+'-'+g)
     if complete and ids:
         order={t:n for n,t in enumerate(ids)}
@@ -63,8 +64,10 @@ def matches_with_results(book,scores,official):
             if match['status']!='finished':
                 return None
             a,b=match['home_score'],match['away_score']
-            if a==b:
+            if type(a) is int and type(b) is int and a==b:
                 a,b=match['home_penalties'],match['away_penalties']
+            if type(a) is not int or type(b) is not int or a==b:
+                raise ValueError(f'Eliminatoria finalizada sin resultado resoluble: {mid}')
             win='home' if a>b else 'away'
             side=win if kind=='W' else ('away' if win=='home' else 'home')
             return match[side+'_team_id']
@@ -110,7 +113,7 @@ def score_update(current,body):
     x,y=values['home_penalties'],values['away_penalties']
     if current['phase']=='group' or a!=b:
         values['home_penalties']=values['away_penalties']=None
-    elif state=='finished' and (x is None or y is None or x==y):
+    elif state=='finished' and (x is None or y is None or x==y or (max(x,y)>5 and abs(x-y)!=1)):
         raise ValueError('La eliminatoria empatada requiere una tanda válida.')
     values['updated_at']=datetime.now(timezone.utc).isoformat()
     return values

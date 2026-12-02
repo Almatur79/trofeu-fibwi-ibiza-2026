@@ -23,10 +23,11 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('secrets',type=Path)
     parser.add_argument('--port',type=int,default=3010)
+    parser.add_argument('--away-wins',action='store_true')
     args=parser.parse_args()
     settings=json.loads(args.secrets.read_text())
     target=urlsplit(settings['db'])
-    if target.hostname!='127.0.0.1' or target.port!=55432 or target.path!='/trofeu_integracion':
+    if target.hostname!='127.0.0.1' or target.port!=55432 or target.path not in ('/trofeu_integracion','/trofeu_fiabilidad','/trofeu_fiabilidad_b'):
         raise ValueError('Usa la reconstrucción desechable local trofeu_integracion.')
     base=f'http://127.0.0.1:{args.port}'
     tokens={}
@@ -134,7 +135,11 @@ def main():
         return call(RPC+'operator_match_status','field_operator',
                     {'p_match_id':fixture,'p_status':status,'p_updated_at':current['updated_at']},expect)
     set_status(blocked['id'],'live',403)
-    set_status(mid,'live')
+    start_acta={'p_match_id':mid,'p_status':'live','p_updated_at':row(mid)['updated_at']}
+    with ThreadPoolExecutor(2) as pool:
+        status_results=list(pool.map(lambda role:call(RPC+'operator_match_status',role,start_acta,(200,409)),
+                                     ('admin','field_operator')))
+    assert sum('status' in payload for payload in status_results)==1
     roster={'team_id':allowed['home_team_id'],'shirt_number':9,'match':mid}
     call('/sandbox/rest/v1/players','field_operator',{**roster,'full_name':'Denegado'},403)
     call('/sandbox/rest/v1/players','field_operator',{**roster,'match':blocked['id']},403)
@@ -168,10 +173,11 @@ def main():
             continue
         m=MATCHES[fixture]
         if m['phase']=='group':
-            home=m['home_team_id']<m['away_team_id']
+            home=(m['home_team_id']<m['away_team_id'])!=args.away_wins
             score={'status':'finished','home_score':2 if home else 0,'away_score':0 if home else 2}
         else:
-            score={'status':'finished','home_score':1,'away_score':1,'home_penalties':5,'away_penalties':4}
+            score={'status':'finished','home_score':1,'away_score':1,'home_penalties':4 if args.away_wins else 5,
+                   'away_penalties':5 if args.away_wins else 4}
         call('/api/planificador/score','competition',{'match':fixture,'revision':state('competition')['revision'],'score':score})
         if not checked_group and m['phase']=='group':
             g=next((x for x in call('/api/planificador/competition','competition')['groups']
@@ -179,14 +185,32 @@ def main():
             if g:
                 official={'p_category_id':g['category'],'p_group_name':g['group'],'p_team_ids':[r['team'] for r in g['rows']]}
                 call(RPC+'confirm_group_qualification','competition',official,403)
+                if target.path.startswith('/trofeu_fiabilidad'):
+                    call(RPC+'confirm_group_qualification','admin',
+                         {**official,'p_team_ids':official['p_team_ids'][::-1]},422)
                 call(RPC+'confirm_group_qualification','admin',official)
                 checked_group=True
     assert checked_group and scalar('select count(*) from public.group_qualifications')>0
     assert scalar("select count(*) from public.matches where status='finished'")==146
-    assert scalar("select count(*) from public.matches where phase<>'group' and home_penalties=5 and away_penalties=4")==32
+    assert scalar("select count(*) from public.matches where phase<>'group' and "
+                  f"home_penalties={4 if args.away_wins else 5} and away_penalties={5 if args.away_wins else 4}")==32
     assert scalar("select count(*) from public.matches where phase='final' and home_team_id is not null and away_team_id is not null")==6
     finished=row(mid)
     call(RPC+'reopen_match_score','admin',{**edit,'p_updated_at':finished['updated_at']},422)
+    if target.path.startswith('/trofeu_fiabilidad'):
+        final=next(k for k,m in MATCHES.items() if m['phase']=='final')
+        current=row(final)
+        resolution={'p_match_id':final,'p_updated_at':current['updated_at'],'cause':'equipacion',
+                    'loser':'away','reference':'ACTA-ENSAYO-100'}
+        call(RPC+'adjudicate_match','competition',resolution,403)
+        call(RPC+'adjudicate_match','admin',{**resolution,'p_updated_at':None},409)
+        awarded=call(RPC+'adjudicate_match','admin',resolution)
+        assert (awarded['home_score'],awarded['away_score'])==(3,0)
+        assert scalar('select count(*) from trofeu_private.corrections')==2
+        snapshot=call('/api/publico')
+        published=next(m for m in snapshot['matches'] if m['id']==final)
+        assert (published['home_score'],published['away_score'])==(3,0)
+        assert all('confirmed_by' not in g for g in snapshot['groups'])
     print('146 partidos finalizados en tablas alojadas, 32 cruces por penaltis y seis finales.',flush=True)
 
 

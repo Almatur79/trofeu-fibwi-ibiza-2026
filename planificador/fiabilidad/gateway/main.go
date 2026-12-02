@@ -1,0 +1,168 @@
+// The gateway serves the anonymous tournament snapshot separately from the
+// bounded queue for administrative work. Run it beside the Python service.
+package main
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+)
+
+type snapshot struct {
+	plain, compressed []byte
+	expires           time.Time
+}
+
+type feed struct {
+	mu         sync.Mutex
+	client     *http.Client
+	origin     string
+	saved      *snapshot
+	retryAfter time.Time
+}
+
+func (f *feed) refresh() (_ *snapshot, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.saved != nil && time.Now().Before(f.saved.expires) {
+		return f.saved, nil
+	}
+	if time.Now().Before(f.retryAfter) {
+		return nil, fmt.Errorf("upstream cooling down")
+	}
+	defer func() {
+		if err != nil {
+			f.retryAfter = time.Now().Add(time.Second)
+		}
+	}()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.origin+"/api/publico", nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := f.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("upstream returned %d", res.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(res.Body, 512*1024+1))
+	if err != nil || len(body) > 512*1024 {
+		return nil, fmt.Errorf("invalid feed size: %d bytes: %v", len(body), err)
+	}
+	var value struct {
+		Matches []json.RawMessage `json:"matches"`
+	}
+	if err = json.Unmarshal(body, &value); err != nil || len(value.Matches) != 146 {
+		return nil, fmt.Errorf("invalid match snapshot")
+	}
+	var zipped bytes.Buffer
+	zw := gzip.NewWriter(&zipped)
+	if _, err = zw.Write(body); err != nil {
+		return nil, err
+	}
+	if err = zw.Close(); err != nil {
+		return nil, err
+	}
+	f.saved = &snapshot{body, zipped.Bytes(), time.Now().Add(time.Second)}
+	return f.saved, nil
+}
+
+func allowsGzip(header string) bool {
+	for _, rule := range strings.Split(header, ",") {
+		encoding, parameters, _ := strings.Cut(strings.TrimSpace(rule), ";")
+		if encoding != "gzip" {
+			continue
+		}
+		switch strings.TrimSpace(parameters) {
+		case "q=0", "q=0.0", "q=0.00", "q=0.000":
+			return false
+		default:
+			return true
+		}
+	}
+	return false
+}
+
+func (f *feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	data, err := f.refresh()
+	if err != nil {
+		w.Header().Set("Retry-After", "3")
+		http.Error(w, "Calendario temporalmente no disponible", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Vary", "Accept-Encoding")
+	body := data.plain
+	if allowsGzip(r.Header.Get("Accept-Encoding")) {
+		w.Header().Set("Content-Encoding", "gzip")
+		body = data.compressed
+	}
+	w.Header().Set("Content-Length", fmt.Sprint(len(body)))
+	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodGet {
+		_, _ = w.Write(body)
+	}
+}
+
+func loopback(address string) bool {
+	host, _, err := net.SplitHostPort(address)
+	ip := net.ParseIP(host)
+	return err == nil && ip != nil && ip.IsLoopback()
+}
+
+func main() {
+	listen := flag.String("listen", "127.0.0.1:3012", "local address for the gateway")
+	backend := flag.String("backend", "127.0.0.1:3011", "local address of the Python service")
+	flag.Parse()
+	if !loopback(*listen) || !loopback(*backend) {
+		log.Fatal("listen and backend must be loopback addresses")
+	}
+	target := &url.URL{Scheme: "http", Host: *backend}
+	reverse := &httputil.ReverseProxy{
+		Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(target) },
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			w.Header().Set("Retry-After", "2")
+			http.Error(w, "Servicio temporalmente no disponible", http.StatusServiceUnavailable)
+		},
+	}
+	public := &feed{client: &http.Client{Timeout: 4 * time.Second}, origin: target.String()}
+	privateSlots := make(chan struct{}, 48)
+	mux := http.NewServeMux()
+	mux.Handle("/api/publico", public)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case privateSlots <- struct{}{}:
+			defer func() { <-privateSlots }()
+			reverse.ServeHTTP(w, r)
+		default:
+			w.Header().Set("Retry-After", "2")
+			http.Error(w, "Capacidad temporalmente superada", http.StatusServiceUnavailable)
+		}
+	})
+	server := &http.Server{Addr: *listen, Handler: mux, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second,
+		WriteTimeout: 45 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}
+	log.Fatal(server.ListenAndServe())
+}

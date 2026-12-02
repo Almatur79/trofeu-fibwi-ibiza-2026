@@ -45,6 +45,21 @@ revoke all on public.teams from trofeu_worker;
 drop policy worker_venues on public.venues;
 revoke all on public.venues from trofeu_worker;
 drop table public.trofeu_content;
+-- Copy historical evidence before removing the operational schema.
+create schema trofeu_release_archive;
+revoke all on schema trofeu_release_archive from public,anon,authenticated,trofeu_worker;
+create table trofeu_release_archive.history as select * from trofeu_private.history;
+create table trofeu_release_archive.published_versions as select * from trofeu_private.published_versions;
+alter table trofeu_release_archive.history enable row level security;
+alter table trofeu_release_archive.published_versions enable row level security;
+do $archive$
+begin
+  if to_regclass('trofeu_private.match_audit') is not null then
+    create table trofeu_release_archive.match_audit as select * from trofeu_private.match_audit;
+    alter table trofeu_release_archive.match_audit enable row level security;
+  end if;
+end $archive$;
+revoke all on all tables in schema trofeu_release_archive from public,anon,authenticated,trofeu_worker;
 drop schema trofeu_private cascade;
 revoke usage on schema public from trofeu_worker;
 drop role trofeu_worker;

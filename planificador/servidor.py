@@ -9,6 +9,7 @@ import logging
 import os
 import secrets
 import sqlite3
+import socket
 import tempfile
 import threading
 import time
@@ -40,6 +41,10 @@ STATIC={'/planner-core.js':('planner-core.js','text/javascript; charset=utf-8'),
         '/planificador/interfaz.js':('planificador/interfaz.js','text/javascript; charset=utf-8'),
         '/planificador/estilos.css':('planificador/estilos.css','text/css; charset=utf-8')}
 
+class DatabaseUnavailable(RuntimeError):
+    pass
+
+
 class ApiError(Exception):
     def __init__(self,status,message):
         super().__init__(message)
@@ -64,8 +69,12 @@ def connect(path):
     if isinstance(path,str):
         import psycopg
         from psycopg.rows import dict_row
-        with psycopg.connect(path,row_factory=dict_row,options='-c search_path=trofeu_private,pg_catalog') as db:
-            yield PostgresSession(db)
+        try:
+            with psycopg.connect(path,row_factory=dict_row,connect_timeout=4,
+                                 options='-c search_path=trofeu_private,pg_catalog -c statement_timeout=15000 -c lock_timeout=5000') as db:
+                yield PostgresSession(db)
+        except (psycopg.OperationalError,psycopg.errors.QueryCanceled,psycopg.errors.LockNotAvailable) as exc:
+            raise DatabaseUnavailable from exc
         return
     db=sqlite3.connect(path,timeout=10)
     db.row_factory=sqlite3.Row
@@ -131,6 +140,7 @@ def init(path):
 
 class App(ThreadingHTTPServer):
     daemon_threads=True
+    request_queue_size=1024
     def __init__(self,addr,path,password,preview_origin=None,auth_url=None,integrated=False,publishable_key=None):
         super().__init__(addr,Handler)
         self.db_path=path
@@ -142,6 +152,9 @@ class App(ThreadingHTTPServer):
         self.sessions={}
         self.session_lock=threading.Lock()
         self.solver_lock=threading.Lock()
+        self.slots=threading.BoundedSemaphore(128)
+        self.snapshot_lock=threading.Lock()
+        self.snapshot=None
         if integrated:
             with connect(path) as db:
                 if not db.execute('select 1 from workspace where id=1').fetchone():
@@ -149,8 +162,65 @@ class App(ThreadingHTTPServer):
         else:
             init(path)
 
+    def process_request(self,request,address):
+        if not self.slots.acquire(blocking=False):
+            try:
+                request.settimeout(0.25)
+                request.sendall(b'HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nRetry-After: 2\r\nContent-Length: 0\r\n\r\n')
+            except OSError:
+                pass
+            finally:
+                self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request,address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self,request,address):
+        try:
+            super().process_request_thread(request,address)
+        finally:
+            self.slots.release()
+
+
 class Handler(BaseHTTPRequestHandler):
+    timeout=8
+
+    def public_snapshot(self):
+        with self.server.snapshot_lock:
+            entry=self.server.snapshot
+            if entry is not None and time.monotonic()<entry[0]:
+                body=entry[1]
+            else:
+                body=self.build_public_snapshot()
+        return self.send(200,body)
+
+    def build_public_snapshot(self):
+        with connect(self.server.db_path) as db:
+            db.execute('begin')
+            book,scores,official=self.competition(db)
+            matches,groups=matches_with_results(book,scores,official)
+            if self.server.integrated:
+                alojado.add_revisions(db,matches)
+            catalogue={}
+            for kind in ('categories','teams','venues','pitches'):
+                catalogue[kind]=[json.loads(row['payload']) for row in
+                    db.execute('select payload from catalog where kind=? order by id',(kind,))]
+            report={**catalogue,'matches':list(matches.values()),
+                    'groups':[{'category':g['category'],'group':g['group'],'complete':g['complete'],
+                       'order':[r['team'] for r in g['rows']],
+                       'unresolved':[r['team'] for r in g['rows'] if r['unresolved']]}
+                       for g in groups.values()]}
+        body=json.dumps(report,ensure_ascii=False,separators=(',',':')).encode()
+        self.server.snapshot=(time.monotonic()+2,body)
+        return body
+
     def send(self,status,data,mime='application/json; charset=utf-8',name=None,nonce=None):
+        if 200<=status<300 and self.command in ('POST','PATCH') and '/auth/v1/' not in self.path:
+            with self.server.snapshot_lock:
+                self.server.snapshot=None
         self.send_response(status)
         self.send_header('Content-Type',mime)
         self.send_header('Content-Length',str(len(data)))
@@ -527,6 +597,69 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return False
 
+    def clear_dependencies(self,db,mid,scores,official):
+        fixture=MATCHES[mid]
+        for other,result in scores.items():
+            target=MATCHES[other]
+            if target['category_id']!=fixture['category_id'] or other==mid:
+                continue
+            sources=(target['home_source'],target['away_source'])
+            depends=(fixture['phase']=='group' and target['phase']!='group') or (
+                'W:'+mid in sources or 'L:'+mid in sources)
+            if depends and (result['status']!='scheduled' or result.get('home_score') is not None):
+                raise ApiError(422,'No se puede rectificar una fase si ya ha comenzado un cruce dependiente.')
+        if fixture['phase']=='group':
+            key=fixture['category_id']+'-'+fixture['group_name']
+            db.execute('delete from official where id=?',(key,))
+            previous_order=official.pop(key,None)
+            if self.server.integrated:
+                alojado.clear_group(db,fixture['category_id'],fixture['group_name'])
+        else:
+            previous_order=None
+        return previous_order
+
+    def adjudicate(self,mid,expected,body):
+        user,_=self.authenticate(admin=True)
+        if user['role'] not in EDITORS:
+            raise ApiError(403,'La resolución requiere dirección.')
+        cause,reference,side=(body.get(k) for k in ('cause','reference','loser'))
+        if cause not in ('incomparecencia','equipacion','inferioridad') or side not in ('home','away'):
+            raise ApiError(422,'Causa o equipo sancionado inválidos.')
+        if not isinstance(reference,str) or not 5<=len(reference.strip())<=260:
+            raise ApiError(422,'Indica la referencia de la resolución del Comité.')
+        if not isinstance(mid,str) or mid not in MATCHES:
+            raise ApiError(400,'Partido inválido.')
+        with connect(self.server.db_path) as db:
+            db.execute('begin immediate')
+            self.recheck_role(db,user)
+            book,scores,official=self.competition(db)
+            if book is None:
+                raise ApiError(422,'El partido debe pertenecer al calendario publicado.')
+            rows=alojado.add_revisions(db,matches_with_results(book,scores,official)[0])
+            row=rows[mid]
+            if not self.same_revision(row['updated_at'],expected):
+                raise ApiError(409,'Marcador desactualizado.')
+            if not row['home_team_id'] or not row['away_team_id']:
+                raise ApiError(422,'Los equipos del partido no están confirmados.')
+            if cause=='inferioridad' and row['category_id'] in ('u11','u12'):
+                raise ApiError(422,'El supuesto de inferioridad requiere revisión específica para fútbol 7.')
+            previous=self.clear_dependencies(db,mid,scores,official)
+            winner='away' if side=='home' else 'home'
+            prior=scores.get(mid,{k:row.get(k) for k in SCORE_KEYS})
+            winner_goals,loser_goals=row[winner+'_score'],row[side+'_score']
+            preserve=cause=='inferioridad' and winner_goals is not None and loser_goals is not None and winner_goals>loser_goals
+            payload={**prior,'status':'finished','home_penalties':None,'away_penalties':None,
+                     winner+'_score':winner_goals if preserve else 3,
+                     side+'_score':loser_goals if preserve else 0,'updated_at':datetime.now(timezone.utc).isoformat()}
+            scores[mid]=payload
+            alojado.store_results(db,matches_with_results(book,scores,official)[0],mid)
+            db.execute('insert into scores values (?,?) on conflict(id) do update set payload=excluded.payload',
+                       (mid,json.dumps(payload)))
+            db.execute('insert into corrections(match_id,actor,reason,prior_score,prior_group) values (?,?,?,?,?)',
+                       (mid,user['id'],cause+' · '+reference.strip(),json.dumps(prior),json.dumps(previous)))
+            self.audit(db,user,'Resolución del Comité · '+mid)
+        return payload
+
     def reopen_score(self,mid,expected,reason=None):
         user,_=self.authenticate(admin=True)
         if user['role'] not in EDITORS:
@@ -544,24 +677,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(409,'Marcador desactualizado.')
             if row['status']!='finished':
                 raise ApiError(422,'El partido debe estar finalizado.')
-            fixture=MATCHES[mid]
-            for other,result in scores.items():
-                target=MATCHES[other]
-                if target['category_id']!=fixture['category_id'] or other==mid:
-                    continue
-                sources=(target['home_source'],target['away_source'])
-                depends=(fixture['phase']=='group' and target['phase']!='group') or (
-                    'W:'+mid in sources or 'L:'+mid in sources)
-                if depends and (result['status']!='scheduled' or result.get('home_score') is not None):
-                    raise ApiError(422,'No se puede rectificar una fase si ya ha comenzado un cruce dependiente.')
-            if fixture['phase']=='group':
-                key=fixture['category_id']+'-'+fixture['group_name']
-                db.execute('delete from official where id=?',(key,))
-                previous_order=official.pop(key,None)
-                if self.server.integrated:
-                    alojado.clear_group(db,fixture['category_id'],fixture['group_name'])
-            else:
-                previous_order=None
+            previous_order=self.clear_dependencies(db,mid,scores,official)
             payload={**row,'status':'live','home_penalties':None,'away_penalties':None,
                      'updated_at':datetime.now(timezone.utc).isoformat()}
             if self.server.integrated:
@@ -627,10 +743,20 @@ class Handler(BaseHTTPRequestHandler):
             db.execute('begin immediate')
             self.recheck_role(db,user)
             book,scores,official=self.competition(db)
-            table=standings(c,g,scores,official)
+            table=standings(c,g,scores,{})
             expected={r['team'] for r in table['rows']}
             if not table['complete'] or len(ids)!=len(expected) or set(ids)!=expected:
                 raise ApiError(422,'El grupo debe estar completo y el orden incluir todos sus equipos.')
+            reference=body.get('p_draw_reference')
+            if self.server.integrated and any(r['unresolved'] for r in table['rows']):
+                if not isinstance(reference,str) or not 5<=len(reference.strip())<=200:
+                    raise ApiError(422,'Falta la referencia del sorteo del Comité.')
+                reference=reference.strip()
+            else:
+                reference=None
+            tie_groups={r['team']:r['tie_group'] for r in table['rows']}
+            if [tie_groups[i] for i in ids]!=[r['tie_group'] for r in table['rows']]:
+                raise ApiError(422,'Solo se puede ordenar manualmente un empate que siga sin resolver.')
             if any(MATCHES[i]['category_id']==c and MATCHES[i]['phase']!='group' and (r['status']!='scheduled' or r.get('home_score') is not None)
                    for i,r in scores.items()):
                 raise ApiError(422,'Hay eliminatorias iniciadas en esta categoría.')
@@ -641,7 +767,8 @@ class Handler(BaseHTTPRequestHandler):
                 alojado.store_bracket(db,matches_with_results(book,scores,official)[0])
             db.execute('insert into official values (?,?) on conflict(id) do update set payload=excluded.payload',(c+'-'+g,json.dumps(ids)))
             db.execute('update workspace set revision=? where id=1',(rev+1,))
-            db.execute('insert into history(revision,actor,action) values (?,?,?)',(rev+1,user['id'],'Clasificación · '+c+' '+g))
+            db.execute('insert into history(revision,actor,action) values (?,?,?)',(rev+1,user['id'],'Clasificación · '+c+' '+g+' · '+', '.join(ids)
+                        +(' · Sorteo '+reference if reference else '')))
         return True
 
     def state(self):
@@ -790,6 +917,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(self.content(self.body() if method=='POST' else None,manage=True))
             if method=='GET' and path=='/api/contenidos':
                 return self.json(self.content())
+        if method=='GET' and path=='/api/publico':
+            return self.public_snapshot()
         if method=='GET' and path=='/api/planificador/state':
             return self.json(self.state())
         if method=='GET' and path=='/api/planificador/meta':
@@ -815,6 +944,9 @@ class Handler(BaseHTTPRequestHandler):
             action=path.rsplit('/',1)[1]
             if action=='update_test_field_assignment':
                 return self.json(self.update_assignment(self.body()))
+            if self.server.integrated and action=='adjudicate_match':
+                b=self.body()
+                return self.json(self.adjudicate(b.get('p_match_id'),b.get('p_updated_at'),b))
             if action=='reopen_match_score':
                 b=self.body()
                 return self.json(self.reopen_score(b.get('p_match_id'),b.get('p_updated_at'),b.get('p_reason')))
@@ -941,7 +1073,10 @@ class Handler(BaseHTTPRequestHandler):
             self.dispatch(method)
         except ApiError as exc:
             self.json({'message':str(exc)},exc.status)
-        except (BrokenPipeError,ConnectionResetError):
+        except DatabaseUnavailable:
+            self.json({'message':'Base de datos temporalmente no disponible. Revisa antes de repetir.'},
+                      HTTPStatus.SERVICE_UNAVAILABLE)
+        except (BrokenPipeError,ConnectionResetError,socket.timeout):
             return
         except Exception:
             LOG.exception('Request failed')

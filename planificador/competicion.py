@@ -91,8 +91,13 @@ def score_update(current,body):
             'suspended':{'suspended','live','cancelled'},'cancelled':set()}
     if not isinstance(state,str) or state not in states.get(current['status'],set()):
         raise ValueError('Transición de estado inválida.')
-    if values['scoring_mode']!='manual':
-        raise ValueError('En esta copia se prueban los marcadores manuales.')
+    mode=values['scoring_mode']
+    if mode not in ('manual','events'):
+        raise ValueError('Modo de marcador inválido.')
+    if mode!=current['scoring_mode'] and (current['status']!='scheduled' or state!='live' or mode!='events' or current['home_score'] is not None):
+        raise ValueError('El modo de acta se fija al iniciar el partido.')
+    if mode=='events' and any(values[k]!=(current.get(k) or 0) for k in ('home_score','away_score','home_fair_play','away_fair_play')):
+        raise ValueError('El acta calcula los goles y las tarjetas automáticamente.')
     for key in ('home_score','away_score','home_fair_play','away_fair_play','home_penalties','away_penalties'):
         n=values[key]
         if n is not None and (type(n) is not int or not 0<=n<=99):

@@ -14,6 +14,13 @@ const direction={
  uz:['Sport boshqaruv markazi','Tugagan','O‘ynalmoqda','Kutilayotgan o‘yinlar','Natijalarni yozishdan oldin sinov taqvimini tarqating.','Natijani yozish','Mezbon gollari','Mehmon gollari','Mezbon penaltilari','Mehmon penaltilari','Reyting','Chempionlar','O‘yin kuni'],
 };
 
+const recovery={
+ es:['Versiones publicadas','Recuperar como borrador','Preparar dorsal','Equipo','Dorsal','Nombre (opcional)','Guardar jugador'],
+ ca:['Versions publicades','Recupera com a esborrany','Prepara dorsal','Equip','Dorsal','Nom (opcional)','Desa el jugador'],
+ en:['Published versions','Restore to draft','Prepare squad number','Team','Squad number','Name (optional)','Save player'],
+ pt:['Versões publicadas','Recuperar como rascunho','Preparar número','Equipa','Número','Nome (opcional)','Guardar jogador'],
+ uz:['Tarqatilgan versiyalar','Qoralamaga tiklash','Raqam tayyorlash','Jamoa','Raqam','Ism (ixtiyoriy)','O‘yinchini saqlash'],
+};
 const diagnostics={
  en:{window:'The fixture exceeds its authorized window.',format:'Pitch and format are incompatible.',final:'Final outside an authorized venue or session.',cide:'CE Cide could play in the protected first afternoon slot.',closed:'Fixture inside a weather closure.',dependency:'The qualifying fixture or group has not finished.',venue:'Too many venues for the team group or category.',rotation:'The group or category must rotate venues between days.',overlap:'Pitch conflict, including full F11 versus F7/F8 halves.',warmup:'The pitch needs five clear minutes for warm-up.',limit:'A team could exceed three matches in one day.',rest:'Insufficient team rest and warm-up.',travel:'Insufficient transfer and warm-up time.',lunch:'A team could use the last morning and first afternoon slots.',genova:'CD Génova fixtures overlap or leave too little travel time.',validation:'The tournament validator found a conflict.',rafel:'CF Sant Rafel proximity protection would worsen.'},
  ca:{window:'El partit surt de la franja autoritzada.',format:'El camp i el format són incompatibles.',final:'Final en una seu o franja no autoritzada.',cide:'Possible partit del CE Cide en el primer torn de tarda.',closed:'El partit coincideix amb un tancament.',dependency:'La fase d’origen encara no ha acabat.',venue:'Massa seus per al grup o la categoria.',rotation:'Cal rotar de seu entre jornades.',overlap:'Solapament de camp, incloent-hi F11 amb F7/F8.',warmup:'Falten cinc minuts per escalfar.',limit:'Un equip podria superar tres partits al dia.',rest:'Descans o escalfament insuficient.',travel:'Trasllat o escalfament insuficient.',lunch:'Possible partit a l’últim torn de matí i al primer de tarda.',genova:'Coincidència o trasllat insuficient del CD Génova.',validation:'La validació del torneig ha trobat un conflicte.',rafel:'Empitjora la proximitat del CF Sant Rafel.'},
@@ -49,9 +56,10 @@ export async function mountPlanner(host,token,language){
  }
  host.classList.add('schedule-tool');
  const tr=i=>(labels[language.value]||labels.es)[i];
+ const recover=i=>(recovery[language.value]||recovery.es)[i];
  const allDates=()=>({es:'Todas las fechas',ca:'Totes les dates',en:'All dates',pt:'Todas as datas',uz:'Barcha sanalar'})[language.value]||'Todas las fechas';
  const req=async(path,body)=>{
-  const response=await fetch('./api/planificador/'+path,{
+  const response=await fetch(path.startsWith('/')?path:'./api/planificador/'+path,{
    method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
    body:body?JSON.stringify(body):undefined,cache:'no-store',
   });
@@ -195,7 +203,23 @@ export async function mountPlanner(host,token,language){
    for(const row of group.rows)list.append(node('li',meta.teams[row.team]+' · '+row.points+(row.unresolved?' · ?':'')));
    tables.append(list);
   }
-  panel.append(tables);return panel;
+  const roster=node('details');roster.append(node('summary',recover(2)));
+  const team=options(Object.entries(meta.teams).sort((a,b)=>a[1].localeCompare(b[1],language.value)));
+  const number=node('input');number.type='number';number.min='1';number.max='99';number.required=true;
+  const fullName=node('input');fullName.maxLength=100;
+  const form=node('form','','planner-actions');
+  const savePlayer=node('button',recover(6));savePlayer.type='submit';
+  form.append(control(recover(3),team),control(recover(4),number),control(recover(5),fullName),savePlayer);
+  form.onsubmit=async e=>{
+   e.preventDefault();savePlayer.disabled=true;
+   try{
+    await req('/sandbox/rest/v1/players',{team_id:team.value,shirt_number:Number(number.value),full_name:fullName.value||null});
+    notice=tr(32);failed=false;
+   }catch(error){notice=error.message;failed=true;}
+   finally{render();}
+  };
+  roster.append(form);
+  panel.append(tables,roster);return panel;
  }
  function render(){
   if(!host.isConnected)return;
@@ -283,7 +307,12 @@ export async function mountPlanner(host,token,language){
    const history=node('details');history.append(node('summary',tr(19)));
    const log=node('ul','','planner-history');
    for(const row of state.history)log.append(node('li',new Date(row.created).toLocaleString(language.value,{timeZone:'Europe/Madrid'})+' · '+row.actor+' · '+row.action));
-   history.append(log);host.append(history);
+   history.append(log);
+   if(state.versions.length){
+    const select=options(state.versions.map(v=>[String(v),String(v)]));
+    history.append(control(recover(0),select),button(recover(1),()=>run('restore',{version:Number(select.value)})));
+   }
+   host.append(history);
   }
  }
  meta=await (await req('meta')).json();

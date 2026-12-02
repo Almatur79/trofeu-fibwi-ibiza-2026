@@ -1,5 +1,7 @@
 """Pruebas funcionales HTTP del sistema aislado."""
 import json
+import os
+from urllib.parse import urlsplit
 import tempfile
 import threading
 import unittest
@@ -10,13 +12,25 @@ from urllib.request import Request,urlopen
 
 from openpyxl import load_workbook
 from modelo import BASE, MATCHES, LENGTH, POSSIBLE, conflict_report, is_closed
-from servidor import App
+from servidor import App, connect, init
 
 class PlannerTest(unittest.TestCase):
     def setUp(self):
         self.dir=tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
-        self.app=App(('127.0.0.1',0),Path(self.dir.name)/'tests.db','test-password-123')
+        pg=os.getenv('TROFEU_TEST_PG')
+        auth=os.getenv('TROFEU_TEST_AUTH')
+        if pg:
+            target=urlsplit(pg)
+            if target.hostname!='127.0.0.1' or target.port!=55432 or target.path!='/trofeu_pruebas':
+                raise ValueError('La suite requiere la base local desechable trofeu_pruebas.')
+            if auth!='http://127.0.0.1:55999':
+                raise ValueError('La suite requiere el Supabase Auth local.')
+            init(pg)
+            with connect(pg) as db:
+                db.execute('truncate workspace,scores,official,history,players,match_events,published_versions,revoked_tokens,field_assignments')
+                db.execute("insert into field_assignments values ('campo@trofeu.test','rafel-1')")
+        self.app=App(('127.0.0.1',0),pg or Path(self.dir.name)/'tests.db','test-password-123',auth_url=auth)
         threading.Thread(target=self.app.serve_forever,daemon=True).start()
         self.addCleanup(self.app.server_close)
         self.addCleanup(self.app.shutdown)
@@ -41,7 +55,7 @@ class PlannerTest(unittest.TestCase):
             return json.loads(payload) if payload and 'json' in res.headers.get('Content-Type','') else payload
 
     def login(self,role):
-        return self.request('/sandbox/auth/v1/token',body={'email':role+'@trofeu.test','password':'test-password-123'})['access_token']
+        return self.request('/sandbox/auth/v1/token',body={'email':role+'@trofeu.test','password':os.getenv(role.upper()+'_PASSWORD','test-password-123')})['access_token']
 
     def state(self,token=None):
         return self.request('/api/planificador/state',token or self.admin)
@@ -56,6 +70,8 @@ class PlannerTest(unittest.TestCase):
     def test_isolation_confirmation_export_and_revocation(self):
         before=self.request('/sandbox/rest/v1/matches')
         self.assertTrue(all(not row['kickoff_at'] for row in before))
+        for table,count in (('teams',51),('categories',6),('venues',6)):
+            self.assertEqual(len(self.request('/sandbox/rest/v1/'+table)),count)
         state=self.state()
         self.assertEqual(len(state['book']),146)
         self.assertFalse(self.errors(state))
@@ -71,8 +87,10 @@ class PlannerTest(unittest.TestCase):
         check.close()
         self.update('shift',minutes=30,filters={'day':2})
         self.assertEqual(self.request('/sandbox/rest/v1/matches'),after)
+        second_device=self.login('admin')
         self.request('/sandbox/auth/v1/logout',self.admin,{},204)
         self.request('/api/planificador/state',self.admin,expect=401)
+        self.assertEqual(self.state(second_device)['book'],self.state(self.superadmin)['book'])
 
     def test_roles_revision_origin_and_validation(self):
         self.request('/api/planificador/state',expect=401)
@@ -179,6 +197,87 @@ class PlannerTest(unittest.TestCase):
         rows={m['id']:m for m in state['matches']}
         self.assertTrue(all(rows[m['id']][side+'_team_id']==ids[0] for m,side in sides))
 
+    def test_superadmin_manages_field_assignments(self):
+        self.update('publish',confirm=True)
+        rows=self.request('/sandbox/rest/v1/matches')
+        match=next(m for m in rows if m['phase']=='group' and m['pitch_id']!='rafel-1')
+        path='/sandbox/rest/v1/rpc/'
+        body={'user_id':'campo@trofeu.test','pitch_id':match['pitch_id'],'grant':True}
+        can={'p_match_id':match['id']}
+        self.assertFalse(self.request(path+'can_manage_match',self.operator,can))
+        self.request(path+'update_test_field_assignment',self.admin,body,403)
+        self.request(path+'update_test_field_assignment',self.operator,body,403)
+        self.request(path+'update_test_field_assignment',self.superadmin,body)
+        self.assertTrue(self.request(path+'can_manage_match',self.operator,can))
+        self.assertIn(match['id'],self.state(self.operator)['book'])
+        self.request(path+'update_test_field_assignment',self.superadmin,{**body,'grant':False})
+        self.assertFalse(self.request(path+'can_manage_match',self.operator,can))
+        self.assertNotIn(match['id'],self.state(self.operator)['book'])
+
+    def test_event_log_field_scope_and_retry(self):
+        self.update('publish',confirm=True)
+        rows=self.request('/sandbox/rest/v1/matches')
+        allowed=next(m for m in rows if m['phase']=='group' and m['pitch_id']=='rafel-1')
+        other=next(m for m in rows if m['phase']=='group' and m['pitch_id']!='rafel-1')
+        path='/sandbox/rest/v1/rpc/'
+        def status(match,status,expect=200,stamp=None):
+            if stamp is None:
+                [latest]=self.request('/sandbox/rest/v1/matches?id=eq.'+match)
+                stamp=latest['updated_at']
+            return self.request(path+'operator_match_status',self.operator,
+                                {'p_match_id':match,'p_status':status,'p_updated_at':stamp},expect)
+        self.assertFalse(self.request(path+'can_manage_match',self.operator,{'p_match_id':other['id']}))
+        status(other['id'],'live',403)
+        status(allowed['id'],'live')
+        team=allowed['home_team_id']
+        record='/sandbox/rest/v1/players'
+        self.request(record,self.operator,{'team_id':team,'shirt_number':9},403)
+        player=self.request(record,self.admin,{'team_id':team,'shirt_number':9},201)
+        self.assertEqual(player['full_name'],'Dorsal 9')
+        def event(key,kind,expect=201,mid=None):
+            return self.request('/sandbox/rest/v1/match_events',self.operator,{
+                'match_id':mid or allowed['id'],'team_id':team,'event_type':kind,
+                'player_id':player['id'],'request_id':key,'minute':10},expect)
+        event('wrong','goal',403,other['id'])
+        event('early','second_yellow',422)
+        [started]=self.request('/sandbox/rest/v1/matches?id=eq.'+allowed['id'])
+        event('goal','goal')
+        status(allowed['id'],'finished',409,started['updated_at'])
+        event('goal','goal')
+        event('goal','own_goal',409)
+        event('yellow','yellow_card')
+        event('second','second_yellow')
+        [revision]=self.request('/sandbox/rest/v1/matches?id=eq.'+allowed['id'])
+        self.assertEqual(revision['home_fair_play'],2)
+        event('already-expelled','goal',422)
+        cancel=path+'cancel_match_event'
+        self.request(cancel,self.operator,{'p_event_id':'yellow'},422)
+        self.request(cancel,self.operator,{'p_event_id':'second'})
+        event('red','red_card')
+        self.request(cancel,self.operator,{'p_event_id':'goal'})
+        current=status(allowed['id'],'finished')
+        self.assertEqual((current['home_score'],current['away_score'],current['home_fair_play']),(0,0,4))
+        event('late','goal',422)
+        reopen={'p_match_id':allowed['id'],'p_updated_at':current['updated_at']}
+        self.request(path+'reopen_match_score',self.operator,reopen,403)
+        self.assertEqual(self.request(path+'reopen_match_score',self.admin,reopen)['status'],'live')
+        self.request(path+'reopen_match_score',self.admin,reopen,409)
+        event('correction','own_goal',422)
+        self.request(cancel,self.admin,{'p_event_id':'red'})
+        event('correction','goal')
+        self.assertEqual(status(allowed['id'],'finished')['home_score'],1)
+        self.request('/sandbox/rest/v1/match_events?match_id=eq.'+other['id'],self.operator,expect=403)
+
+    def test_published_version_can_be_recovered_as_draft(self):
+        first=self.update('publish',confirm=True)
+        self.update('shift',minutes=30,filters={'day':2})
+        restored=self.update('restore',version=first['revision'])
+        self.assertEqual(restored['book'],first['book'])
+        self.assertEqual(restored['versions'],[first['revision']])
+        self.assertFalse(self.errors(restored))
+        self.update('publish',confirm=True)
+        self.assertEqual(len(self.state()['versions']),2)
+
     def test_real_candidate_simulates_all_three_days(self):
         self.update('publish',confirm=True)
         a=self.request('/api/planificador/competition',self.admin)
@@ -210,6 +309,9 @@ class PlannerTest(unittest.TestCase):
         self.request('/api/planificador/score',self.operator,{'match':mid,'score':{'status':'finished'},'revision':revision},403)
         self.request('/api/planificador/score',self.admin,{'match':mid,'score':{'status':'finished'},'revision':revision},422)
         self.update('move',expect=422,match=mid,time=900,site='putxet',pitch=0)
+        group_match=next(m for m in table['matches'] if m['phase']=='group')
+        self.request('/sandbox/rest/v1/rpc/reopen_match_score',self.admin,
+                     {'p_match_id':group_match['id'],'p_updated_at':group_match['updated_at']},422)
         print('Simulación completa:',day_counts,'10 grupos, 32 cruces y 6 finales',flush=True)
 
     def test_venue_closure_and_repair(self):

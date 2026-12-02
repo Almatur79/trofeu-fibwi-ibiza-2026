@@ -5,7 +5,7 @@ from servidor import INITIAL, SCHEMA
 
 schema=SCHEMA.replace("text not null default (strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
                       "text not null default (to_char(now() at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'))")
-schema=schema.replace('create table if not exists ', 'create table trofeu_private.')
+schema=schema.replace('create table if not exists ', 'create table trofeu_private.').strip()
 seed=insert('trofeu_private.workspace',[{'id':1,'revision':0,'draft':json.dumps(INITIAL)}])
 seed+=insert('trofeu_private.catalog',[
     {'kind':kind,'id':row['id'],'payload':json.dumps(row,ensure_ascii=False)}

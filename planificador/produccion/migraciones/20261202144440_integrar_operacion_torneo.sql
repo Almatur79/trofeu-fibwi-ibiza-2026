@@ -19,8 +19,7 @@ create schema trofeu_private;
 revoke all on schema trofeu_private from public,anon,authenticated;
 grant usage on schema trofeu_private,public to trofeu_worker;
 
-
-        create table trofeu_private.workspace (
+create table trofeu_private.workspace (
             id integer primary key check(id=1), revision integer not null,
             draft text not null, published text
         );
@@ -43,7 +42,6 @@ grant usage on schema trofeu_private,public to trofeu_worker;
             created text not null default (to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
             undo_state text
         );
-        
 
 create table trofeu_private.initial_schedule as
 select id,kickoff_at,pitch_id,venue,updated_at from public.matches;

@@ -108,6 +108,8 @@ def main():
     call('/api/organizacion/roles','admin',roles,403)
     call('/api/organizacion/roles','superadmin',roles)
     call('/api/organizacion/roles','superadmin',{**roles,'grant':False})
+    call('/api/organizacion/roles','superadmin',{'user_id':settings['accounts']['superadmin']['id'],
+         'role':'superadmin','grant':False},422)
 
     # Report and repair an incident before any sporting activity.
     day=min(t for t,_,v,p in BASE['partidos'].values() if v=='rafel' and p==1)

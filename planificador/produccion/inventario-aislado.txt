@@ -1,0 +1,21 @@
+catalog|kind:text, id:text, payload:text
+field_assignments|user_id:text, pitch_id:text
+history|revision:integer, actor:text, action:text, created:text, undo_state:text
+match_events|id:text, match_id:text, recorded:text, payload:text
+official|id:text, payload:text
+players|id:text, team:text, payload:text
+published_versions|revision:integer, book:text
+revoked_tokens|digest:text, expires:integer
+scores|id:text, payload:text
+workspace|id:integer, revision:integer, draft:text, published:text
+catalog|t
+field_assignments|t
+history|t
+match_events|t
+official|t
+players|t
+published_versions|t
+revoked_tokens|t
+scores|t
+workspace|t
+0

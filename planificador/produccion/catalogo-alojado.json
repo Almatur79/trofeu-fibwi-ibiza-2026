@@ -1,0 +1,3246 @@
+{
+  "fixtures": [
+    {
+      "kind": "match",
+      "id": "u9-01-vs-u9-06",
+      "body": {
+        "id": "u9-01-vs-u9-06",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-06",
+        "home_team_id": "u9-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-01-vs-u9-05",
+      "body": {
+        "id": "u9-01-vs-u9-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-05",
+        "home_team_id": "u9-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-01-vs-u9-04",
+      "body": {
+        "id": "u9-01-vs-u9-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-04",
+        "home_team_id": "u9-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-01-vs-u9-03",
+      "body": {
+        "id": "u9-01-vs-u9-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-03",
+        "home_team_id": "u9-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-02-vs-u9-06",
+      "body": {
+        "id": "u9-02-vs-u9-06",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-06",
+        "home_team_id": "u9-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-02-vs-u9-05",
+      "body": {
+        "id": "u9-02-vs-u9-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-05",
+        "home_team_id": "u9-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-02-vs-u9-04",
+      "body": {
+        "id": "u9-02-vs-u9-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-04",
+        "home_team_id": "u9-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-02-vs-u9-03",
+      "body": {
+        "id": "u9-02-vs-u9-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-03",
+        "home_team_id": "u9-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-03-vs-u9-06",
+      "body": {
+        "id": "u9-03-vs-u9-06",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-06",
+        "home_team_id": "u9-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-03-vs-u9-05",
+      "body": {
+        "id": "u9-03-vs-u9-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-05",
+        "home_team_id": "u9-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-03-vs-u9-04",
+      "body": {
+        "id": "u9-03-vs-u9-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-04",
+        "home_team_id": "u9-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-04-vs-u9-06",
+      "body": {
+        "id": "u9-04-vs-u9-06",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-06",
+        "home_team_id": "u9-04",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-04-vs-u9-05",
+      "body": {
+        "id": "u9-04-vs-u9-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-05",
+        "home_team_id": "u9-04",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-05-vs-u9-06",
+      "body": {
+        "id": "u9-05-vs-u9-06",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-06",
+        "home_team_id": "u9-05",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-01-vs-u10-04",
+      "body": {
+        "id": "u10-01-vs-u10-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-04",
+        "home_team_id": "u10-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-01-vs-u10-03",
+      "body": {
+        "id": "u10-01-vs-u10-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-03",
+        "home_team_id": "u10-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-01-vs-u10-02",
+      "body": {
+        "id": "u10-01-vs-u10-02",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-02",
+        "home_team_id": "u10-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-02-vs-u10-04",
+      "body": {
+        "id": "u10-02-vs-u10-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-04",
+        "home_team_id": "u10-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-02-vs-u10-03",
+      "body": {
+        "id": "u10-02-vs-u10-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-03",
+        "home_team_id": "u10-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-03-vs-u10-04",
+      "body": {
+        "id": "u10-03-vs-u10-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-04",
+        "home_team_id": "u10-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-01-vs-u11-06",
+      "body": {
+        "id": "u11-01-vs-u11-06",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-06",
+        "home_team_id": "u11-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-01-vs-u11-05",
+      "body": {
+        "id": "u11-01-vs-u11-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-05",
+        "home_team_id": "u11-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-01-vs-u11-04",
+      "body": {
+        "id": "u11-01-vs-u11-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-04",
+        "home_team_id": "u11-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-01-vs-u11-03",
+      "body": {
+        "id": "u11-01-vs-u11-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-03",
+        "home_team_id": "u11-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-01-vs-u11-02",
+      "body": {
+        "id": "u11-01-vs-u11-02",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-02",
+        "home_team_id": "u11-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-02-vs-u11-06",
+      "body": {
+        "id": "u11-02-vs-u11-06",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-06",
+        "home_team_id": "u11-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-02-vs-u11-05",
+      "body": {
+        "id": "u11-02-vs-u11-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-05",
+        "home_team_id": "u11-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-02-vs-u11-04",
+      "body": {
+        "id": "u11-02-vs-u11-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-04",
+        "home_team_id": "u11-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-02-vs-u11-03",
+      "body": {
+        "id": "u11-02-vs-u11-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-03",
+        "home_team_id": "u11-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-03-vs-u11-06",
+      "body": {
+        "id": "u11-03-vs-u11-06",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-06",
+        "home_team_id": "u11-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-03-vs-u11-05",
+      "body": {
+        "id": "u11-03-vs-u11-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-05",
+        "home_team_id": "u11-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-03-vs-u11-04",
+      "body": {
+        "id": "u11-03-vs-u11-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-04",
+        "home_team_id": "u11-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-04-vs-u11-06",
+      "body": {
+        "id": "u11-04-vs-u11-06",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-06",
+        "home_team_id": "u11-04",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-04-vs-u11-05",
+      "body": {
+        "id": "u11-04-vs-u11-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-05",
+        "home_team_id": "u11-04",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-05-vs-u11-06",
+      "body": {
+        "id": "u11-05-vs-u11-06",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-06",
+        "home_team_id": "u11-05",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-07-vs-u11-12",
+      "body": {
+        "id": "u11-07-vs-u11-12",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-12",
+        "home_team_id": "u11-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-07-vs-u11-11",
+      "body": {
+        "id": "u11-07-vs-u11-11",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-11",
+        "home_team_id": "u11-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-07-vs-u11-10",
+      "body": {
+        "id": "u11-07-vs-u11-10",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-10",
+        "home_team_id": "u11-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-07-vs-u11-09",
+      "body": {
+        "id": "u11-07-vs-u11-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-09",
+        "home_team_id": "u11-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-07-vs-u11-08",
+      "body": {
+        "id": "u11-07-vs-u11-08",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-08",
+        "home_team_id": "u11-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-08-vs-u11-12",
+      "body": {
+        "id": "u11-08-vs-u11-12",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-12",
+        "home_team_id": "u11-08",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-08-vs-u11-11",
+      "body": {
+        "id": "u11-08-vs-u11-11",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-11",
+        "home_team_id": "u11-08",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-08-vs-u11-10",
+      "body": {
+        "id": "u11-08-vs-u11-10",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-10",
+        "home_team_id": "u11-08",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-08-vs-u11-09",
+      "body": {
+        "id": "u11-08-vs-u11-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-09",
+        "home_team_id": "u11-08",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-09-vs-u11-12",
+      "body": {
+        "id": "u11-09-vs-u11-12",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-12",
+        "home_team_id": "u11-09",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-09-vs-u11-11",
+      "body": {
+        "id": "u11-09-vs-u11-11",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-11",
+        "home_team_id": "u11-09",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-09-vs-u11-10",
+      "body": {
+        "id": "u11-09-vs-u11-10",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-10",
+        "home_team_id": "u11-09",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-10-vs-u11-12",
+      "body": {
+        "id": "u11-10-vs-u11-12",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-12",
+        "home_team_id": "u11-10",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-10-vs-u11-11",
+      "body": {
+        "id": "u11-10-vs-u11-11",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-11",
+        "home_team_id": "u11-10",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-11-vs-u11-12",
+      "body": {
+        "id": "u11-11-vs-u11-12",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u11",
+        "home_source": null,
+        "away_team_id": "u11-12",
+        "home_team_id": "u11-11",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-01-vs-u12-04",
+      "body": {
+        "id": "u12-01-vs-u12-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-04",
+        "home_team_id": "u12-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-01-vs-u12-03",
+      "body": {
+        "id": "u12-01-vs-u12-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-03",
+        "home_team_id": "u12-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-01-vs-u12-02",
+      "body": {
+        "id": "u12-01-vs-u12-02",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-02",
+        "home_team_id": "u12-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-02-vs-u12-04",
+      "body": {
+        "id": "u12-02-vs-u12-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-04",
+        "home_team_id": "u12-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-02-vs-u12-03",
+      "body": {
+        "id": "u12-02-vs-u12-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-03",
+        "home_team_id": "u12-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-03-vs-u12-04",
+      "body": {
+        "id": "u12-03-vs-u12-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-04",
+        "home_team_id": "u12-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-05-vs-u12-09",
+      "body": {
+        "id": "u12-05-vs-u12-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-09",
+        "home_team_id": "u12-05",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-05-vs-u12-08",
+      "body": {
+        "id": "u12-05-vs-u12-08",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-08",
+        "home_team_id": "u12-05",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-05-vs-u12-07",
+      "body": {
+        "id": "u12-05-vs-u12-07",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-07",
+        "home_team_id": "u12-05",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-05-vs-u12-06",
+      "body": {
+        "id": "u12-05-vs-u12-06",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-06",
+        "home_team_id": "u12-05",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-06-vs-u12-09",
+      "body": {
+        "id": "u12-06-vs-u12-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-09",
+        "home_team_id": "u12-06",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-06-vs-u12-08",
+      "body": {
+        "id": "u12-06-vs-u12-08",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-08",
+        "home_team_id": "u12-06",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-06-vs-u12-07",
+      "body": {
+        "id": "u12-06-vs-u12-07",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-07",
+        "home_team_id": "u12-06",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-07-vs-u12-09",
+      "body": {
+        "id": "u12-07-vs-u12-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-09",
+        "home_team_id": "u12-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-07-vs-u12-08",
+      "body": {
+        "id": "u12-07-vs-u12-08",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-08",
+        "home_team_id": "u12-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-08-vs-u12-09",
+      "body": {
+        "id": "u12-08-vs-u12-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u12",
+        "home_source": null,
+        "away_team_id": "u12-09",
+        "home_team_id": "u12-08",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-01-vs-inf-05",
+      "body": {
+        "id": "inf-01-vs-inf-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-05",
+        "home_team_id": "inf-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-01-vs-inf-04",
+      "body": {
+        "id": "inf-01-vs-inf-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-04",
+        "home_team_id": "inf-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-01-vs-inf-03",
+      "body": {
+        "id": "inf-01-vs-inf-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-03",
+        "home_team_id": "inf-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-01-vs-inf-02",
+      "body": {
+        "id": "inf-01-vs-inf-02",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-02",
+        "home_team_id": "inf-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-02-vs-inf-05",
+      "body": {
+        "id": "inf-02-vs-inf-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-05",
+        "home_team_id": "inf-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-02-vs-inf-04",
+      "body": {
+        "id": "inf-02-vs-inf-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-04",
+        "home_team_id": "inf-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-02-vs-inf-03",
+      "body": {
+        "id": "inf-02-vs-inf-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-03",
+        "home_team_id": "inf-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-03-vs-inf-05",
+      "body": {
+        "id": "inf-03-vs-inf-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-05",
+        "home_team_id": "inf-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-03-vs-inf-04",
+      "body": {
+        "id": "inf-03-vs-inf-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-04",
+        "home_team_id": "inf-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-04-vs-inf-05",
+      "body": {
+        "id": "inf-04-vs-inf-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-05",
+        "home_team_id": "inf-04",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-06-vs-inf-11",
+      "body": {
+        "id": "inf-06-vs-inf-11",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-11",
+        "home_team_id": "inf-06",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-06-vs-inf-10",
+      "body": {
+        "id": "inf-06-vs-inf-10",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-10",
+        "home_team_id": "inf-06",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-06-vs-inf-09",
+      "body": {
+        "id": "inf-06-vs-inf-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-09",
+        "home_team_id": "inf-06",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-06-vs-inf-08",
+      "body": {
+        "id": "inf-06-vs-inf-08",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-08",
+        "home_team_id": "inf-06",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-06-vs-inf-07",
+      "body": {
+        "id": "inf-06-vs-inf-07",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-07",
+        "home_team_id": "inf-06",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-07-vs-inf-11",
+      "body": {
+        "id": "inf-07-vs-inf-11",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-11",
+        "home_team_id": "inf-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-07-vs-inf-10",
+      "body": {
+        "id": "inf-07-vs-inf-10",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-10",
+        "home_team_id": "inf-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-07-vs-inf-09",
+      "body": {
+        "id": "inf-07-vs-inf-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-09",
+        "home_team_id": "inf-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-07-vs-inf-08",
+      "body": {
+        "id": "inf-07-vs-inf-08",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-08",
+        "home_team_id": "inf-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-08-vs-inf-11",
+      "body": {
+        "id": "inf-08-vs-inf-11",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-11",
+        "home_team_id": "inf-08",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-08-vs-inf-10",
+      "body": {
+        "id": "inf-08-vs-inf-10",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-10",
+        "home_team_id": "inf-08",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-08-vs-inf-09",
+      "body": {
+        "id": "inf-08-vs-inf-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-09",
+        "home_team_id": "inf-08",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-09-vs-inf-11",
+      "body": {
+        "id": "inf-09-vs-inf-11",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-11",
+        "home_team_id": "inf-09",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-09-vs-inf-10",
+      "body": {
+        "id": "inf-09-vs-inf-10",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-10",
+        "home_team_id": "inf-09",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-10-vs-inf-11",
+      "body": {
+        "id": "inf-10-vs-inf-11",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "infantil",
+        "home_source": null,
+        "away_team_id": "inf-11",
+        "home_team_id": "inf-10",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-01-vs-cad-05",
+      "body": {
+        "id": "cad-01-vs-cad-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-05",
+        "home_team_id": "cad-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-01-vs-cad-04",
+      "body": {
+        "id": "cad-01-vs-cad-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-04",
+        "home_team_id": "cad-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-01-vs-cad-03",
+      "body": {
+        "id": "cad-01-vs-cad-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-03",
+        "home_team_id": "cad-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-01-vs-cad-02",
+      "body": {
+        "id": "cad-01-vs-cad-02",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-02",
+        "home_team_id": "cad-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-02-vs-cad-05",
+      "body": {
+        "id": "cad-02-vs-cad-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-05",
+        "home_team_id": "cad-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-02-vs-cad-04",
+      "body": {
+        "id": "cad-02-vs-cad-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-04",
+        "home_team_id": "cad-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-02-vs-cad-03",
+      "body": {
+        "id": "cad-02-vs-cad-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-03",
+        "home_team_id": "cad-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-03-vs-cad-05",
+      "body": {
+        "id": "cad-03-vs-cad-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-05",
+        "home_team_id": "cad-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-03-vs-cad-04",
+      "body": {
+        "id": "cad-03-vs-cad-04",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-04",
+        "home_team_id": "cad-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-04-vs-cad-05",
+      "body": {
+        "id": "cad-04-vs-cad-05",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-05",
+        "home_team_id": "cad-04",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-06-vs-cad-09",
+      "body": {
+        "id": "cad-06-vs-cad-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-09",
+        "home_team_id": "cad-06",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-06-vs-cad-08",
+      "body": {
+        "id": "cad-06-vs-cad-08",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-08",
+        "home_team_id": "cad-06",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-06-vs-cad-07",
+      "body": {
+        "id": "cad-06-vs-cad-07",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-07",
+        "home_team_id": "cad-06",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-07-vs-cad-09",
+      "body": {
+        "id": "cad-07-vs-cad-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-09",
+        "home_team_id": "cad-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-07-vs-cad-08",
+      "body": {
+        "id": "cad-07-vs-cad-08",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-08",
+        "home_team_id": "cad-07",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-08-vs-cad-09",
+      "body": {
+        "id": "cad-08-vs-cad-09",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "B",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "cadete",
+        "home_source": null,
+        "away_team_id": "cad-09",
+        "home_team_id": "cad-08",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-04-vs-u10-01",
+      "body": {
+        "id": "u10-04-vs-u10-01",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-01",
+        "home_team_id": "u10-04",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-03-vs-u10-01",
+      "body": {
+        "id": "u10-03-vs-u10-01",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-01",
+        "home_team_id": "u10-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-02-vs-u10-01",
+      "body": {
+        "id": "u10-02-vs-u10-01",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-01",
+        "home_team_id": "u10-02",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-04-vs-u10-02",
+      "body": {
+        "id": "u10-04-vs-u10-02",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-02",
+        "home_team_id": "u10-04",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-03-vs-u10-02",
+      "body": {
+        "id": "u10-03-vs-u10-02",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-02",
+        "home_team_id": "u10-03",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-04-vs-u10-03",
+      "body": {
+        "id": "u10-04-vs-u10-03",
+        "phase": "group",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u10",
+        "home_source": null,
+        "away_team_id": "u10-03",
+        "home_team_id": "u10-04",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-sf1",
+      "body": {
+        "id": "u9-sf1",
+        "phase": "semifinal",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "4A",
+        "category_id": "u9",
+        "home_source": "1A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-sf2",
+      "body": {
+        "id": "u9-sf2",
+        "phase": "semifinal",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "3A",
+        "category_id": "u9",
+        "home_source": "2A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-sf1",
+      "body": {
+        "id": "u11-sf1",
+        "phase": "semifinal",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "2B",
+        "category_id": "u11",
+        "home_source": "1A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-sf1",
+      "body": {
+        "id": "u12-sf1",
+        "phase": "semifinal",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "2B",
+        "category_id": "u12",
+        "home_source": "1A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "infantil-sf1",
+      "body": {
+        "id": "infantil-sf1",
+        "phase": "semifinal",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "2B",
+        "category_id": "infantil",
+        "home_source": "1A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cadete-sf1",
+      "body": {
+        "id": "cadete-sf1",
+        "phase": "semifinal",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "2B",
+        "category_id": "cadete",
+        "home_source": "1A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-sf2",
+      "body": {
+        "id": "u11-sf2",
+        "phase": "semifinal",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "1B",
+        "category_id": "u11",
+        "home_source": "2A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-sf2",
+      "body": {
+        "id": "u12-sf2",
+        "phase": "semifinal",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "1B",
+        "category_id": "u12",
+        "home_source": "2A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "infantil-sf2",
+      "body": {
+        "id": "infantil-sf2",
+        "phase": "semifinal",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "1B",
+        "category_id": "infantil",
+        "home_source": "2A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cadete-sf2",
+      "body": {
+        "id": "cadete-sf2",
+        "phase": "semifinal",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "1B",
+        "category_id": "cadete",
+        "home_source": "2A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-final",
+      "body": {
+        "id": "u9-final",
+        "phase": "final",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "W:u9-sf2",
+        "category_id": "u9",
+        "home_source": "W:u9-sf1",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-final",
+      "body": {
+        "id": "u11-final",
+        "phase": "final",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "W:u11-sf2",
+        "category_id": "u11",
+        "home_source": "W:u11-sf1",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-final",
+      "body": {
+        "id": "u12-final",
+        "phase": "final",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "W:u12-sf2",
+        "category_id": "u12",
+        "home_source": "W:u12-sf1",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "infantil-final",
+      "body": {
+        "id": "infantil-final",
+        "phase": "final",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "W:infantil-sf2",
+        "category_id": "infantil",
+        "home_source": "W:infantil-sf1",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cadete-final",
+      "body": {
+        "id": "cadete-final",
+        "phase": "final",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "W:cadete-sf2",
+        "category_id": "cadete",
+        "home_source": "W:cadete-sf1",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-third",
+      "body": {
+        "id": "u9-third",
+        "phase": "third_place",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "L:u9-sf2",
+        "category_id": "u9",
+        "home_source": "L:u9-sf1",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u11-third",
+      "body": {
+        "id": "u11-third",
+        "phase": "third_place",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "L:u11-sf2",
+        "category_id": "u11",
+        "home_source": "L:u11-sf1",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-third",
+      "body": {
+        "id": "u12-third",
+        "phase": "third_place",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "L:u12-sf2",
+        "category_id": "u12",
+        "home_source": "L:u12-sf1",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "infantil-third",
+      "body": {
+        "id": "infantil-third",
+        "phase": "third_place",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "L:infantil-sf2",
+        "category_id": "infantil",
+        "home_source": "L:infantil-sf1",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cadete-third",
+      "body": {
+        "id": "cadete-third",
+        "phase": "third_place",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "L:cadete-sf2",
+        "category_id": "cadete",
+        "home_source": "L:cadete-sf1",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-final",
+      "body": {
+        "id": "u10-final",
+        "phase": "final",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "2A",
+        "category_id": "u10",
+        "home_source": "1A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u10-third",
+      "body": {
+        "id": "u10-third",
+        "phase": "third_place",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "4A",
+        "category_id": "u10",
+        "home_source": "3A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-c1",
+      "body": {
+        "id": "u12-c1",
+        "phase": "consolation",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "3B",
+        "category_id": "u12",
+        "home_source": "3A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-c2",
+      "body": {
+        "id": "u12-c2",
+        "phase": "consolation",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "4B",
+        "category_id": "u12",
+        "home_source": "4A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-c3",
+      "body": {
+        "id": "u12-c3",
+        "phase": "consolation",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "5B",
+        "category_id": "u12",
+        "home_source": "3A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u12-c4",
+      "body": {
+        "id": "u12-c4",
+        "phase": "consolation",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "5B",
+        "category_id": "u12",
+        "home_source": "4A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-c1",
+      "body": {
+        "id": "inf-c1",
+        "phase": "consolation",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "3B",
+        "category_id": "infantil",
+        "home_source": "3A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "inf-c2",
+      "body": {
+        "id": "inf-c2",
+        "phase": "consolation",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "5A",
+        "category_id": "infantil",
+        "home_source": "4A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-c1",
+      "body": {
+        "id": "cad-c1",
+        "phase": "consolation",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "3B",
+        "category_id": "cadete",
+        "home_source": "3A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-c2",
+      "body": {
+        "id": "cad-c2",
+        "phase": "consolation",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "4B",
+        "category_id": "cadete",
+        "home_source": "4A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-c3",
+      "body": {
+        "id": "cad-c3",
+        "phase": "consolation",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "3B",
+        "category_id": "cadete",
+        "home_source": "5A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "cad-c4",
+      "body": {
+        "id": "cad-c4",
+        "phase": "consolation",
+        "venue": null,
+        "status": "scheduled",
+        "pitch_id": null,
+        "group_name": null,
+        "kickoff_at": null,
+        "away_source": "4B",
+        "category_id": "cadete",
+        "home_source": "5A",
+        "away_team_id": null,
+        "home_team_id": null,
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "match",
+      "id": "u9-01-vs-u9-02",
+      "body": {
+        "id": "u9-01-vs-u9-02",
+        "phase": "group",
+        "venue": "Es Putxet 1",
+        "status": "scheduled",
+        "pitch_id": "putxet1",
+        "group_name": "A",
+        "kickoff_at": null,
+        "away_source": null,
+        "category_id": "u9",
+        "home_source": null,
+        "away_team_id": "u9-02",
+        "home_team_id": "u9-01",
+        "scoring_mode": "manual"
+      }
+    },
+    {
+      "kind": "pitch",
+      "id": "putxet1",
+      "body": {
+        "id": "putxet1",
+        "name": "Es Putxet 1",
+        "active": true,
+        "formats": [
+          7,
+          8
+        ],
+        "venue_id": "putxet"
+      }
+    },
+    {
+      "kind": "pitch",
+      "id": "putxet2",
+      "body": {
+        "id": "putxet2",
+        "name": "Es Putxet 2",
+        "active": true,
+        "formats": [
+          7,
+          8
+        ],
+        "venue_id": "putxet"
+      }
+    },
+    {
+      "kind": "pitch",
+      "id": "antoni",
+      "body": {
+        "id": "antoni",
+        "name": "Sant Antoni",
+        "active": true,
+        "formats": [
+          11
+        ],
+        "venue_id": "antoni"
+      }
+    },
+    {
+      "kind": "pitch",
+      "id": "rafel1",
+      "body": {
+        "id": "rafel1",
+        "name": "Sant Rafel 1",
+        "active": true,
+        "formats": [
+          7,
+          8
+        ],
+        "venue_id": "rafel"
+      }
+    },
+    {
+      "kind": "pitch",
+      "id": "rafel2",
+      "body": {
+        "id": "rafel2",
+        "name": "Sant Rafel 2",
+        "active": true,
+        "formats": [
+          7,
+          8
+        ],
+        "venue_id": "rafel"
+      }
+    },
+    {
+      "kind": "pitch",
+      "id": "josep1",
+      "body": {
+        "id": "josep1",
+        "name": "Sant Josep 1",
+        "active": true,
+        "formats": [
+          7,
+          8
+        ],
+        "venue_id": "josep"
+      }
+    },
+    {
+      "kind": "pitch",
+      "id": "josep2",
+      "body": {
+        "id": "josep2",
+        "name": "Sant Josep 2",
+        "active": true,
+        "formats": [
+          7,
+          8
+        ],
+        "venue_id": "josep"
+      }
+    },
+    {
+      "kind": "pitch",
+      "id": "kiko",
+      "body": {
+        "id": "kiko",
+        "name": "Kiko Serra",
+        "active": true,
+        "formats": [
+          11
+        ],
+        "venue_id": "kiko"
+      }
+    },
+    {
+      "kind": "venue",
+      "id": "putxet",
+      "body": {
+        "id": "putxet",
+        "name": "Estadio Municipal Es Putxet",
+        "address": "Carrer des Jondal, 17, 07800 Eivissa",
+        "maps_url": "https://www.google.com/maps/dir/?api=1&destination=Estadio+Municipal+Es+Putxet+Eivissa"
+      }
+    },
+    {
+      "kind": "venue",
+      "id": "antoni",
+      "body": {
+        "id": "antoni",
+        "name": "Camp Municipal d'Esports de Sant Antoni",
+        "address": "Cami General, 2, 07820 Sant Antoni de Portmany",
+        "maps_url": "https://www.google.com/maps/dir/?api=1&destination=Camp+Municipal+Esports+Sant+Antoni+Ibiza"
+      }
+    },
+    {
+      "kind": "venue",
+      "id": "rafel",
+      "body": {
+        "id": "rafel",
+        "name": "Camp de Futbol Sant Rafel",
+        "address": "07816 Sant Rafel, Ibiza",
+        "maps_url": "https://www.google.com/maps/dir/?api=1&destination=Club+de+Futbol+Sant+Rafel+Ibiza"
+      }
+    },
+    {
+      "kind": "venue",
+      "id": "josep",
+      "body": {
+        "id": "josep",
+        "name": "Camp de Futbol Sant Josep",
+        "address": "Avinguda del Diputat Josep Ribas, 07830 Sant Josep",
+        "maps_url": "https://www.google.com/maps/dir/?api=1&destination=W894%2BC6+Sant+Josep+de+sa+Talaia"
+      }
+    },
+    {
+      "kind": "venue",
+      "id": "kiko",
+      "body": {
+        "id": "kiko",
+        "name": "Camp de Futbol Kiko Serra",
+        "address": "07817 Sant Jordi de ses Salines",
+        "maps_url": "https://www.google.com/maps/dir/?api=1&destination=V9VM%2BJV+Sant+Jordi+de+ses+Salines"
+      }
+    }
+  ],
+  "teams": [
+    {
+      "id": "cad-01",
+      "name": "Blackburn Rovers FC",
+      "category_id": "cadete",
+      "group_name": "A"
+    },
+    {
+      "id": "cad-02",
+      "name": "CD Génova",
+      "category_id": "cadete",
+      "group_name": "A"
+    },
+    {
+      "id": "cad-03",
+      "name": "Sherdor FC Academy",
+      "category_id": "cadete",
+      "group_name": "A"
+    },
+    {
+      "id": "cad-04",
+      "name": "UD Ibiza",
+      "category_id": "cadete",
+      "group_name": "A"
+    },
+    {
+      "id": "cad-05",
+      "name": "SD Portmany A",
+      "category_id": "cadete",
+      "group_name": "A"
+    },
+    {
+      "id": "cad-06",
+      "name": "Lokomotiv FC Academy",
+      "category_id": "cadete",
+      "group_name": "B"
+    },
+    {
+      "id": "cad-07",
+      "name": "CD Madre Alberta",
+      "category_id": "cadete",
+      "group_name": "B"
+    },
+    {
+      "id": "cad-08",
+      "name": "SD Ibiza",
+      "category_id": "cadete",
+      "group_name": "B"
+    },
+    {
+      "id": "cad-09",
+      "name": "SD Portmany B",
+      "category_id": "cadete",
+      "group_name": "B"
+    },
+    {
+      "id": "inf-01",
+      "name": "Sporting de Braga",
+      "category_id": "infantil",
+      "group_name": "A"
+    },
+    {
+      "id": "inf-02",
+      "name": "CD San Cayetano",
+      "category_id": "infantil",
+      "group_name": "A"
+    },
+    {
+      "id": "inf-03",
+      "name": "Sherdor FC Academy U13",
+      "category_id": "infantil",
+      "group_name": "A"
+    },
+    {
+      "id": "inf-04",
+      "name": "UD Ibiza",
+      "category_id": "infantil",
+      "group_name": "A"
+    },
+    {
+      "id": "inf-05",
+      "name": "SD Portmany A",
+      "category_id": "infantil",
+      "group_name": "A"
+    },
+    {
+      "id": "inf-06",
+      "name": "UD Collerense",
+      "category_id": "infantil",
+      "group_name": "B"
+    },
+    {
+      "id": "inf-07",
+      "name": "CE Constància",
+      "category_id": "infantil",
+      "group_name": "B"
+    },
+    {
+      "id": "inf-08",
+      "name": "Sherdor FC Academy U14",
+      "category_id": "infantil",
+      "group_name": "B"
+    },
+    {
+      "id": "inf-09",
+      "name": "SD Portmany Atlético",
+      "category_id": "infantil",
+      "group_name": "B"
+    },
+    {
+      "id": "inf-10",
+      "name": "UE Sant Josep",
+      "category_id": "infantil",
+      "group_name": "B"
+    },
+    {
+      "id": "inf-11",
+      "name": "SD Portmany B",
+      "category_id": "infantil",
+      "group_name": "B"
+    },
+    {
+      "id": "u10-01",
+      "name": "Vitoria de Guimaraes",
+      "category_id": "u10",
+      "group_name": "A"
+    },
+    {
+      "id": "u10-02",
+      "name": "SCR Peña Deportiva A",
+      "category_id": "u10",
+      "group_name": "A"
+    },
+    {
+      "id": "u10-03",
+      "name": "SCR Peña Deportiva B",
+      "category_id": "u10",
+      "group_name": "A"
+    },
+    {
+      "id": "u10-04",
+      "name": "SD Portmany",
+      "category_id": "u10",
+      "group_name": "A"
+    },
+    {
+      "id": "u11-01",
+      "name": "FC Barcelona",
+      "category_id": "u11",
+      "group_name": "A"
+    },
+    {
+      "id": "u11-02",
+      "name": "CD Génova",
+      "category_id": "u11",
+      "group_name": "A"
+    },
+    {
+      "id": "u11-03",
+      "name": "CE Cide",
+      "category_id": "u11",
+      "group_name": "A"
+    },
+    {
+      "id": "u11-04",
+      "name": "CF Sant Rafel",
+      "category_id": "u11",
+      "group_name": "A"
+    },
+    {
+      "id": "u11-05",
+      "name": "UD Ibiza",
+      "category_id": "u11",
+      "group_name": "A"
+    },
+    {
+      "id": "u11-06",
+      "name": "CD Puig d'en Valls B",
+      "category_id": "u11",
+      "group_name": "A"
+    },
+    {
+      "id": "u11-07",
+      "name": "At. Baleares",
+      "category_id": "u11",
+      "group_name": "B"
+    },
+    {
+      "id": "u11-08",
+      "name": "Ultimate Madrid",
+      "category_id": "u11",
+      "group_name": "B"
+    },
+    {
+      "id": "u11-09",
+      "name": "CD Puig d'en Valls",
+      "category_id": "u11",
+      "group_name": "B"
+    },
+    {
+      "id": "u11-10",
+      "name": "SD Ibiza",
+      "category_id": "u11",
+      "group_name": "B"
+    },
+    {
+      "id": "u11-11",
+      "name": "SCR Peña Deportiva",
+      "category_id": "u11",
+      "group_name": "B"
+    },
+    {
+      "id": "u11-12",
+      "name": "SD Portmany",
+      "category_id": "u11",
+      "group_name": "B"
+    },
+    {
+      "id": "u12-01",
+      "name": "Elche CF",
+      "category_id": "u12",
+      "group_name": "A"
+    },
+    {
+      "id": "u12-02",
+      "name": "Club Calcio Oldenburg",
+      "category_id": "u12",
+      "group_name": "A"
+    },
+    {
+      "id": "u12-03",
+      "name": "UD Ibiza",
+      "category_id": "u12",
+      "group_name": "A"
+    },
+    {
+      "id": "u12-04",
+      "name": "SD Portmany",
+      "category_id": "u12",
+      "group_name": "A"
+    },
+    {
+      "id": "u12-05",
+      "name": "CD Guayarmina",
+      "category_id": "u12",
+      "group_name": "B"
+    },
+    {
+      "id": "u12-06",
+      "name": "Sherdor FC Academy",
+      "category_id": "u12",
+      "group_name": "B"
+    },
+    {
+      "id": "u12-07",
+      "name": "SD Ibiza",
+      "category_id": "u12",
+      "group_name": "B"
+    },
+    {
+      "id": "u12-08",
+      "name": "PE Sant Jordi",
+      "category_id": "u12",
+      "group_name": "B"
+    },
+    {
+      "id": "u12-09",
+      "name": "CF Sant Rafel",
+      "category_id": "u12",
+      "group_name": "B"
+    },
+    {
+      "id": "u9-01",
+      "name": "AD Col. San Pedro",
+      "category_id": "u9",
+      "group_name": "A"
+    },
+    {
+      "id": "u9-02",
+      "name": "UD Ibiza",
+      "category_id": "u9",
+      "group_name": "A"
+    },
+    {
+      "id": "u9-03",
+      "name": "SD Portmany",
+      "category_id": "u9",
+      "group_name": "A"
+    },
+    {
+      "id": "u9-04",
+      "name": "PE Sant Jordi",
+      "category_id": "u9",
+      "group_name": "A"
+    },
+    {
+      "id": "u9-05",
+      "name": "Club Calcio Oldenburg",
+      "category_id": "u9",
+      "group_name": "A"
+    },
+    {
+      "id": "u9-06",
+      "name": "A.D. Penya Independent",
+      "category_id": "u9",
+      "group_name": "A"
+    }
+  ]
+}

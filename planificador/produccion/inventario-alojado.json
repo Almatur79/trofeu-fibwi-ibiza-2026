@@ -1,0 +1,1371 @@
+{
+  "columns": [
+    {
+      "table_name": "categories",
+      "column_name": "id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "name",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "categories",
+      "column_name": "birth_years",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "field_assignments",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "field_assignments",
+      "column_name": "pitch_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "field_assignments",
+      "column_name": "assigned_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "field_assignments",
+      "column_name": "assigned_by",
+      "data_type": "uuid",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "group_qualifications",
+      "column_name": "category_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "group_qualifications",
+      "column_name": "group_name",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "group_qualifications",
+      "column_name": "position",
+      "data_type": "integer",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "group_qualifications",
+      "column_name": "team_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "group_qualifications",
+      "column_name": "confirmed_by",
+      "data_type": "uuid",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "group_qualifications",
+      "column_name": "confirmed_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "match_events",
+      "column_name": "id",
+      "data_type": "uuid",
+      "column_default": "gen_random_uuid()",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "match_events",
+      "column_name": "match_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "match_events",
+      "column_name": "team_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "match_events",
+      "column_name": "player_id",
+      "data_type": "uuid",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "match_events",
+      "column_name": "event_type",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "match_events",
+      "column_name": "minute",
+      "data_type": "integer",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "match_events",
+      "column_name": "created_by",
+      "data_type": "uuid",
+      "column_default": "auth.uid()",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "match_events",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "match_events",
+      "column_name": "cancelled_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "match_events",
+      "column_name": "cancelled_by",
+      "data_type": "uuid",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "match_events",
+      "column_name": "request_id",
+      "data_type": "uuid",
+      "column_default": "gen_random_uuid()",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "category_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "phase",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "group_name",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "home_team_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "away_team_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "home_source",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "away_source",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "kickoff_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "venue",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "home_score",
+      "data_type": "integer",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "away_score",
+      "data_type": "integer",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "home_penalties",
+      "data_type": "integer",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "away_penalties",
+      "data_type": "integer",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "home_fair_play",
+      "data_type": "integer",
+      "column_default": "0",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "away_fair_play",
+      "data_type": "integer",
+      "column_default": "0",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "status",
+      "data_type": "text",
+      "column_default": "'scheduled'::text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "pitch_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "matches",
+      "column_name": "scoring_mode",
+      "data_type": "text",
+      "column_default": "'manual'::text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "pitches",
+      "column_name": "id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "pitches",
+      "column_name": "venue_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "pitches",
+      "column_name": "name",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "pitches",
+      "column_name": "formats",
+      "data_type": "ARRAY",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "pitches",
+      "column_name": "active",
+      "data_type": "boolean",
+      "column_default": "true",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "players",
+      "column_name": "id",
+      "data_type": "uuid",
+      "column_default": "gen_random_uuid()",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "players",
+      "column_name": "team_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "players",
+      "column_name": "full_name",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "players",
+      "column_name": "shirt_number",
+      "data_type": "integer",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "players",
+      "column_name": "published",
+      "data_type": "boolean",
+      "column_default": "false",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "teams",
+      "column_name": "id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "teams",
+      "column_name": "category_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "teams",
+      "column_name": "name",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "teams",
+      "column_name": "group_name",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "teams",
+      "column_name": "crest_url",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "teams",
+      "column_name": "photo_url",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "user_roles",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "user_roles",
+      "column_name": "role",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "user_roles",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "venues",
+      "column_name": "id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "venues",
+      "column_name": "name",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "venues",
+      "column_name": "address",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "venues",
+      "column_name": "maps_url",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    }
+  ],
+  "relations": [
+    {
+      "relname": "user_roles",
+      "relkind": "r",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false
+    },
+    {
+      "relname": "categories",
+      "relkind": "r",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false
+    },
+    {
+      "relname": "teams",
+      "relkind": "r",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false
+    },
+    {
+      "relname": "players",
+      "relkind": "r",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false
+    },
+    {
+      "relname": "venues",
+      "relkind": "r",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false
+    },
+    {
+      "relname": "pitches",
+      "relkind": "r",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false
+    },
+    {
+      "relname": "matches",
+      "relkind": "r",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false
+    },
+    {
+      "relname": "match_events",
+      "relkind": "r",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false
+    },
+    {
+      "relname": "group_qualifications",
+      "relkind": "r",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false
+    },
+    {
+      "relname": "field_assignments",
+      "relkind": "r",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false
+    }
+  ],
+  "constraints": [
+    {
+      "relation": "categories",
+      "conname": "categories_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "relation": "teams",
+      "conname": "teams_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "relation": "teams",
+      "conname": "teams_category_id_fkey",
+      "definition": "FOREIGN KEY (category_id) REFERENCES categories(id)"
+    },
+    {
+      "relation": "players",
+      "conname": "players_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "relation": "players",
+      "conname": "players_team_id_shirt_number_key",
+      "definition": "UNIQUE (team_id, shirt_number)"
+    },
+    {
+      "relation": "players",
+      "conname": "players_team_id_fkey",
+      "definition": "FOREIGN KEY (team_id) REFERENCES teams(id)"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_home_score_check",
+      "definition": "CHECK ((home_score >= 0))"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_away_score_check",
+      "definition": "CHECK ((away_score >= 0))"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_home_penalties_check",
+      "definition": "CHECK ((home_penalties >= 0))"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_away_penalties_check",
+      "definition": "CHECK ((away_penalties >= 0))"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_home_fair_play_check",
+      "definition": "CHECK ((home_fair_play >= 0))"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_away_fair_play_check",
+      "definition": "CHECK ((away_fair_play >= 0))"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_status_check",
+      "definition": "CHECK ((status = ANY (ARRAY['scheduled'::text, 'live'::text, 'halftime'::text, 'finished'::text, 'suspended'::text, 'cancelled'::text])))"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_category_id_fkey",
+      "definition": "FOREIGN KEY (category_id) REFERENCES categories(id)"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_home_team_id_fkey",
+      "definition": "FOREIGN KEY (home_team_id) REFERENCES teams(id)"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_away_team_id_fkey",
+      "definition": "FOREIGN KEY (away_team_id) REFERENCES teams(id)"
+    },
+    {
+      "relation": "user_roles",
+      "conname": "user_roles_role_check",
+      "definition": "CHECK ((role = ANY (ARRAY['superadmin'::text, 'admin'::text, 'competition'::text, 'field_operator'::text, 'communication'::text, 'advertising'::text])))"
+    },
+    {
+      "relation": "user_roles",
+      "conname": "user_roles_pkey",
+      "definition": "PRIMARY KEY (user_id, role)"
+    },
+    {
+      "relation": "user_roles",
+      "conname": "user_roles_user_id_fkey",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "relation": "venues",
+      "conname": "venues_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "relation": "pitches",
+      "conname": "pitches_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "relation": "pitches",
+      "conname": "pitches_venue_id_fkey",
+      "definition": "FOREIGN KEY (venue_id) REFERENCES venues(id)"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_pitch_id_fkey",
+      "definition": "FOREIGN KEY (pitch_id) REFERENCES pitches(id)"
+    },
+    {
+      "relation": "match_events",
+      "conname": "match_events_event_type_check",
+      "definition": "CHECK ((event_type = ANY (ARRAY['goal'::text, 'own_goal'::text, 'yellow_card'::text, 'second_yellow'::text, 'red_card'::text])))"
+    },
+    {
+      "relation": "match_events",
+      "conname": "match_events_minute_check",
+      "definition": "CHECK ((minute >= 0))"
+    },
+    {
+      "relation": "match_events",
+      "conname": "match_events_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "relation": "match_events",
+      "conname": "match_events_match_id_fkey",
+      "definition": "FOREIGN KEY (match_id) REFERENCES matches(id)"
+    },
+    {
+      "relation": "match_events",
+      "conname": "match_events_team_id_fkey",
+      "definition": "FOREIGN KEY (team_id) REFERENCES teams(id)"
+    },
+    {
+      "relation": "match_events",
+      "conname": "match_events_player_id_fkey",
+      "definition": "FOREIGN KEY (player_id) REFERENCES players(id)"
+    },
+    {
+      "relation": "match_events",
+      "conname": "match_events_created_by_fkey",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "relation": "match_events",
+      "conname": "match_events_cancelled_by_fkey",
+      "definition": "FOREIGN KEY (cancelled_by) REFERENCES auth.users(id)"
+    },
+    {
+      "relation": "matches",
+      "conname": "matches_scoring_mode_check",
+      "definition": "CHECK ((scoring_mode = ANY (ARRAY['manual'::text, 'events'::text])))"
+    },
+    {
+      "relation": "group_qualifications",
+      "conname": "group_qualifications_position_check",
+      "definition": "CHECK ((\"position\" > 0))"
+    },
+    {
+      "relation": "group_qualifications",
+      "conname": "group_qualifications_pkey",
+      "definition": "PRIMARY KEY (category_id, group_name, \"position\")"
+    },
+    {
+      "relation": "group_qualifications",
+      "conname": "group_qualifications_category_id_team_id_key",
+      "definition": "UNIQUE (category_id, team_id)"
+    },
+    {
+      "relation": "group_qualifications",
+      "conname": "group_qualifications_category_id_fkey",
+      "definition": "FOREIGN KEY (category_id) REFERENCES categories(id)"
+    },
+    {
+      "relation": "group_qualifications",
+      "conname": "group_qualifications_team_id_fkey",
+      "definition": "FOREIGN KEY (team_id) REFERENCES teams(id)"
+    },
+    {
+      "relation": "group_qualifications",
+      "conname": "group_qualifications_confirmed_by_fkey",
+      "definition": "FOREIGN KEY (confirmed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "relation": "field_assignments",
+      "conname": "field_assignments_pkey",
+      "definition": "PRIMARY KEY (user_id, pitch_id)"
+    },
+    {
+      "relation": "field_assignments",
+      "conname": "field_assignments_user_id_fkey",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "relation": "field_assignments",
+      "conname": "field_assignments_pitch_id_fkey",
+      "definition": "FOREIGN KEY (pitch_id) REFERENCES pitches(id) ON DELETE CASCADE"
+    },
+    {
+      "relation": "field_assignments",
+      "conname": "field_assignments_assigned_by_fkey",
+      "definition": "FOREIGN KEY (assigned_by) REFERENCES auth.users(id)"
+    }
+  ],
+  "policies": [
+    {
+      "schemaname": "public",
+      "tablename": "user_roles",
+      "policyname": "read_own_roles",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(user_id = auth.uid())",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "categories",
+      "policyname": "categories_admin",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "is_admin()",
+      "with_check": "is_admin()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "categories",
+      "policyname": "categories_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "teams",
+      "policyname": "teams_admin",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "is_admin()",
+      "with_check": "is_admin()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "teams",
+      "policyname": "teams_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "players",
+      "policyname": "players_admin",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "is_admin()",
+      "with_check": "is_admin()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "venues",
+      "policyname": "venues_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pitches",
+      "policyname": "pitches_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "matches",
+      "policyname": "matches_admin",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "is_admin()",
+      "with_check": "is_admin()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "matches",
+      "policyname": "matches_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "match_events",
+      "policyname": "match_events_operator_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "can_manage_match(match_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "match_events",
+      "policyname": "match_events_admin_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((created_by = auth.uid()) AND (cancelled_at IS NULL) AND (cancelled_by IS NULL) AND (EXISTS ( SELECT 1\n   FROM user_roles\n  WHERE ((user_roles.user_id = auth.uid()) AND (user_roles.role = ANY (ARRAY['superadmin'::text, 'admin'::text]))))) AND (EXISTS ( SELECT 1\n   FROM matches m\n  WHERE ((m.id = match_events.match_id) AND ((match_events.team_id = m.home_team_id) OR (match_events.team_id = m.away_team_id))))) AND ((player_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM players p\n  WHERE ((p.id = match_events.player_id) AND (p.team_id = match_events.team_id))))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "match_events",
+      "policyname": "match_events_admin_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM user_roles\n  WHERE ((user_roles.user_id = auth.uid()) AND (user_roles.role = ANY (ARRAY['superadmin'::text, 'admin'::text])))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "group_qualifications",
+      "policyname": "qualifications_admin_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "is_admin()",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "field_assignments",
+      "policyname": "field_assignments_superadmin",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM user_roles\n  WHERE ((user_roles.user_id = auth.uid()) AND (user_roles.role = 'superadmin'::text))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM user_roles\n  WHERE ((user_roles.user_id = auth.uid()) AND (user_roles.role = 'superadmin'::text))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "field_assignments",
+      "policyname": "field_assignments_own_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(user_id = auth.uid())",
+      "with_check": null
+    }
+  ],
+  "grants": [
+    {
+      "table_name": "user_roles",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "categories",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "categories",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "categories",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "categories",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "categories",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "teams",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "teams",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "teams",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "teams",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "teams",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "players",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "players",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "players",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "players",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "venues",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "venues",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "pitches",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "pitches",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "matches",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "matches",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "matches",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "matches",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "matches",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "match_events",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "match_events",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "group_qualifications",
+      "grantee": "anon",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "group_qualifications",
+      "grantee": "anon",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "group_qualifications",
+      "grantee": "anon",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "group_qualifications",
+      "grantee": "authenticated",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "group_qualifications",
+      "grantee": "authenticated",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "group_qualifications",
+      "grantee": "authenticated",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "field_assignments",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "field_assignments",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "field_assignments",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "field_assignments",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    }
+  ],
+  "rpcs": [
+    {
+      "proname": "assign_knockout_teams",
+      "args": "p_category_id text",
+      "prosecdef": true,
+      "proacl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "definition": "CREATE OR REPLACE FUNCTION public.assign_knockout_teams(p_category_id text)\n RETURNS integer\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nDECLARE\r\n    v_updated integer;\r\nBEGIN\r\n    IF auth.uid() IS NULL\r\n       OR NOT EXISTS (\r\n           SELECT 1 FROM public.user_roles\r\n           WHERE user_id = auth.uid()\r\n           AND role = 'superadmin'\r\n       ) THEN\r\n        RAISE EXCEPTION 'Acceso no autorizado';\r\n    END IF;\r\n\r\n    WITH resolved AS (\r\n        SELECT\r\n            id,\r\n            public.resolve_match_source(\r\n                category_id, home_source\r\n            ) AS home_id,\r\n            public.resolve_match_source(\r\n                category_id, away_source\r\n            ) AS away_id\r\n        FROM public.matches\r\n        WHERE category_id = p_category_id\r\n          AND phase <> 'group'\r\n          AND status = 'scheduled'\r\n    )\r\n    UPDATE public.matches m\r\n    SET home_team_id = r.home_id,\r\n        away_team_id = r.away_id,\r\n        updated_at = now()\r\n    FROM resolved r\r\n    WHERE m.id = r.id\r\n      AND m.status = 'scheduled'\r\n      AND m.home_team_id IS NULL\r\n      AND m.away_team_id IS NULL\r\n      AND m.home_score IS NULL\r\n      AND m.away_score IS NULL\r\n      AND r.home_id IS NOT NULL\r\n      AND r.away_id IS NOT NULL\r\n      AND r.home_id <> r.away_id;\r\n\r\n    GET DIAGNOSTICS v_updated = ROW_COUNT;\r\n\r\n    RETURN v_updated;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "proname": "calculate_match_events",
+      "args": "p_match_id text",
+      "prosecdef": false,
+      "proacl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "definition": "CREATE OR REPLACE FUNCTION public.calculate_match_events(p_match_id text)\n RETURNS TABLE(home_goals bigint, away_goals bigint, home_fp bigint, away_fp bigint)\n LANGUAGE sql\n SET search_path TO ''\nAS $function$\r\nSELECT\r\n    COUNT(*) FILTER (\r\n        WHERE\r\n        (e.event_type = 'goal'\r\n         AND e.team_id = m.home_team_id)\r\n        OR\r\n        (e.event_type = 'own_goal'\r\n         AND e.team_id = m.away_team_id)\r\n    ),\r\n    COUNT(*) FILTER (\r\n        WHERE\r\n        (e.event_type = 'goal'\r\n         AND e.team_id = m.away_team_id)\r\n        OR\r\n        (e.event_type = 'own_goal'\r\n         AND e.team_id = m.home_team_id)\r\n    ),\r\n    COALESCE(SUM(\r\n        CASE WHEN e.team_id = m.home_team_id\r\n        THEN CASE e.event_type\r\n            WHEN 'yellow_card' THEN 1\r\n            WHEN 'second_yellow' THEN 1\r\n            WHEN 'red_card' THEN 3\r\n            ELSE 0\r\n        END ELSE 0 END\r\n    ), 0),\r\n    COALESCE(SUM(\r\n        CASE WHEN e.team_id = m.away_team_id\r\n        THEN CASE e.event_type\r\n            WHEN 'yellow_card' THEN 1\r\n            WHEN 'second_yellow' THEN 1\r\n            WHEN 'red_card' THEN 3\r\n            ELSE 0\r\n        END ELSE 0 END\r\n    ), 0)\r\nFROM public.matches m\r\nLEFT JOIN public.match_events e\r\n    ON e.match_id = m.id\r\n    AND e.cancelled_at IS NULL\r\nWHERE m.id = p_match_id\r\nAND public.can_manage_match(m.id)\r\nGROUP BY m.id;\r\n$function$\n"
+    },
+    {
+      "proname": "can_manage_match",
+      "args": "p_match_id text",
+      "prosecdef": true,
+      "proacl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "definition": "CREATE OR REPLACE FUNCTION public.can_manage_match(p_match_id text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n    SELECT auth.uid() IS NOT NULL\r\n    AND EXISTS (\r\n        SELECT 1\r\n        FROM public.matches m\r\n        WHERE m.id = p_match_id\r\n        AND (\r\n            public.is_admin()\r\n            OR (\r\n                EXISTS (\r\n                    SELECT 1\r\n                    FROM public.user_roles r\r\n                    WHERE r.user_id = auth.uid()\r\n                    AND r.role = 'field_operator'\r\n                )\r\n                AND EXISTS (\r\n                    SELECT 1\r\n                    FROM public.field_assignments a\r\n                    WHERE a.user_id = auth.uid()\r\n                    AND a.pitch_id = m.pitch_id\r\n                )\r\n            )\r\n        )\r\n    );\r\n$function$\n"
+    },
+    {
+      "proname": "cancel_match_event",
+      "args": "p_event_id uuid",
+      "prosecdef": true,
+      "proacl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "definition": "CREATE OR REPLACE FUNCTION public.cancel_match_event(p_event_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nDECLARE\r\n    v_match_id text;\r\n    v_status text;\r\nBEGIN\r\n    SELECT match_id INTO v_match_id\r\n    FROM public.match_events\r\n    WHERE id = p_event_id;\r\n\r\n    IF v_match_id IS NULL THEN\r\n        RAISE EXCEPTION 'Evento no disponible';\r\n    END IF;\r\n\r\n    SELECT status INTO v_status\r\n    FROM public.matches\r\n    WHERE id = v_match_id\r\n    FOR UPDATE;\r\n\r\n    IF NOT public.can_manage_match(v_match_id) THEN\r\n        RAISE EXCEPTION 'Acceso no autorizado';\r\n    END IF;\r\n\r\n    IF NOT public.is_admin()\r\n       AND v_status NOT IN ('live', 'halftime')\r\n    THEN\r\n        RAISE EXCEPTION 'Partido no activo';\r\n    END IF;\r\n\r\n    UPDATE public.match_events\r\n    SET cancelled_at = now(),\r\n        cancelled_by = auth.uid()\r\n    WHERE id = p_event_id\r\n    AND cancelled_at IS NULL;\r\n\r\n    IF NOT FOUND THEN\r\n        RAISE EXCEPTION 'Evento ya anulado';\r\n    END IF;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "proname": "confirm_group_qualification",
+      "args": "p_category_id text, p_group_name text, p_team_ids text[]",
+      "prosecdef": true,
+      "proacl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "definition": "CREATE OR REPLACE FUNCTION public.confirm_group_qualification(p_category_id text, p_group_name text, p_team_ids text[])\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nDECLARE\r\n    v_expected integer;\r\nBEGIN\r\n    IF auth.uid() IS NULL\r\n       OR NOT EXISTS (\r\n           SELECT 1 FROM public.user_roles\r\n           WHERE user_id = auth.uid()\r\n           AND role = 'superadmin'\r\n       ) THEN\r\n        RAISE EXCEPTION 'Acceso no autorizado';\r\n    END IF;\r\n\r\n    PERFORM pg_catalog.pg_advisory_xact_lock(\r\n        pg_catalog.hashtext(p_category_id),\r\n        pg_catalog.hashtext(p_group_name)\r\n    );\r\n\r\n    IF NOT public.group_is_complete(\r\n        p_category_id, p_group_name\r\n    ) THEN\r\n        RAISE EXCEPTION 'El grupo no ha finalizado';\r\n    END IF;\r\n\r\n    SELECT COUNT(*) INTO v_expected\r\n    FROM public.teams\r\n    WHERE category_id = p_category_id\r\n      AND group_name = p_group_name;\r\n\r\n    IF v_expected = 0\r\n       OR p_team_ids IS NULL\r\n       OR cardinality(p_team_ids) <> v_expected\r\n       OR (\r\n           SELECT COUNT(DISTINCT t)\r\n           FROM unnest(p_team_ids) AS t\r\n       ) <> v_expected THEN\r\n        RAISE EXCEPTION 'Clasificacion incompleta o duplicada';\r\n    END IF;\r\n\r\n    IF EXISTS (\r\n        SELECT 1\r\n        FROM unnest(p_team_ids) AS t(team_id)\r\n        WHERE NOT EXISTS (\r\n            SELECT 1 FROM public.teams x\r\n            WHERE x.id = t.team_id\r\n              AND x.category_id = p_category_id\r\n              AND x.group_name = p_group_name\r\n        )\r\n    ) THEN\r\n        RAISE EXCEPTION 'Equipo incorrecto';\r\n    END IF;\r\n\r\n    IF EXISTS (\r\n        SELECT 1\r\n        FROM public.group_qualifications\r\n        WHERE category_id = p_category_id\r\n          AND group_name = p_group_name\r\n    ) THEN\r\n        RAISE EXCEPTION 'Grupo ya confirmado';\r\n    END IF;\r\n\r\n    INSERT INTO public.group_qualifications (\r\n        category_id,\r\n        group_name,\r\n        position,\r\n        team_id,\r\n        confirmed_by\r\n    )\r\n    SELECT\r\n        p_category_id,\r\n        p_group_name,\r\n        ord::integer,\r\n        team_id,\r\n        auth.uid()\r\n    FROM unnest(p_team_ids)\r\n    WITH ORDINALITY AS t(team_id, ord);\r\nEND;\r\n$function$\n"
+    },
+    {
+      "proname": "group_is_complete",
+      "args": "p_category_id text, p_group_name text",
+      "prosecdef": false,
+      "proacl": null,
+      "definition": "CREATE OR REPLACE FUNCTION public.group_is_complete(p_category_id text, p_group_name text)\n RETURNS boolean\n LANGUAGE sql\n STABLE\n SET search_path TO 'public'\nAS $function$\r\n    SELECT COUNT(*) > 0\r\n       AND COUNT(*) = COUNT(*) FILTER (\r\n           WHERE status = 'finished'\r\n           AND home_score IS NOT NULL\r\n           AND away_score IS NOT NULL\r\n       )\r\n    FROM public.matches\r\n    WHERE category_id = p_category_id\r\n      AND group_name = p_group_name\r\n      AND phase = 'group';\r\n$function$\n"
+    },
+    {
+      "proname": "is_admin",
+      "args": "",
+      "prosecdef": true,
+      "proacl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "definition": "CREATE OR REPLACE FUNCTION public.is_admin()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n    SELECT EXISTS (\r\n        SELECT 1\r\n        FROM public.user_roles\r\n        WHERE user_id = auth.uid()\r\n        AND role IN ('superadmin', 'admin')\r\n    );\r\n$function$\n"
+    },
+    {
+      "proname": "operator_add_event",
+      "args": "p_match_id text, p_team_id text, p_event_type text, p_minute integer, p_request_id uuid",
+      "prosecdef": true,
+      "proacl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "definition": "CREATE OR REPLACE FUNCTION public.operator_add_event(p_match_id text, p_team_id text, p_event_type text, p_minute integer, p_request_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nDECLARE\r\n    v_match public.matches%ROWTYPE;\r\nBEGIN\r\n    SELECT * INTO v_match\r\n    FROM public.matches\r\n    WHERE id = p_match_id\r\n    FOR UPDATE;\r\n\r\n    IF NOT FOUND OR NOT public.can_manage_match(p_match_id) THEN\r\n        RAISE EXCEPTION 'Acceso no autorizado';\r\n    END IF;\r\n\r\n    IF v_match.status <> 'live'\r\n       OR v_match.scoring_mode <> 'events' THEN\r\n        RAISE EXCEPTION 'Partido no activo';\r\n    END IF;\r\n\r\n    IF p_team_id IS NULL OR NOT (\r\n        p_team_id = v_match.home_team_id\r\n        OR p_team_id = v_match.away_team_id\r\n    ) THEN\r\n        RAISE EXCEPTION 'Equipo incorrecto';\r\n    END IF;\r\n\r\n    IF p_event_type IS NULL OR p_event_type NOT IN (\r\n        'goal', 'own_goal', 'yellow_card',\r\n        'second_yellow', 'red_card'\r\n    ) THEN\r\n        RAISE EXCEPTION 'Acontecimiento incorrecto';\r\n    END IF;\r\n\r\n    IF p_minute IS NOT NULL AND p_minute < 0 THEN\r\n        RAISE EXCEPTION 'Minuto incorrecto';\r\n    END IF;\r\n\r\n    IF p_request_id IS NULL THEN\r\n        RAISE EXCEPTION 'Solicitud incorrecta';\r\n    END IF;\r\n\r\n    INSERT INTO public.match_events (\r\n        match_id, team_id, event_type,\r\n        minute, created_by, request_id\r\n    )\r\n    VALUES (\r\n        p_match_id, p_team_id, p_event_type,\r\n        p_minute, auth.uid(), p_request_id\r\n    )\r\n    ON CONFLICT DO NOTHING;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "proname": "operator_match_status",
+      "args": "p_match_id text, p_status text, p_home_penalties integer, p_away_penalties integer",
+      "prosecdef": true,
+      "proacl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "definition": "CREATE OR REPLACE FUNCTION public.operator_match_status(p_match_id text, p_status text, p_home_penalties integer DEFAULT NULL::integer, p_away_penalties integer DEFAULT NULL::integer)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nDECLARE\r\n    v_match public.matches%ROWTYPE;\r\nBEGIN\r\n    SELECT * INTO v_match\r\n    FROM public.matches\r\n    WHERE id = p_match_id\r\n    FOR UPDATE;\r\n\r\n    IF NOT FOUND OR NOT public.can_manage_match(p_match_id) THEN\r\n        RAISE EXCEPTION 'Acceso no autorizado';\r\n    END IF;\r\n\r\n    IF v_match.home_team_id IS NULL\r\n       OR v_match.away_team_id IS NULL\r\n       OR v_match.pitch_id IS NULL THEN\r\n        RAISE EXCEPTION 'Partido sin asignar';\r\n    END IF;\r\n\r\n    IF p_status = 'live'\r\n       AND v_match.status = 'scheduled' THEN\r\n\r\n        IF v_match.home_score IS NOT NULL\r\n           OR v_match.away_score IS NOT NULL\r\n           OR EXISTS (\r\n               SELECT 1 FROM public.match_events\r\n               WHERE match_id = p_match_id\r\n           ) THEN\r\n            RAISE EXCEPTION 'Revisar marcador existente';\r\n        END IF;\r\n\r\n        UPDATE public.matches\r\n        SET status = 'live',\r\n            scoring_mode = 'events',\r\n            home_score = 0,\r\n            away_score = 0,\r\n            home_fair_play = 0,\r\n            away_fair_play = 0,\r\n            updated_at = now()\r\n        WHERE id = p_match_id;\r\n\r\n    ELSIF (\r\n        (v_match.status = 'live' AND p_status = 'halftime')\r\n        OR\r\n        (v_match.status = 'halftime' AND p_status = 'live')\r\n    ) AND v_match.scoring_mode = 'events' THEN\r\n\r\n        UPDATE public.matches\r\n        SET status = p_status,\r\n            updated_at = now()\r\n        WHERE id = p_match_id;\r\n\r\n    ELSIF p_status = 'finished'\r\n       AND v_match.status = 'live'\r\n       AND v_match.scoring_mode = 'events' THEN\r\n\r\n        IF v_match.phase <> 'group'\r\n           AND v_match.home_score = v_match.away_score THEN\r\n\r\n            IF p_home_penalties IS NULL\r\n               OR p_away_penalties IS NULL\r\n               OR p_home_penalties < 0\r\n               OR p_away_penalties < 0\r\n               OR p_home_penalties = p_away_penalties THEN\r\n                RAISE EXCEPTION 'Introduce el resultado de penaltis';\r\n            END IF;\r\n\r\n        ELSIF p_home_penalties IS NOT NULL\r\n           OR p_away_penalties IS NOT NULL THEN\r\n            RAISE EXCEPTION 'No corresponde tanda de penaltis';\r\n        END IF;\r\n\r\n        UPDATE public.matches\r\n        SET status = 'finished',\r\n            home_penalties = p_home_penalties,\r\n            away_penalties = p_away_penalties,\r\n            updated_at = now()\r\n        WHERE id = p_match_id;\r\n\r\n    ELSE\r\n        RAISE EXCEPTION 'Cambio de estado no permitido';\r\n    END IF;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "proname": "resolve_match_outcome",
+      "args": "p_match_id text, p_outcome text",
+      "prosecdef": false,
+      "proacl": null,
+      "definition": "CREATE OR REPLACE FUNCTION public.resolve_match_outcome(p_match_id text, p_outcome text)\n RETURNS text\n LANGUAGE sql\n STABLE\n SET search_path TO 'public'\nAS $function$\r\n    SELECT CASE\r\n        WHEN p_outcome NOT IN ('W', 'L')\r\n            THEN NULL\r\n        WHEN status <> 'finished'\r\n            THEN NULL\r\n        WHEN home_team_id IS NULL\r\n          OR away_team_id IS NULL\r\n          OR home_score IS NULL\r\n          OR away_score IS NULL\r\n            THEN NULL\r\n        WHEN home_score > away_score\r\n            THEN CASE WHEN p_outcome = 'W'\r\n                THEN home_team_id ELSE away_team_id END\r\n        WHEN away_score > home_score\r\n            THEN CASE WHEN p_outcome = 'W'\r\n                THEN away_team_id ELSE home_team_id END\r\n        WHEN home_penalties > away_penalties\r\n            THEN CASE WHEN p_outcome = 'W'\r\n                THEN home_team_id ELSE away_team_id END\r\n        WHEN away_penalties > home_penalties\r\n            THEN CASE WHEN p_outcome = 'W'\r\n                THEN away_team_id ELSE home_team_id END\r\n        ELSE NULL\r\n    END\r\n    FROM public.matches\r\n    WHERE id = p_match_id;\r\n$function$\n"
+    },
+    {
+      "proname": "resolve_match_source",
+      "args": "p_category_id text, p_source text",
+      "prosecdef": false,
+      "proacl": null,
+      "definition": "CREATE OR REPLACE FUNCTION public.resolve_match_source(p_category_id text, p_source text)\n RETURNS text\n LANGUAGE plpgsql\n STABLE\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n    v_team_id text;\r\nBEGIN\r\n    IF p_source IS NULL THEN\r\n        RETURN NULL;\r\n    END IF;\r\n\r\n    IF p_source ~ '^[0-9]+[A-Z]$' THEN\r\n        SELECT team_id INTO v_team_id\r\n        FROM public.group_qualifications\r\n        WHERE category_id = p_category_id\r\n          AND group_name = right(p_source, 1)\r\n          AND position = substring(\r\n              p_source FROM '^[0-9]+'\r\n          )::integer;\r\n\r\n        RETURN v_team_id;\r\n    END IF;\r\n\r\n    IF p_source ~ '^[WL]:' THEN\r\n        RETURN public.resolve_match_outcome(\r\n            substring(p_source FROM 3),\r\n            left(p_source, 1)\r\n        );\r\n    END IF;\r\n\r\n    RETURN NULL;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "proname": "rls_auto_enable",
+      "args": "",
+      "prosecdef": true,
+      "proacl": null,
+      "definition": "CREATE OR REPLACE FUNCTION public.rls_auto_enable()\n RETURNS event_trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog'\nAS $function$\nDECLARE\n  cmd record;\n  tbl name;\nBEGIN\n  FOR cmd IN\n    SELECT *\n    FROM pg_event_trigger_ddl_commands()\n    WHERE command_tag IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')\n      AND object_type IN ('table','partitioned table')\n  LOOP\n     IF cmd.schema_name IS NOT NULL AND cmd.schema_name IN ('public') AND cmd.schema_name NOT IN ('pg_catalog','information_schema') AND cmd.schema_name NOT LIKE 'pg_toast%' AND cmd.schema_name NOT LIKE 'pg_temp%' THEN\n      BEGIN\n        SELECT c.relname INTO tbl FROM pg_catalog.pg_class c WHERE c.oid = cmd.objid;\n        EXECUTE format('alter table if exists %I.%I enable row level security', cmd.schema_name, tbl);\n        RAISE LOG 'rls_auto_enable: enabled RLS on %', cmd.object_identity;\n      EXCEPTION\n        WHEN OTHERS THEN\n          RAISE LOG 'rls_auto_enable: failed to enable RLS on %', cmd.object_identity;\n      END;\n     ELSE\n        RAISE LOG 'rls_auto_enable: skip % (either system schema or not in enforced list: %.)', cmd.object_identity, cmd.schema_name;\n     END IF;\n  END LOOP;\nEND;\n$function$\n"
+    },
+    {
+      "proname": "sync_match_events",
+      "args": "",
+      "prosecdef": true,
+      "proacl": "{postgres=X/postgres}",
+      "definition": "CREATE OR REPLACE FUNCTION public.sync_match_events()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nDECLARE\r\n  v_match_id text;\r\nBEGIN\r\n  v_match_id := NEW.match_id;\r\n\r\n  PERFORM 1\r\n  FROM public.matches\r\n  WHERE id = v_match_id\r\n    AND scoring_mode = 'events'\r\n  FOR UPDATE;\r\n\r\n  IF NOT FOUND THEN\r\n    RAISE EXCEPTION\r\n      'El partido no está en modo automático';\r\n  END IF;\r\n\r\n  UPDATE public.matches m\r\n  SET\r\n    home_score = c.home_goals::integer,\r\n    away_score = c.away_goals::integer,\r\n    home_fair_play = c.home_fp::integer,\r\n    away_fair_play = c.away_fp::integer,\r\n    updated_at = now()\r\n  FROM public.calculate_match_events(v_match_id) c\r\n  WHERE m.id = v_match_id\r\n    AND m.scoring_mode = 'events';\r\n\r\n  IF NOT FOUND THEN\r\n    RAISE EXCEPTION\r\n      'No se pudo actualizar el marcador';\r\n  END IF;\r\n\r\n  RETURN NEW;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "proname": "validate_match_pitch",
+      "args": "",
+      "prosecdef": false,
+      "proacl": null,
+      "definition": "CREATE OR REPLACE FUNCTION public.validate_match_pitch()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n    required_format integer;\r\nBEGIN\r\n    IF NEW.pitch_id IS NULL THEN\r\n        RETURN NEW;\r\n    END IF;\r\n\r\n    required_format := CASE lower(NEW.category_id)\r\n        WHEN 'u9' THEN 8\r\n        WHEN 'u10' THEN 8\r\n        WHEN 'u11' THEN 7\r\n        WHEN 'u12' THEN 7\r\n        WHEN 'infantil' THEN 11\r\n        WHEN 'cadete' THEN 11\r\n        ELSE NULL\r\n    END;\r\n\r\n    IF NOT EXISTS (\r\n        SELECT 1\r\n        FROM public.pitches p\r\n        WHERE p.id = NEW.pitch_id\r\n        AND p.active = true\r\n        AND required_format = ANY(p.formats)\r\n    ) THEN\r\n        RAISE EXCEPTION\r\n        'Campo incompatible con la categoria del partido';\r\n    END IF;\r\n\r\n    RETURN NEW;\r\nEND;\r\n$function$\n"
+    }
+  ],
+  "extra": [
+    {
+      "relname": "matches",
+      "definition": "CREATE TRIGGER check_match_pitch BEFORE INSERT OR UPDATE OF pitch_id, category_id ON public.matches FOR EACH ROW EXECUTE FUNCTION validate_match_pitch()"
+    },
+    {
+      "relname": "match_events",
+      "definition": "CREATE TRIGGER sync_match_events_trigger AFTER INSERT OR UPDATE ON public.match_events FOR EACH ROW EXECUTE FUNCTION sync_match_events()"
+    }
+  ],
+  "indexes": [
+    {
+      "tablename": "user_roles",
+      "indexname": "user_roles_pkey",
+      "indexdef": "CREATE UNIQUE INDEX user_roles_pkey ON public.user_roles USING btree (user_id, role)"
+    },
+    {
+      "tablename": "categories",
+      "indexname": "categories_pkey",
+      "indexdef": "CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)"
+    },
+    {
+      "tablename": "teams",
+      "indexname": "teams_pkey",
+      "indexdef": "CREATE UNIQUE INDEX teams_pkey ON public.teams USING btree (id)"
+    },
+    {
+      "tablename": "players",
+      "indexname": "players_pkey",
+      "indexdef": "CREATE UNIQUE INDEX players_pkey ON public.players USING btree (id)"
+    },
+    {
+      "tablename": "players",
+      "indexname": "players_team_id_shirt_number_key",
+      "indexdef": "CREATE UNIQUE INDEX players_team_id_shirt_number_key ON public.players USING btree (team_id, shirt_number)"
+    },
+    {
+      "tablename": "players",
+      "indexname": "players_team_shirt_unique",
+      "indexdef": "CREATE UNIQUE INDEX players_team_shirt_unique ON public.players USING btree (team_id, shirt_number)"
+    },
+    {
+      "tablename": "venues",
+      "indexname": "venues_pkey",
+      "indexdef": "CREATE UNIQUE INDEX venues_pkey ON public.venues USING btree (id)"
+    },
+    {
+      "tablename": "pitches",
+      "indexname": "pitches_pkey",
+      "indexdef": "CREATE UNIQUE INDEX pitches_pkey ON public.pitches USING btree (id)"
+    },
+    {
+      "tablename": "matches",
+      "indexname": "matches_pkey",
+      "indexdef": "CREATE UNIQUE INDEX matches_pkey ON public.matches USING btree (id)"
+    },
+    {
+      "tablename": "match_events",
+      "indexname": "match_events_pkey",
+      "indexdef": "CREATE UNIQUE INDEX match_events_pkey ON public.match_events USING btree (id)"
+    },
+    {
+      "tablename": "match_events",
+      "indexname": "match_events_match_idx",
+      "indexdef": "CREATE INDEX match_events_match_idx ON public.match_events USING btree (match_id)"
+    },
+    {
+      "tablename": "match_events",
+      "indexname": "match_events_player_idx",
+      "indexdef": "CREATE INDEX match_events_player_idx ON public.match_events USING btree (player_id)"
+    },
+    {
+      "tablename": "match_events",
+      "indexname": "match_events_request_id_unique",
+      "indexdef": "CREATE UNIQUE INDEX match_events_request_id_unique ON public.match_events USING btree (request_id)"
+    },
+    {
+      "tablename": "group_qualifications",
+      "indexname": "group_qualifications_pkey",
+      "indexdef": "CREATE UNIQUE INDEX group_qualifications_pkey ON public.group_qualifications USING btree (category_id, group_name, \"position\")"
+    },
+    {
+      "tablename": "group_qualifications",
+      "indexname": "group_qualifications_category_id_team_id_key",
+      "indexdef": "CREATE UNIQUE INDEX group_qualifications_category_id_team_id_key ON public.group_qualifications USING btree (category_id, team_id)"
+    },
+    {
+      "tablename": "field_assignments",
+      "indexname": "field_assignments_pkey",
+      "indexdef": "CREATE UNIQUE INDEX field_assignments_pkey ON public.field_assignments USING btree (user_id, pitch_id)"
+    }
+  ],
+  "events": [
+    {
+      "evtname": "issue_graphql_placeholder",
+      "evtevent": "sql_drop",
+      "evtenabled": "O",
+      "evttags": [
+        "DROP EXTENSION"
+      ],
+      "fn": "set_graphql_placeholder()"
+    },
+    {
+      "evtname": "pgrst_ddl_watch",
+      "evtevent": "ddl_command_end",
+      "evtenabled": "O",
+      "evttags": null,
+      "fn": "pgrst_ddl_watch()"
+    },
+    {
+      "evtname": "pgrst_drop_watch",
+      "evtevent": "sql_drop",
+      "evtenabled": "O",
+      "evttags": null,
+      "fn": "pgrst_drop_watch()"
+    },
+    {
+      "evtname": "issue_pg_cron_access",
+      "evtevent": "ddl_command_end",
+      "evtenabled": "O",
+      "evttags": [
+        "CREATE EXTENSION"
+      ],
+      "fn": "grant_pg_cron_access()"
+    },
+    {
+      "evtname": "issue_pg_net_access",
+      "evtevent": "ddl_command_end",
+      "evtenabled": "O",
+      "evttags": [
+        "CREATE EXTENSION"
+      ],
+      "fn": "grant_pg_net_access()"
+    },
+    {
+      "evtname": "issue_pg_graphql_access",
+      "evtevent": "ddl_command_end",
+      "evtenabled": "O",
+      "evttags": [
+        "CREATE EXTENSION"
+      ],
+      "fn": "grant_pg_graphql_access()"
+    },
+    {
+      "evtname": "ensure_rls",
+      "evtevent": "ddl_command_end",
+      "evtenabled": "O",
+      "evttags": [
+        "CREATE TABLE",
+        "CREATE TABLE AS",
+        "SELECT INTO"
+      ],
+      "fn": "rls_auto_enable()"
+    }
+  ],
+  "roles": [
+    {
+      "role": "superadmin",
+      "count": 1
+    },
+    {
+      "role": "field_operator",
+      "count": 1
+    }
+  ],
+  "status": [
+    {
+      "teams": 51,
+      "categories": 6,
+      "active": 0,
+      "events": 0,
+      "qualifications": 0,
+      "players": 0
+    }
+  ]
+}

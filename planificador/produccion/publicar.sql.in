@@ -1,0 +1,76 @@
+-- Candidato aprobado · SHA-256 CANDIDATE_SHA256
+-- Ejecutar únicamente con autorización, mediante una sesión administrativa.
+begin;
+set local lock_timeout='8s';
+set local statement_timeout='60s';
+lock table public.categories, public.teams, public.venues, public.pitches,
+           public.matches, public.match_events, public.group_qualifications
+  in share row exclusive mode;
+create schema trofeu_release;
+revoke all on schema trofeu_release from public, anon, authenticated;
+
+create table trofeu_release.candidate (
+    id text primary key, category_id text not null, phase text not null,
+    group_name text, home_team_id text, away_team_id text, home_source text, away_source text,
+    prior_kickoff timestamptz, prior_pitch text, prior_venue text,
+    kickoff_at timestamptz not null, pitch_id text not null, venue text not null
+);
+alter table trofeu_release.candidate enable row level security;
+revoke all on trofeu_release.candidate from public, anon, authenticated;
+
+create temp table expected_teams (id text primary key,name text,category_id text,group_name text)
+on commit drop;
+-- CANDIDATE_DATA
+
+do $guard$
+begin
+    if (select count(*) from public.matches)<>146
+       or (select count(*) from trofeu_release.candidate)<>146
+       or (select count(*) from public.teams)<>51
+       or (select count(*) from public.categories)<>6
+       or (select count(*) from public.venues)<>6
+       or (select count(*) from public.pitches)<>14 then
+        raise exception 'El inventario ha cambiado. Revisa antes de publicar.';
+    end if;
+    if exists (
+        select 1 from expected_teams e full join public.teams t using (id)
+        where e.id is null or t.id is null or (e.name,e.category_id,e.group_name)
+           is distinct from (t.name,t.category_id,t.group_name)
+    ) then
+        raise exception 'Cambió la identidad de los equipos.';
+    end if;
+    if exists (select 1 from public.match_events)
+       or exists (select 1 from public.group_qualifications)
+       or exists (select 1 from public.matches where status<>'scheduled' or scoring_mode<>'manual'
+          or (num_nonnulls(home_score,away_score,home_penalties,away_penalties)>0 or home_fair_play<>0 or away_fair_play<>0)) then
+        raise exception 'Existe actividad deportiva. Publicación detenida.';
+    end if;
+    if exists (
+        select 1 from trofeu_release.candidate c left join public.matches m using(id)
+        where m.id is null or (m.category_id,m.phase,m.group_name,m.home_team_id,m.away_team_id,
+              m.home_source,m.away_source,m.kickoff_at,m.pitch_id,m.venue)
+          is distinct from (c.category_id,c.phase,c.group_name,c.home_team_id,c.away_team_id,
+                            c.home_source,c.away_source,c.prior_kickoff,c.prior_pitch,c.prior_venue)
+    ) then
+        raise exception 'Identidad, cruces u horarios previos distintos del inventario autorizado.';
+    end if;
+end
+$guard$;
+create table trofeu_release.before_calendar as
+select id,kickoff_at,pitch_id,venue,updated_at from public.matches;
+alter table trofeu_release.before_calendar add primary key(id);
+alter table trofeu_release.before_calendar enable row level security;
+revoke all on trofeu_release.before_calendar from public, anon, authenticated;
+update public.matches m
+set kickoff_at=c.kickoff_at,pitch_id=c.pitch_id,venue=c.venue,updated_at=now()
+from trofeu_release.candidate c
+where m.id=c.id;
+do $guard$
+begin
+    if (select count(*) from public.matches m join trofeu_release.candidate c using(id)
+        where (m.kickoff_at,m.pitch_id,m.venue)=(c.kickoff_at,c.pitch_id,c.venue))<>146 then
+        raise exception 'Verificación de publicación fallida.';
+    end if;
+end
+$guard$;
+commit;

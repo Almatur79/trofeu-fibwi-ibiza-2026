@@ -10,9 +10,10 @@ function validate(rows,pitches){
  const add=(code,ids,detail)=>issues.push({code,ids,detail});
  for(const m of active){
  if(!m.kickoff_at||!m.pitch_id){add("unassigned",[m.id],"Falta horario o campo");continue;}
+ if(!m.home_team_id||!m.away_team_id)add("pending_qualification",[m.id],"Equipos pendientes: requiere validación de escenarios antes de publicar");
  const p=pm.get(m.pitch_id),start=Date.parse(m.kickoff_at);
  if(!Number.isFinite(start)){add("date",[m.id],"Fecha inválida");continue;}
- if(!p||!p.active||!p.formats.includes(format(m)))add("format",[m.id],"Campo incompatible");
+ if(!p||!p.active||!Array.isArray(p.formats)||!p.formats.includes(format(m)))add("format",[m.id],"Campo incompatible");
  const end=start+duration(m)*60000, d=local(start), e=local(end), day=d.slice(0,10), a=d.slice(11), b=e.slice(11);
  const windows=day==="2026-12-27"?[["14:30","18:00"]]:day==="2026-12-28"?[["09:00","13:30"],["15:30","20:00"]]:day==="2026-12-29"?[["09:00","13:30"],["15:30","18:27"]]:[];
  if(e.slice(0,10)!==day||!windows.some(w=>a>=w[0]&&b<=w[1]))add("window",[m.id],"Fuera de ventana provisional");
@@ -23,6 +24,7 @@ function validate(rows,pitches){
  for(const a of counts.values())if(a.length>3)add("daily_limit",a,"Más de tres partidos diarios");
  for(let i=0;i<timed.length;i++)for(let j=i+1;j<timed.length;j++){
  let a=timed[i],b=timed[j];if(a.start>b.start)[a,b]=[b,a];
+ if(a.day!==b.day)continue;
  const gap=(b.start-a.end)/60000, same=a.m.pitch_id===b.m.pitch_id, mixed=a.p&&b.p&&a.p.venue_id===b.p.venue_id&&((format(a.m)===11)!==(format(b.m)===11));
  if((same||mixed)&&gap<5)add("pitch_gap",[a.m.id,b.m.id],"Ocupación incompatible o menos de cinco minutos");
  if(teams(a.m).some(t=>teams(b.m).includes(t))&&gap<(format(a.m)===11?50:45))add("team_rest",[a.m.id,b.m.id],"Descanso insuficiente");

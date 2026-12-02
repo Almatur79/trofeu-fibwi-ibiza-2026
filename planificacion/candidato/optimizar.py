@@ -80,7 +80,9 @@ def main():
     parser.add_argument('--priorizar-comida',action='store_true')
     parser.add_argument('--sin-pista',action='store_true')
     parser.add_argument('--dias-fijos',action='store_true')
+    parser.add_argument('--incidencia',type=Path)
     a=parser.parse_args()
+    incident=json.loads(a.incidencia.read_text()) if a.incidencia else None
     base=json.loads(a.base.read_text())
     from dataclasses import replace,asdict
     sc=replace(Scenario(**base['condiciones']),a11=not a.sin_separar_sub11)
@@ -454,6 +456,34 @@ def main():
                 first.append(earliest)
             for x,y in zip(first,first[1:]):
                 model.Add(x<=y)
+    if incident:
+        affected=[]
+        for i,(t,w,v,p) in old.items():
+            if i in incident['locks']:
+                model.Add(begin[i]==t)
+                model.Add(window[i]==w)
+                model.Add(opts[i,v,p]==1)
+            for closure in incident['closures']:
+                hit=flag(venue[i],S.index(closure['site']))
+                after=model.NewBoolVar('después del cierre')
+                model.Add(begin[i]>=closure['end']).OnlyEnforceIf([hit,after])
+                model.Add(begin[i]+duration[i]+a.calentamiento<=closure['start']).OnlyEnforceIf([hit,after.Not()])
+            same_start=flag(begin[i],t)
+            same_site=flag(venue[i],S.index(v))
+            affected.extend((same_start.Not(),same_site.Not()))
+            if (i,v,p) in opts:
+                affected.append(opts[i,v,p].Not())
+        for t,team in teams.items():
+            if team['name']!='CF Sant Rafel':
+                continue
+            def site_minutes(v):
+                return travel_time(v,'rafel')-15 if v!='rafel' else 0
+            ranks=[ids for tid,_,_,ids in trajectories if tid==t]
+            confirmed={i for i,m in matches.items() if t in (m['home_team_id'],m['away_team_id'])}
+            for ids,budget in [(confirmed,sum(site_minutes(old[i][2]) for i in confirmed)),
+                               *[(ids,max(sum(site_minutes(old[i][2]) for i in rs) for rs in ranks)) for ids in ranks]]:
+                model.Add(sum(site_minutes(v)*flag(venue[i],S.index(v)) for i in ids for v in S)<=budget)
+        model.Minimize(100*sum(affected)+sum(costs['drift']))
     for i,(t,w,v,p) in ({} if a.sin_pista else old).items():
         model.AddHint(begin[i],t)
         model.AddHint(window[i],w)

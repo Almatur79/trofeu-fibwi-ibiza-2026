@@ -142,7 +142,7 @@ export async function mountPlanner(host,token,language){
  }
  function render(){
   if(!host.isConnected)return;
-  host.replaceChildren(node('h2',tr(0)),node('p',tr(1)+' · '+tr(28)+(state.edit?'':' · '+tr(25))));
+  host.replaceChildren(node('h2',tr(0)),node('p',tr(1)+(state.edit?'':' · '+tr(25))));
   const toolbar=node('div','','planner-filters');
   const day=options(dayOptions(),filter.day),site=options([['',tr(6)],...Object.entries(meta.sites)],filter.site);
   const fields=options([['',tr(6)],...fieldOpts()],filter.field);

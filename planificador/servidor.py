@@ -23,7 +23,9 @@ ACTIONS={'move':'Mover partido','swap':'Intercambiar partidos','shift':'Cambio m
          'closure':'Registrar cierre','reopen':'Reabrir instalación','repair':'Reorganizar por incidencia','publish':'Publicar en pruebas'}
 INITIAL={'book':BASE['partidos'],'locks':[],'closures':[]}
 TEST_ACCOUNTS={'admin@trofeu.test':'admin','superadmin@trofeu.test':'superadmin','campo@trofeu.test':'field_operator'}
-STATIC={'/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),
+STATIC={'/planner-core.js':('planner-core.js','text/javascript; charset=utf-8'),
+        '/planner-ui.js':('planner-ui.js','text/javascript; charset=utf-8'),
+        '/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),
         '/planificador/interfaz.js':('planificador/interfaz.js','text/javascript; charset=utf-8'),
         '/planificador/estilos.css':('planificador/estilos.css','text/css; charset=utf-8')}
 

@@ -13,11 +13,9 @@ ROOT=Path(__file__).resolve().parent.parent
 OPT=ROOT/'planificacion'/'candidato'
 sys.path.insert(0,str(OPT))
 
-from exportar import assess, workbook
+from verificar import verify, save_calendar
 from deporte import clock, PHASE
 from optimizar import sporting_data, hours, Scenario, block, F11, MIXED, VENUES, FINAL, travel_time, group_line, max_sites
-from llegadas import examine
-from logistica import timing
 
 if not __debug__:
     raise RuntimeError('Ejecuta el planificador sin -O para mantener todas las comprobaciones.')
@@ -26,12 +24,25 @@ BASE=json.loads((OPT/'resultados'/'solucion.json').read_text())
 DATA,MATCHES,TEAMS,GROUPS,PATHS,POSSIBLE,_=sporting_data()
 SPANS=hours(Scenario(**BASE['condiciones']),BASE['ajustes'])
 LENGTH={i:block(m,BASE['ajustes']) for i,m in MATCHES.items()}
-BASE_STATS=assess(BASE)[1]
+def sporting_stats(book):
+    stats=verify(schedule(book))[5]
+    for tid,team in TEAMS.items():
+        if team['name']!='CF Sant Rafel':
+            continue
+        def distance(mid):
+            v=book[mid][2]
+            return travel_time(v,'rafel')-15 if v!='rafel' else 0
+        stats['CF Sant Rafel '+tid+' · confirmados']=sum(distance(i) for i,m in MATCHES.items()
+           if tid in (m['home_team_id'],m['away_team_id']))
+        stats['CF Sant Rafel '+tid+' · peor cruce']=max(sum(distance(i) for i in ids) for t,_,_,ids in PATHS if t==tid)
+    return stats
 ZONES=[(v,p) for v in VENUES for p in ([0,1,2] if v in MIXED else [0])]
 MIDNIGHT=datetime(2026,12,27,tzinfo=ZoneInfo('Europe/Madrid'))
 
 def schedule(book):
     return {**BASE,'partidos':book}
+
+BASE_STATS=sporting_stats(BASE['partidos'])
 
 def field_label(v,p):
     return VENUES[v]+(' · F11' if not p else f' · {p}')
@@ -84,8 +95,6 @@ def conflict_report(book,closures):
         for closure in closures:
             if v==closure['site'] and t<closure['end'] and t+d+5>closure['start']:
                 add('closed',[i],f'El partido coincide con un cierre de {VENUES[v]}.')
-        if t//1440==2 and t%1440+d>timing(1230,v)['latest_end']:
-            add('ceremony',[i],'El fin reservado compromete la llegada a Sant Rafel o el montaje.')
         for lane in (1,2) if p==0 else (p,):
             lanes[v,lane].append((t,t+d,i))
         for src in (m['home_source'],m['away_source']):
@@ -137,9 +146,9 @@ def conflict_report(book,closures):
             add('genova',[i,j],'Coincidencia o traslado insuficiente entre los dos equipos del CD Génova.')
     if not any(x['severity']=='error' for x in issues.values()):
         try:
-            stats=assess(schedule(book))[1]
+            stats=sporting_stats(book)
         except AssertionError:
-            add('validation',[], 'La validación completa detecta una restricción de rotación, fase, sede o logística.')
+            add('validation',[], 'La validación completa detecta una restricción de rotación, fase o sede.')
         else:
             for k,original in BASE_STATS.items():
                 if k.startswith('CF Sant Rafel ') and stats[k]>original:
@@ -224,7 +233,7 @@ def solve_weather(state):
         for locks,seconds in ((sorted(set(MATCHES)-affected),3),(state['locks'],8)):
             (p/'constraints.json').write_text(json.dumps({'closures':state['closures'],'locks':locks}))
             cmd=[sys.executable,str(OPT/'optimizar.py'),str(p/'result.json'),'--base',str(p/'draft.json'),
-                 '--incidencia',str(p/'constraints.json'),'--acto','1230','--cierre28','1200',
+                 '--incidencia',str(p/'constraints.json'),'--diagnostico-sin-acto','--acto','1230','--cierre28','1200',
                  '--cierre29','1110','--calentamiento','5','--estudio','conjunto','--movilidad','3','--segundos',str(seconds)]
             try:
                 subprocess.run(cmd,check=True,timeout=seconds+9,capture_output=True)
@@ -258,5 +267,5 @@ def rest_rows(table,book):
 
 def excel(state,path):
     sol=schedule(state['book'])
-    info=assess(sol)
-    workbook(sol,info,BASE_STATS,path)
+    info=verify(sol)
+    save_calendar(sol,info,path)

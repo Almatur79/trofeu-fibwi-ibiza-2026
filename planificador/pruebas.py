@@ -66,7 +66,7 @@ class PlannerTest(unittest.TestCase):
         blob=self.request('/api/planificador/excel',self.admin)
         f=Path(self.dir.name)/'test.xlsx';f.write_bytes(blob)
         check=load_workbook(f,read_only=True)
-        self.assertEqual(check['Calendario general'].max_row,147)
+        self.assertEqual(check['Calendario'].max_row,147)
         check.close()
         self.update('shift',minutes=30,filters={'day':2})
         self.assertEqual(self.request('/sandbox/rest/v1/matches'),after)

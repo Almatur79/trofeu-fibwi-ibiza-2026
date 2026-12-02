@@ -62,7 +62,7 @@ def label(m,k):
 
 def metadata():
     return {'fields':[{'id':field_id(v,p),'label':field_label(v,p),'site':v,'pitch':p} for v,p in ZONES],
-            'sites':VENUES,'categories':DATA['categories'],'windows':SPANS,
+            'sites':VENUES,'categories':DATA['categories'],'teams':{i:t['name'] for i,t in TEAMS.items()},'windows':SPANS,
             'matches':{i:{'home':label(m,'home'),'away':label(m,'away'),'category':m['category_id'],
                           'phase':PHASE[m['phase']],'minutes':LENGTH[i],
                           'regulated':43 if m['category_id'] in F11 else 39} for i,m in MATCHES.items()}}
@@ -72,6 +72,11 @@ def parse_slot(mid,t,v,p):
         raise ValueError('Horario, partido o campo inválido.')
     candidates=[w for w,(d,lo,hi) in enumerate(SPANS) if d==t//1440 and lo<=t%1440<hi]
     return [t,candidates[0] if candidates else -1,v,p]
+
+def is_closed(v,p,t,end,closure):
+    lane=closure.get('pitch')
+    return (v==closure['site'] and (lane in (None,0,p) or p==0)
+            and t<closure['end'] and end>closure['start'])
 
 def conflict_report(book,closures):
     issues={}
@@ -93,7 +98,7 @@ def conflict_report(book,closures):
         if 'u11-03' in POSSIBLE[i] and t//1440==2 and 930<=t%1440<BASE['ajustes']['cide_until']:
             add('cide',[i],'Posible partido del CE Cide en el primer turno de la tarde del 29.')
         for closure in closures:
-            if v==closure['site'] and t<closure['end'] and t+d+5>closure['start']:
+            if is_closed(v,p,t,t+d+5,closure):
                 add('closed',[i],f'El partido coincide con un cierre de {VENUES[v]}.')
         for lane in (1,2) if p==0 else (p,):
             lanes[v,lane].append((t,t+d,i))
@@ -201,11 +206,14 @@ def mutate(state,body):
         locks.symmetric_difference_update([i])
     elif action=='closure':
         v,start,end=body.get('site'),body.get('start'),body.get('end')
+        pitch=body.get('pitch')
+        if pitch is not None and (not isinstance(v,str) or type(pitch) is not int or (v,pitch) not in ZONES):
+            raise ValueError('Campo de cierre inválido.')
         if not isinstance(v,str) or v not in VENUES or type(start) is not int or type(end) is not int or not 0<=start<end<=4320 or (end-1)//1440!=start//1440:
             raise ValueError('Cierre inválido.')
         if len(closures)>=30:
             raise ValueError('Límite de cierres alcanzado.')
-        entry={'site':v,'start':start,'end':end}
+        entry={'site':v,'pitch':pitch,'start':start,'end':end}
         if entry not in closures:
             closures.append(entry)
     elif action=='reopen':
@@ -221,7 +229,7 @@ def solve_weather(state):
     if not state['closures']:
         raise ValueError('Añade primero el cierre meteorológico.')
     affected={i for i,(t,w,v,p) in state['book'].items() if any(
-        c['site']==v and t<c['end'] and t+LENGTH[i]+5>c['start'] for c in state['closures'])}
+        is_closed(v,p,t,t+LENGTH[i]+5,c) for c in state['closures'])}
     if not affected:
         raise ValueError('Ningún partido coincide con los cierres registrados.')
     if affected.intersection(state['locks']):
@@ -268,4 +276,4 @@ def rest_rows(table,book):
 def excel(state,path):
     sol=schedule(state['book'])
     info=verify(sol)
-    save_calendar(sol,info,path)
+    save_calendar(sol,info,path,by_pitch=True)

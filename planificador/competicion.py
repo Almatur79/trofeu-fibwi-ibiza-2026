@@ -1,0 +1,111 @@
+"""Marcadores de pruebas, clasificación y resolución de cruces."""
+from collections import defaultdict
+from datetime import datetime, timezone
+
+from modelo import GROUPS, MATCHES, rest_rows
+
+SCORE_KEYS={'home_score','away_score','home_fair_play','away_fair_play','home_penalties','away_penalties','status','scoring_mode','updated_at'}
+
+def standings(c,g,scores,official):
+    members=sorted(GROUPS.get((c,g),()))
+    games=[m for m in MATCHES.values() if m['phase']=='group' and (m['category_id'],m['group_name'])==(c,g)]
+    finished=[m for m in games if scores.get(m['id'],{}).get('status')=='finished']
+    complete=bool(games) and len(finished)==len(games)
+    def stats(team,subset):
+        values=dict(points=0,gd=0,against=0,fp=0,played=0)
+        for m in finished:
+            a,b=m['home_team_id'],m['away_team_id']
+            if a not in subset or b not in subset or team not in (a,b):
+                continue
+            r=scores[m['id']]
+            own='home' if a==team else 'away'
+            other='away' if own=='home' else 'home'
+            x,y=r[own+'_score'],r[other+'_score']
+            values['played']+=1
+            values['points']+=3 if x>y else int(x==y)
+            values['gd']+=max(-9,min(9,x-y))
+            values['against']+=min(y,x+9)
+            values['fp']+=r.get(own+'_fair_play') or 0
+        return values
+    full={t:stats(t,members) for t in members}
+    tiers=defaultdict(list)
+    for t in members:
+        tiers[full[t]['points']].append(t)
+    rows=[]
+    for _,tier in sorted(tiers.items(),reverse=True):
+        mini={t:stats(t,tier) for t in tier}
+        def criteria(t):
+            f,m=full[t],mini[t]
+            return ((f['gd'],m['points'],-f['fp'],-f['against']) if len(tier)==2
+                    else (m['points'],m['gd'],-f['fp'],-m['against']))
+        keys=defaultdict(list)
+        for t in tier:
+            keys[criteria(t)].append(t)
+        for _,tied in sorted(keys.items(),reverse=True):
+            rows.extend({'team':t,**full[t],'unresolved':len(tied)>1} for t in tied)
+    ids=official.get(c+'-'+g)
+    if complete and ids:
+        order={t:n for n,t in enumerate(ids)}
+        rows.sort(key=lambda r:order[r['team']])
+        for r in rows:
+            r['unresolved']=False
+    return {'category':c,'group':g,'complete':complete,'rows':rows}
+
+def matches_with_results(book,scores,official):
+    rows={r['id']:{**r,**scores.get(r['id'],{})} for r in rest_rows('matches',book)}
+    groups={key:standings(*key,scores,official) for key in GROUPS}
+    def resolved(c,source):
+        if not source:
+            return None
+        if ':' in source:
+            kind,mid=source.split(':',1)
+            match=rows[mid]
+            if match['status']!='finished':
+                return None
+            a,b=match['home_score'],match['away_score']
+            if a==b:
+                a,b=match['home_penalties'],match['away_penalties']
+            win='home' if a>b else 'away'
+            side=win if kind=='W' else ('away' if win=='home' else 'home')
+            return match[side+'_team_id']
+        group=groups[c,source[-1]]
+        rank=int(source[:-1])-1
+        if group['complete'] and rank<len(group['rows']) and not group['rows'][rank]['unresolved']:
+            return group['rows'][rank]['team']
+        return None
+    for phases in (('semifinal','consolation'),('final','third_place')):
+        for m in rows.values():
+            if m['phase'] in phases:
+                for side in ('home','away'):
+                    m[side+'_team_id']=resolved(m['category_id'],m[side+'_source'])
+    return rows,groups
+
+def score_update(current,body):
+    if current['status']=='finished':
+        raise ValueError('El resultado finalizado está protegido.')
+    values={k:body.get(k,current.get(k)) for k in SCORE_KEYS-{'updated_at'}}
+    state=values['status']
+    states={'scheduled':{'scheduled','live','finished','suspended','cancelled'},
+            'live':{'live','halftime','finished','suspended','cancelled'},
+            'halftime':{'halftime','live','finished','suspended','cancelled'},
+            'suspended':{'suspended','live','cancelled'},'cancelled':set()}
+    if not isinstance(state,str) or state not in states.get(current['status'],set()):
+        raise ValueError('Transición de estado inválida.')
+    if values['scoring_mode']!='manual':
+        raise ValueError('En esta copia se prueban los marcadores manuales.')
+    for key in ('home_score','away_score','home_fair_play','away_fair_play','home_penalties','away_penalties'):
+        n=values[key]
+        if n is not None and (type(n) is not int or not 0<=n<=99):
+            raise ValueError('Marcador, Fair Play o penaltis inválidos.')
+    a,b=values['home_score'],values['away_score']
+    if (a is None)!=(b is None) or (state in ('live','halftime','finished') and a is None):
+        raise ValueError('Introduce ambos marcadores.')
+    if (a is not None or state in ('live','halftime','finished')) and (not current['home_team_id'] or not current['away_team_id']):
+        raise ValueError('Los cruces siguen pendientes de clasificación.')
+    x,y=values['home_penalties'],values['away_penalties']
+    if current['phase']=='group' or a!=b:
+        values['home_penalties']=values['away_penalties']=None
+    elif state=='finished' and (x is None or y is None or x==y):
+        raise ValueError('La eliminatoria empatada requiere una tanda válida.')
+    values['updated_at']=datetime.now(timezone.utc).isoformat()
+    return values

@@ -42,5 +42,21 @@ function draft(rows,pitches){
  }
  return {rows:()=>structuredClone(state),validate:()=>validate(state,pitches),lock:(id,on=true)=>{if(!state.some(m=>m.id===id))throw Error("Partido inexistente");history.push({state,locks:new Set(locks)});on?locks.add(id):locks.delete(id);},locked:id=>locks.has(id),shift:(ids,minutes)=>{if(!Number.isInteger(minutes))throw Error("Minutos inválidos");return apply(ids,m=>{if(!m.kickoff_at)throw Error("Partido sin horario");m.kickoff_at=new Date(Date.parse(m.kickoff_at)+minutes*60000).toISOString();return m;});},move:(id,pitch,time)=>apply([id],m=>({...m,pitch_id:pitch,kickoff_at:new Date(time).toISOString()})),swap:(a,b)=>{const x=state.find(m=>m.id===a),y=state.find(m=>m.id===b);if(!x||!y||a===b)throw Error("Selección inválida");return apply([a,b],m=>({...m,pitch_id:m.id===a?y.pitch_id:x.pitch_id,kickoff_at:m.id===a?y.kickoff_at:x.kickoff_at}));},undo:()=>{if(history.length)({state,locks}=history.pop());return validate(state,pitches);}};
 }
-root.TrofeuPlanner={draft,validate,duration,format};
+function filterSlots(book,meta,filter){
+ return Object.entries(book).filter(([id,[t,,site,pitch]])=>
+  (filter.day===''||String(Math.floor(t/1440))===filter.day)&&
+  (!filter.site||site===filter.site)&&
+  (!filter.field||site+'-'+pitch===filter.field)&&
+  (!filter.category||meta[id].category===filter.category));
+}
+function competitionSummary(rows){
+ return {total:rows.length,finished:rows.filter(m=>m.status==='finished').length,
+  live:rows.filter(m=>['live','halftime'].includes(m.status)).length,
+  pending:rows.filter(m=>m.phase!=='group'&&(!m.home_team_id||!m.away_team_id)).length,
+  winners:rows.filter(m=>m.phase==='final'&&m.status==='finished').map(m=>{
+   const home=m.home_score===m.away_score?m.home_penalties>m.away_penalties:m.home_score>m.away_score;
+   return {category:m.category_id,team:home?m.home_team_id:m.away_team_id};
+  })};
+}
+root.TrofeuPlanner={draft,validate,duration,format,filterSlots,competitionSummary};
 })(typeof globalThis!=="undefined"?globalThis:this);

@@ -14,3 +14,19 @@ test('detecta pausa de mediodía',()=>{assert.ok(validate([match('1','13:15')],p
 test('detecta cuarto partido diario',()=>{assert.ok(validate(['09:00','10:30','12:00','16:00'].map((h,i)=>match(String(i),h,{home_team_id:'same'})),pitches).some(x=>x.code==='daily_limit'));});
 test('detecta descanso insuficiente',()=>{assert.ok(validate([match('1','09:00',{home_team_id:'same'}),match('2','10:00',{home_team_id:'same',pitch_id:'c'})],pitches).some(x=>x.code==='team_rest'));});
 test('partido iniciado no se modifica',()=>{const d=draft([match('1','09:00',{status:'live'})],pitches);assert.throws(()=>d.shift(['1'],30));});
+test('deshacer también restaura un bloqueo',()=>{const d=draft([match('1','09:00')],pitches);d.lock('1');d.undo();assert.equal(d.locked('1'),false);});
+test('el turno de grupo F11 conserva cincuenta minutos',()=>assert.equal(TrofeuPlanner.duration(match('1','09:00',{category_id:'cadete'})),50));
+test('el descanso debe dejar cinco minutos adicionales para calentar',()=>{
+ const rows=[match('1','09:00',{home_team_id:'same'}),match('2','10:31',{home_team_id:'same',pitch_id:'c'})];
+ assert.ok(validate(rows,pitches).some(x=>x.code==='team_rest'));
+});
+test('el centro de control resuelve el ganador por penaltis',()=>{
+ const s=TrofeuPlanner.competitionSummary([match('1','16:00',{phase:'final',status:'finished',
+  home_score:1,away_score:1,home_penalties:3,away_penalties:4})]);
+ assert.deepEqual(s.winners,[{category:'u11',team:'1a'}]);
+});
+test('el filtro combina día, sede, campo y categoría',()=>{
+ const book={a:[900,0,'putxet',1],b:[3000,3,'putxet',1],c:[900,0,'rafel',1]};
+ const meta={a:{category:'u9'},b:{category:'u11'},c:{category:'u9'}};
+ assert.deepEqual(TrofeuPlanner.filterSlots(book,meta,{day:'0',site:'putxet',field:'putxet-1',category:'u9'}).map(x=>x[0]),['a']);
+});

@@ -209,7 +209,7 @@ def agenda(sol,context):
             cats[m['category_id']],PHASE[m['phase']],label(m,'home'),label(m,'away'),d[i]-(39 if p else 43),i])
     return headers,sorted(rows)
 
-def save_calendar(sol,context,target):
+def save_calendar(sol,context,target,*,by_pitch=False):
     _,matches,teams,possible,_,metrics=context
     headers,rows=agenda(sol,context)
     wb=Workbook()
@@ -218,10 +218,14 @@ def save_calendar(sol,context,target):
     w.append(['Indicador','Resultado'])
     for item in metrics.items():
         w.append(item)
-    for name,key in [('Calendario',None),('Por instalación',4),('Por categoría',6)]:
+    views=[('Calendario',()),('Por instalación',(4,)),('Por categoría',(6,))]
+    if by_pitch:
+        views.insert(2,('Por campo',(4,5)))
+    for name,keys in views:
         ws=wb.create_sheet(name)
         ws.append(headers)
-        for row in sorted(rows,key=lambda a:(a[key],a[0],a[1])) if key is not None else rows:
+        ordered=sorted(rows,key=lambda row:tuple(row[k] for k in (*keys,0,1))) if keys else rows
+        for row in ordered:
             ws.append(row)
     for name,ids in [('Por equipo',teams.keys()),('Genova y CE Cide',('cad-02','u11-02','u11-03'))]:
         ws=wb.create_sheet(name)

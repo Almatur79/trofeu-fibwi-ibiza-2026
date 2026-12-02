@@ -16,8 +16,10 @@ const assert=require('node:assert/strict');
   await page.getByRole('button',{name:'Planificador',exact:true}).click();
   const planner=page.locator('.schedule-tool');
   await planner.locator('.planner-match').first().waitFor();
-  await page.locator('#language').selectOption('en');
-  await planner.getByRole('heading',{name:'Scheduler',exact:true}).waitFor();
+  for(const [language,label] of [['en','Scheduler'],['ca','Planificador'],['pt','Planeador'],['uz','Jadval tuzuvchi']]){
+   await page.locator('#language').selectOption(language);
+   await planner.getByRole('heading',{name:label,exact:true}).waitFor();
+  }
   await page.locator('#language').selectOption('es');
   const cards=planner.locator('.planner-match');
   const firstName=await cards.first().innerText();
@@ -47,6 +49,14 @@ const assert=require('node:assert/strict');
   const publicRows=await page.evaluate(async()=>await (await fetch('/sandbox/rest/v1/matches')).json());
   assert.equal(publicRows.length,146);
   assert.ok(publicRows.every(r=>r.kickoff_at));
+  const direction=planner.locator('.planner-direction');
+  await direction.getByText('Centro de control deportivo',{exact:true}).click();
+  await direction.getByLabel('Goles local',{exact:true}).fill('2');
+  await direction.getByLabel('Goles visitante',{exact:true}).fill('0');
+  await direction.getByRole('button',{name:'Registrar resultado',exact:true}).click();
+  await direction.getByText(/Finalizados 1\/146/).waitFor();
+  const finishedRows=await page.evaluate(async()=>await (await fetch('/sandbox/rest/v1/matches')).json());
+  assert.equal(finishedRows.filter(r=>r.status==='finished').length,1);
   await page.getByRole('button',{name:'Cerrar sesión',exact:true}).click();
   await page.locator('input[type=email]').fill('campo@trofeu.test');
   await page.locator('input[type=password]').fill(process.env.TROFEU_TEST_PASSWORD||'test-password-123');
@@ -56,6 +66,6 @@ const assert=require('node:assert/strict');
   assert.equal(await planner.getByRole('button',{name:'Publicar en pruebas',exact:true}).count(),0);
   assert.deepEqual(errors,[]);
 
-  console.log('Chromium: inicio de sesión, idiomas, arrastrar, deshacer, tablet, móvil y publicación local correctos');
+  console.log('Chromium: inicio de sesión, idiomas, arrastrar, deshacer, tablet, móvil publicación local y registro de resultado correctos');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 
 from openpyxl import load_workbook
-from modelo import BASE, MATCHES, LENGTH, conflict_report
+from modelo import BASE, MATCHES, LENGTH, POSSIBLE, conflict_report, is_closed
 from servidor import App
 
 class PlannerTest(unittest.TestCase):
@@ -67,6 +67,7 @@ class PlannerTest(unittest.TestCase):
         f=Path(self.dir.name)/'test.xlsx';f.write_bytes(blob)
         check=load_workbook(f,read_only=True)
         self.assertEqual(check['Calendario'].max_row,147)
+        self.assertEqual(check['Por campo'].max_row,147)
         check.close()
         self.update('shift',minutes=30,filters={'day':2})
         self.assertEqual(self.request('/sandbox/rest/v1/matches'),after)
@@ -132,6 +133,84 @@ class PlannerTest(unittest.TestCase):
         self.assertEqual(changed['book'][large],initial[small])
         self.assertIn('format',self.errors(changed))
         self.assertEqual(self.update('undo')['book'],initial)
+
+    def test_half_pitch_closure_blocks_f11_not_other_half(self):
+        closure={'site':'putxet','pitch':1,'start':900,'end':1000}
+        self.assertTrue(is_closed('putxet',0,920,970,closure))
+        self.assertTrue(is_closed('putxet',1,920,970,closure))
+        self.assertFalse(is_closed('putxet',2,920,970,closure))
+
+    def test_special_teams_in_possible_knockouts(self):
+        base=BASE['partidos']
+        cide=next(i for i,m in MATCHES.items() if m['phase']!='group' and 'u11-03' in POSSIBLE[i])
+        cad=next(i for i,m in MATCHES.items() if m['phase']!='group' and 'cad-02' in POSSIBLE[i])
+        genova=next(i for i,m in MATCHES.items() if m['phase']!='group' and 'u11-02' in POSSIBLE[i])
+        changed={**base,cide:(2*1440+930,4,*base[cide][2:])}
+        changed[cad]=(changed[genova][0],*base[cad][1:])
+        issues=conflict_report(changed,[])
+        self.assertTrue(any(x['code']=='cide' and cide in x['matches'] for x in issues))
+        self.assertTrue(any(x['code']=='genova' and set(x['matches'])=={cad,genova} for x in issues))
+
+    def test_tied_group_requires_official_order(self):
+        self.update('publish',confirm=True)
+        members=set()
+        c,g=next((m['category_id'],m['group_name']) for m in MATCHES.values() if m['phase']=='group')
+        rev=self.state()['revision']
+        for m in MATCHES.values():
+            if m['phase']=='group' and (m['category_id'],m['group_name'])==(c,g):
+                members.update((m['home_team_id'],m['away_team_id']))
+                self.request('/api/planificador/score',self.admin,{'match':m['id'],'revision':rev,
+                             'score':{'status':'finished','home_score':0,'away_score':0}})
+                rev+=1
+        state=self.request('/api/planificador/competition',self.admin)
+        group=next(d for d in state['groups'] if (d['category'],d['group'])==(c,g))
+        self.assertTrue(group['complete'] and all(row['unresolved'] for row in group['rows']))
+        sides=[(m,side) for m in state['matches'] for side in ('home','away')
+               if m['category_id']==c and m[side+'_source']=='1'+g]
+        self.assertTrue(sides)
+        self.assertTrue(all(m[side+'_team_id'] is None for m,side in sides))
+        path='/sandbox/rest/v1/rpc/confirm_group_qualification'
+        ids=sorted(members,reverse=True)
+        data={'p_category_id':c,'p_group_name':g,'p_team_ids':ids}
+        self.request(path,self.operator,data,403)
+        self.request(path,self.admin,{**data,'p_team_ids':ids[:-1]},422)
+        self.assertTrue(self.request(path,self.admin,data))
+        state=self.request('/api/planificador/competition',self.admin)
+        rows={m['id']:m for m in state['matches']}
+        self.assertTrue(all(rows[m['id']][side+'_team_id']==ids[0] for m,side in sides))
+
+    def test_real_candidate_simulates_all_three_days(self):
+        self.update('publish',confirm=True)
+        a=self.request('/api/planificador/competition',self.admin)
+        self.assertEqual(len(a['matches']),146)
+        self.assertEqual(sum(m['phase']!='group' and not m['home_team_id'] for m in a['matches']),32)
+        day_counts={27:0,28:0,29:0}
+        revision=self.state()['revision']
+        for mid,(t,_,_,_) in sorted(BASE['partidos'].items(),key=lambda z:z[1][0]):
+            m=MATCHES[mid]
+            if m['phase']=='group':
+                home=m['home_team_id']<m['away_team_id']
+                body={'status':'finished','home_score':2 if home else 0,'away_score':0 if home else 2}
+            else:
+                body={'status':'finished','home_score':1,'away_score':1,'home_penalties':5,'away_penalties':4}
+            row=self.request('/api/planificador/score',self.admin,{'match':mid,'score':body,'revision':revision})
+            self.assertTrue(row['home_team_id'] and row['away_team_id'])
+            self.assertEqual(row['status'],'finished')
+            self.assertEqual(row['home_penalties'],None if m['phase']=='group' else 5)
+            day_counts[27+t//1440]+=1
+            revision+=1
+        table=self.request('/api/planificador/competition',self.admin)
+        self.assertEqual(len(table['groups']),10)
+        self.assertTrue(all(g['complete'] for g in table['groups']))
+        self.assertEqual(sum(m['status']=='finished' for m in table['matches']),146)
+        finals=[m for m in table['matches'] if m['phase']=='final']
+        self.assertEqual(len(finals),6)
+        self.assertTrue(all(f['home_team_id']!=f['away_team_id'] and f['home_penalties']==5 for f in finals))
+        mid=next(iter(MATCHES))
+        self.request('/api/planificador/score',self.operator,{'match':mid,'score':{'status':'finished'},'revision':revision},403)
+        self.request('/api/planificador/score',self.admin,{'match':mid,'score':{'status':'finished'},'revision':revision},422)
+        self.update('move',expect=422,match=mid,time=900,site='putxet',pitch=0)
+        print('Simulación completa:',day_counts,'10 grupos, 32 cruces y 6 finales',flush=True)
 
     def test_venue_closure_and_repair(self):
         current=self.state()

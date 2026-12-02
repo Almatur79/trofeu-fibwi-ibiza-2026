@@ -464,7 +464,16 @@ def main():
                 model.Add(window[i]==w)
                 model.Add(opts[i,v,p]==1)
             for closure in incident['closures']:
-                hit=flag(venue[i],S.index(closure['site']))
+                lane=closure.get('pitch')
+                if lane in (None,0):
+                    hit=flag(venue[i],S.index(closure['site']))
+                else:
+                    hit=model.NewBoolVar('terreno cerrado')
+                    choices=[opts[i,closure['site'],p] for p in (0,lane) if (i,closure['site'],p) in opts]
+                    if choices:
+                        model.AddMaxEquality(hit,choices)
+                    else:
+                        model.Add(hit==0)
                 after=model.NewBoolVar('después del cierre')
                 model.Add(begin[i]>=closure['end']).OnlyEnforceIf([hit,after])
                 model.Add(begin[i]+duration[i]+a.calentamiento<=closure['start']).OnlyEnforceIf([hit,after.Not()])

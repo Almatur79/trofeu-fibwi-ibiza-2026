@@ -17,7 +17,7 @@ Las sondas automáticas del torneo son de lectura. Usa métricas agregadas y un 
 
 ## Infraestructura sin contratación
 
-El entorno de prueba de 2 CPU de cuota y 8 GiB de límite pudo ejecutar la aplicación y la pasarela junto con Supabase local. En la ráfaga de 5.000 lecturas con gol, Python alcanzó 112.740 KiB de RSS y la pasarela 94.792 KiB. Esos datos excluyen el dimensionamiento definitivo de TLS, conexiones, disco, copias, conexión WAN, Auth y PostgreSQL.
+El entorno de prueba tenía una cuota de 2 CPU y un límite de 8 GiB. Las dos ráfagas HTTPS archivadas atendieron 500 y 1.000 conexiones simultáneas sin errores. En el ensayo más reciente, Python alcanzó 113 MiB de RSS aproximadamente y la pasarela pública 41 MiB a 500 y 60 MiB a 1.000. Son máximos de esos procesos durante las ráfagas. El dimensionamiento definitivo incluye la pasarela privada, conexiones, disco, copias, conexión WAN, Auth y PostgreSQL. [Perfil vigente](CAPACIDAD-OPERATIVA.md)
 
 La instalación definitiva necesita un equipo existente con operación continua durante las jornadas, HTTPS válido, conexiones autorizadas a Supabase, supervisión de procesos, colas separadas, respaldo en un destino separado y una ruta de acceso interna para actas. La pasarela reserva cupos distintos para navegación anónima, inicio de sesión y API autenticada. El servidor deportivo verifica la autenticación y los permisos. Los cupos no garantizan disponibilidad frente a saturación de red, sistema operativo o intentos con cabeceras Bearer arbitrarias.
 

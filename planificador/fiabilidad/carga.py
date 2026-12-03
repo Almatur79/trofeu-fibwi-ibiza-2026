@@ -56,8 +56,8 @@ async def burst(users,port,digest,validate=None, *, tls=None):
             'p50_ms_ok':pct(.5),'p95_ms_ok':pct(.95),'p99_ms_ok':pct(.99),'total_s':round(time.perf_counter()-start,3)}
 
 
-async def main(port):
-    for users in (100,500,1000,2500,5000):
+async def main(port, historical=False):
+    for users in ((100,500,1000,2500,5000) if historical else (500,1000)):
         with urlopen(f'http://127.0.0.1:{port}/api/publico',timeout=5) as r:
             payload=r.read()
         assert len(json.loads(payload)['matches'])==146
@@ -68,5 +68,6 @@ async def main(port):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--port',type=int,choices=(3011,3012),default=3011)
+    parser.add_argument('--historical',action='store_true')
     args=parser.parse_args()
-    asyncio.run(main(args.port))
+    asyncio.run(main(args.port,args.historical))

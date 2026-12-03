@@ -66,3 +66,5 @@ python planificador/fiabilidad/ensayar_https.py CREDENCIALES BINARIO CERTIFICADO
 ```
 
 [Configuración candidata](../produccion/https/README.md)
+
+El perfil vigente de carga usa 500 lectores concurrentes y un pico extraordinario de 1.000. Para una campaña sostenida en loopback con CA local, añade `--minutes 30` o `--minutes 60` al comando `ensayar_https.py`. Las herramientas de carga por HTTP conservan el perfil anterior con `--historical` para reproducción de archivo. [Criterios vigentes](CAPACIDAD-OPERATIVA.md)

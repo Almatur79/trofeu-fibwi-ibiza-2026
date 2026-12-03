@@ -15,8 +15,7 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
-# Example for a host with at least four schedulable CPUs.
-CPUAffinity=2 3
+CPUWeight=300
 LimitNOFILE=8192
 
 [Install]

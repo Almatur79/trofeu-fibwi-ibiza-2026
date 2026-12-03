@@ -18,6 +18,7 @@ parser.add_argument('gateway',type=Path)
 parser.add_argument('cert',type=Path)
 parser.add_argument('key',type=Path)
 parser.add_argument('logs',type=Path)
+parser.add_argument('--minutes',type=int,choices=(30,60),help='Carga sostenida, con pico inicial de 1.000.')
 args=parser.parse_args()
 work=args.logs
 work.mkdir(parents=True,exist_ok=True)
@@ -64,8 +65,12 @@ with ExitStack() as stack:
     call(3016,'/api/planificador/state',401)
     call(3016,'/sandbox/auth/v1/token',403,data=b'{}',headers={'Origin':'https://otro.invalid'})
     print('HTTPS con CA local, separación del puerto público y rechazo de origen ajeno verificados.',flush=True)
-    sp.run([sys.executable,'planificador/fiabilidad/carga_con_acta.py',str(secrets),'--backend-pid',str(backend.pid),
-            '--gateway-pid',str(public.pid),'--ca',str(cert)],check=True)
+    if args.minutes:
+        command=['planificador/fiabilidad/sostenida.py',str(secrets),'--minutes',str(args.minutes)]
+    else:
+        command=['planificador/fiabilidad/carga_con_acta.py',str(secrets),'--backend-pid',str(backend.pid),
+                 '--gateway-pid',str(public.pid)]
+    sp.run([sys.executable,*command,'--ca',str(cert)],check=True)
     before=json.loads(call(3040,'/api/publico'))
     backend.terminate()
     backend.wait(timeout=10)

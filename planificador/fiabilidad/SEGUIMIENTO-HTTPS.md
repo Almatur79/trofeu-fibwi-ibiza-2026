@@ -1,6 +1,6 @@
 # Seguimiento de certificación con HTTPS
 
-**NO APTO para producción.** Se congelaron las auditorías específicas del calendario anterior y sus archivos se conservaron. Se usaron copias locales desechables para las pruebas de infraestructura y actas. Sigue pendiente el calendario del director.
+**NO APTO para producción.** El perfil posterior de Dirección fija 500 usuarios de operación y 1.000 extraordinarios. Los escalones mayores se conservan como evidencia histórica. [Perfil vigente](CAPACIDAD-OPERATIVA.md) Se congelaron las auditorías específicas del calendario anterior y sus archivos se conservaron. Se usaron copias locales desechables para las pruebas de infraestructura y actas. Sigue pendiente el calendario del director.
 
 ## Carga recuperada y nueva
 

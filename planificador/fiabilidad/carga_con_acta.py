@@ -24,7 +24,7 @@ def sample(pid):
     return {'cpu_ticks':int(stat[11])+int(stat[12]),'rss_kib':rss}
 
 
-async def main(settings,pids,ca=None):
+async def main(settings,pids,ca=None, *, historical=False):
     tls=ssl.create_default_context(cafile=str(ca)) if ca else None
     address=f'{"https" if tls else "http"}://127.0.0.1:{PORT}'
     public_port=3040 if tls else PORT
@@ -62,7 +62,8 @@ async def main(settings,pids,ca=None):
         length,goals,away=observed[digest]
         # Cache may legitimately display an earlier committed score.
         return length==146 and 0<=goals<=allowed and away==0
-    for allowed,users in enumerate((100,500,1000,2500,5000),1):
+    levels=(100,500,1000,2500,5000) if historical else (500,1000)
+    for allowed,users in enumerate(levels,1):
         call('/api/publico')
         baseline={key:sample(pid) for key,pid in pids.items()}
         maximum={key:row['rss_kib'] for key,row in baseline.items()}
@@ -95,7 +96,7 @@ async def main(settings,pids,ca=None):
     latest=row()
     call(RPC+'operator_match_status','field_operator',{**claim,'p_status':'finished','p_updated_at':latest['updated_at']})
     items=call('/sandbox/rest/v1/match_events?match_id=eq.'+field['id'],'admin')
-    assert len(items)==5 and row()['status']=='finished'
+    assert len(items)==len(levels) and row()['status']=='finished' and row()['home_score']==len(levels)
     print(json.dumps({'acta_cerrada':True,'goles_verificados':row()['home_score'],'eventos_verificados':len(items)}))
 
 
@@ -105,5 +106,6 @@ if __name__=='__main__':
     p.add_argument('--backend-pid',required=True,type=int)
     p.add_argument('--gateway-pid',required=True,type=int)
     p.add_argument('--ca',type=Path)
+    p.add_argument('--historical',action='store_true',help='Reproduce el perfil archivado anterior a la rectificación.')
     args=p.parse_args()
-    asyncio.run(main(json.loads(args.credentials.read_text()),{'python':args.backend_pid,'pasarela':args.gateway_pid},args.ca))
+    asyncio.run(main(json.loads(args.credentials.read_text()),{'python':args.backend_pid,'pasarela':args.gateway_pid},args.ca,historical=args.historical))

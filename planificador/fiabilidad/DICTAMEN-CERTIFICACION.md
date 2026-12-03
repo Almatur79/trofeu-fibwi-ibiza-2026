@@ -46,4 +46,4 @@ Los riesgos residuales incluyen bloqueo de Auth/SQL, conexión WAN, saturación 
 
 ## Seguimiento
 
-El bloque de 60 minutos quedó verificado para el binario anterior. La prueba posterior con conexiones HTTPS y el binario actualizado conservó las actas, pero superó los umbrales de latencia y tasa de errores. Continúa el bloqueo. [Resultados, configuración candidata y pruebas pendientes](SEGUIMIENTO-HTTPS.md)
+El bloque de 60 minutos quedó verificado para el binario anterior. La prueba posterior con conexiones HTTPS y el binario actualizado conservó las actas y cumplió los umbrales de lectura en ráfagas de 500 y 1.000. Dirección fijó esos niveles como capacidad ordinaria y pico extraordinario. Continúa el bloqueo hasta verificar HTTPS, carga sostenida y aislamiento en la infraestructura definitiva, completar el simulacro y recibir el calendario definitivo. [Perfil de aceptación vigente](CAPACIDAD-OPERATIVA.md) [Resultados, configuración candidata y pruebas pendientes](SEGUIMIENTO-HTTPS.md)

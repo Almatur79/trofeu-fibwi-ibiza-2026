@@ -96,13 +96,18 @@ class PrivateHandler(Handler):
 
 
 def main():
+    print('Arranque: validando configuración', flush=True)
     ref,origin,dsn,key,invitation=settings(os.environ)
+    print('Arranque: configuración válida', flush=True)
     if not CA.is_file():
         raise ValueError('Falta el archivo secreto supabase-ca.crt.')
+    print('Arranque: certificado presente; conexión TLS', flush=True)
     with connect(dsn) as db:
+        print('Arranque: conexión establecida', flush=True)
         mark=db.execute('select project_ref from trofeu_private.preprod_identity where id=1').fetchone()
         if not mark or mark['project_ref']!=ref:
             raise RuntimeError('La base no está identificada como este proyecto de pruebas.')
+    print('Arranque: identidad de pruebas validada', flush=True)
     with App(('0.0.0.0',int(os.getenv('PORT','10000'))),dsn,None,origin,
              f'https://{ref}.supabase.co/auth/v1',True,key) as app:
         app.invitation=invitation
@@ -113,5 +118,26 @@ def main():
 if __name__=='__main__':
     try:
         main()
-    except Exception:
-        sys.exit('Preproducción no iniciada. Revisa variables, CA, conectividad y marca de la base de pruebas.')
+    except Exception as exc:
+        # Never emit raw exception messages: they may contain credentials.
+        msg = str(exc).lower()
+        reason = 'error no clasificado'
+        for needle, label in (
+            ('certificate verify failed', 'verificación TLS fallida'),
+            ('certificate', 'error de certificado TLS'),
+            ('password authentication failed', 'autenticación de base de datos rechazada'),
+            ('tenant or user not found', 'usuario o tenant del pooler no encontrado'),
+            ('permission denied', 'permisos insuficientes'),
+            ('timeout', 'tiempo de conexión agotado'),
+            ('connection refused', 'conexión rechazada'),
+            ('referencia supabase', 'referencia de pruebas inválida'),
+            ('session pooler', 'host del pooler inválido'),
+            ('origen https', 'origen HTTPS inválido'),
+            ('faltan credenciales', 'formato de credenciales inválido'),
+            ('archivo secreto', 'certificado ausente'),
+            ('base no está identificada', 'identidad de pruebas incorrecta'),
+        ):
+            if needle in msg:
+                reason = label
+                break
+        sys.exit('Preproducción no iniciada: ' + reason + ' (' + type(exc).__name__ + ')')

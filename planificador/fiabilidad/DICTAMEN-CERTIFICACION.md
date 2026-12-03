@@ -33,7 +33,7 @@ La rama parte de la integración 56a2a9d e incorpora el trabajo previo de fiabil
 | Cero defectos críticos o graves abiertos en el despliegue definitivo | Bloqueado. Falta comprobar la infraestructura final y cerrar la revisión de dependencias y reglas operativas de la edición. |
 | Cobertura de al menos 95% en ramas críticas | Cumplido para las once funciones Python definidas y medidas. El objetivo no se extrapola a SQL, interfaz ni otras funciones. |
 | Todas las pruebas obligatorias | Bloqueado. La prueba sostenida y las verificaciones en el entorno definitivo siguen pendientes. |
-| Perfil sostenido de 30 y 60 minutos | Pendiente al cierre de esta revisión. La campaña se lanzó con 500 lectores por oleada regular y 5.000 por pico, con acontecimientos registrados desde campo. El registro archivado es parcial. No se declaran superados esos intervalos. |
+| Perfil sostenido de 30 y 60 minutos | Hito de 30 minutos verificado en loopback con el binario anterior. 589.500 respuestas HTTP 200 en 900 oleadas, incluidas 31 ráfagas de 5.000 lectores. Los goles y tarjetas registrados se reenviaron con la misma clave y se comprobó el marcador en cada pico. El máximo p95 por pico fue de 1556.9 ms y la mayor confirmación de acta de 687.4 ms. El hito de 60 minutos está pendiente de cierre. |
 | Despliegue definitivo con TLS y dispositivos reales | Bloqueado. Falta la prueba sostenida sobre la configuración candidata, comprobación física y simulacro del Comité. |
 
 [Revisión de operaciones sobre clasificaciones y eliminatorias](OPERACIONES-DEPORTIVAS.md)

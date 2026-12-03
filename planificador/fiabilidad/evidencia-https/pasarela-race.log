@@ -1,0 +1,8 @@
+=== RUN   TestSnapshotCompressionAndFailure
+--- PASS: TestSnapshotCompressionAndFailure (0.00s)
+=== RUN   TestAnonymousPageSaturationLeavesLoginAndActaCapacity
+--- PASS: TestAnonymousPageSaturationLeavesLoginAndActaCapacity (0.00s)
+=== RUN   TestPublicListenerCannotReachOperations
+--- PASS: TestPublicListenerCannotReachOperations (0.00s)
+PASS
+ok  	command-line-arguments	1.014s

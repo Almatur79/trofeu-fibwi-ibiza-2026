@@ -1,0 +1,23 @@
+[Unit]
+Description=Trofeu fibwi backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=trofeu
+Group=trofeu
+WorkingDirectory=/opt/trofeu/app
+EnvironmentFile=/etc/trofeu/backend.env
+ExecStart=/opt/trofeu/venv/bin/python planificador/servidor.py --integrated --port 8090
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+# Example for a host with at least four schedulable CPUs.
+CPUAffinity=2 3
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

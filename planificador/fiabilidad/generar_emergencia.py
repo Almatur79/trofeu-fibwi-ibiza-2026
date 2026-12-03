@@ -86,26 +86,33 @@ def sheet(book,title,headers,rows):
     return ws
 
 
-def run(output):
+def run(output, *, calendar=None, source_sha256=None):
     output.mkdir(parents=True,exist_ok=True)
-    file=ROOT/'planificacion/candidato/resultados/Calendario-candidato.xlsx'
-    with file.open('rb') as raw:
-        official=load_workbook(raw,read_only=True,data_only=True)
-        data=list(official['Calendario general'].values)
-        official.close()
-    headers,rows=data[0],data[1:]
+    label='Calendario candidato.'
+    if calendar is None:
+        file=ROOT/'planificacion/candidato/resultados/Calendario-candidato.xlsx'
+        with file.open('rb') as raw:
+            official=load_workbook(raw,read_only=True,data_only=True)
+            data=list(official['Calendario general'].values)
+            official.close()
+        headers,rows=data[0],data[1:]
+    else:
+        headers,rows=calendar
+        label=f'Calendario importado · Excel SHA-256 {source_sha256}.'
     assert len(rows)==146 and {r[-1] for r in rows}==ref.FIXTURES.keys()
     book=Workbook()
     del book[book.sheetnames[0]]
     book.properties.created=book.properties.modified=FIXED
     sheet(book,'Calendario general',headers,rows)
+    if source_sha256:
+        sheet(book,'Origen',('Algoritmo','Huella del Excel'),[('SHA-256',source_sha256)])
     sheet(book,'Por instalación y campo',headers,sorted(rows,key=lambda a:(a[4],a[5],a[0],a[1])))
     calendar=[]
     for day,entries in groupby(rows,key=lambda a:a[0]):
         if calendar:
             calendar.append(PageBreak())
         calendar+=section(f'Calendario general · {day}',
-            'Calendario candidato. Antes de repartir, coteja con la última versión confirmada por dirección. Los orígenes del cuadro deben resolverse con el acta de clasificación.')
+            label+' Antes de repartir, coteja con la última versión confirmada por dirección. Los orígenes del cuadro deben resolverse con el acta de clasificación.')
         calendar.append(table(('Inicio','Fin reg.','Fin reserva','Sede y campo','Categoría','Fase',
                               'Local u origen','Visitante u origen','ID'),
                          [(r[1],r[2],r[3],f'{r[4]} / {r[5]}',r[6],r[7],r[8],r[9],r[-1]) for r in entries],

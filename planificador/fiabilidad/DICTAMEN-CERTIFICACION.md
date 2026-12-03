@@ -43,3 +43,7 @@ Para el soporte de versiones y parches de la biblioteca estándar se consultó e
 Los riesgos residuales incluyen bloqueo de Auth/SQL, conexión WAN, saturación del proxy o de recursos compartidos, cambios de resultados con una decisión pendiente del Comité y dependencia del procedimiento manual ante un corte total. La cobertura de código es un indicador complementario. La fiabilidad se juzga con las invariantes deportivas, las pruebas de fallo y la recuperación efectiva.
 
 [Paquete de emergencia](emergencia/Paquete-emergencia.zip) · [Alcance del reglamento](REGLAMENTO-ALCANCE.md) · [Supervisión](SUPERVISION.md) · [Evidencias](evidencia-certificacion)
+
+## Seguimiento
+
+El bloque de 60 minutos quedó verificado para el binario anterior. La prueba posterior con conexiones HTTPS y el binario actualizado conservó las actas, pero superó los umbrales de latencia y tasa de errores. Continúa el bloqueo. [Resultados, configuración candidata y pruebas pendientes](SEGUIMIENTO-HTTPS.md)

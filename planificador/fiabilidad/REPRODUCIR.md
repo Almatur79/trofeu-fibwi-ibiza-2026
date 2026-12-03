@@ -56,3 +56,13 @@ govulncheck -mode=binary -db file:///RUTA/DB_LOCAL RUTA_BINARIO
 ```
 
 [Catálogo oficial de Go](https://github.com/golang/vulndb)
+
+## Carga con HTTPS
+
+Prepara una reconstrucción exclusiva `trofeu_cert_https` o `trofeu_cert_https_v2` en 55432 y GoTrue local en 55999. Compila la pasarela con la versión mantenida, genera un certificado de ensayo con SAN IP 127.0.0.1 y conserva la clave fuera del repositorio. Usa puertos de aplicación 3041, público 3040 y operaciones 3016, todos en loopback. El cliente valida la CA de ensayo. El perfil abre conexiones TLS nuevas en cada ráfaga. Se cierra un acta de prueba y se reinicia el backend.
+
+```bash
+python planificador/fiabilidad/ensayar_https.py CREDENCIALES BINARIO CERTIFICADO CLAVE CARPETA_LOGS
+```
+
+[Configuración candidata](../produccion/https/README.md)

@@ -27,7 +27,7 @@ def main():
     args=parser.parse_args()
     settings=json.loads(args.secrets.read_text())
     target=urlsplit(settings['db'])
-    if target.hostname!='127.0.0.1' or target.port!=55432 or target.path not in ('/trofeu_integracion','/trofeu_fiabilidad','/trofeu_fiabilidad_b'):
+    if target.hostname!='127.0.0.1' or target.port!=55432 or target.path not in ('/trofeu_integracion','/trofeu_fiabilidad','/trofeu_fiabilidad_b','/trofeu_cert_integracion'):
         raise ValueError('Usa la reconstrucción desechable local trofeu_integracion.')
     base=f'http://127.0.0.1:{args.port}'
     tokens={}
@@ -148,6 +148,12 @@ def main():
         return call(RPC+'operator_add_event','field_operator',
             {'p_match_id':mid,'p_team_id':allowed['home_team_id'],'p_player_id':player['id'],
              'p_event_type':kind,'p_request_id':key,'p_minute':10},expect)
+    before=row(mid)
+    call(RPC+'cancel_match_event','field_operator',{'p_event_id':'inexistente'},403)
+    call(RPC+'cancel_match_event','field_operator',{'p_event_id':'inexistente','match_id':blocked['id']},403)
+    call(RPC+'cancel_match_event','field_operator',{'p_event_id':'inexistente','match_id':mid},404)
+    assert row(mid)==before
+    print('Anulación inexistente: 403 sin asignación, 404 en el acta autorizada, sin cambios.',flush=True)
     stale=row(mid)['updated_at']
     event('yellow','yellow_card')
     call(RPC+'operator_match_status','field_operator',

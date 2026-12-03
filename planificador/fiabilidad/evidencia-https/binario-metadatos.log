@@ -1,0 +1,4 @@
+trofeu-gateway-https: go1.27.4
+	path	command-line-arguments
+be19d580d864b23060c4169b6d40bc0aab0a1252d2d515b1a89fa215c3decea8  trofeu-gateway-https
+No vulnerabilities found.

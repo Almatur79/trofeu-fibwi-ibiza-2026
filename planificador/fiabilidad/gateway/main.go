@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -157,12 +158,37 @@ func reserveOperations(next http.Handler, publicLimit, loginLimit, privateLimit 
 	})
 }
 
+// The public interface cannot reach authentication, private reads or writes.
+// Keep its listener separate from the operations listener at the network edge.
+func publicOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/", "/index.html", "/api/publico", "/api/contenidos", "/planner-core.js", "/planner-ui.js",
+			"/planificador/interfaz.js", "/planificador/estilos.css":
+			if (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+				r.Header.Get("Authorization") == "" {
+				next.ServeHTTP(w, r)
+				return
+			}
+		}
+		http.NotFound(w, r)
+	})
+}
+
 func main() {
 	listen := flag.String("listen", "127.0.0.1:3012", "local address for the gateway")
 	backend := flag.String("backend", "127.0.0.1:3011", "local address of the Python service")
+	cert := flag.String("tls-cert", "", "PEM certificate chain")
+	key := flag.String("tls-key", "", "PEM private key")
+	only := flag.Bool("public-only", false, "disable operations routes on the public listener")
 	flag.Parse()
-	if !loopback(*listen) || !loopback(*backend) {
-		log.Fatal("listen and backend must be loopback addresses")
+	if (*cert == "") != (*key == "") {
+		log.Fatal("configure both tls-cert and tls-key")
+	}
+	host, _, err := net.SplitHostPort(*listen)
+	ip := net.ParseIP(host)
+	if err != nil || ip == nil || ip.IsUnspecified() || (!ip.IsLoopback() && *cert == "") || !loopback(*backend) {
+		log.Fatal("use a literal listener IP, TLS outside loopback, and a loopback backend")
 	}
 	target := &url.URL{Scheme: "http", Host: *backend}
 	reverse := &httputil.ReverseProxy{
@@ -176,7 +202,15 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("/api/publico", public)
 	mux.Handle("/", reserveOperations(reverse, 24, 8, 48))
-	server := &http.Server{Addr: *listen, Handler: mux, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second,
+	var handler http.Handler = mux
+	if *only {
+		handler = publicOnly(handler)
+	}
+	server := &http.Server{Addr: *listen, Handler: handler,
+		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12}, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second,
 		WriteTimeout: 45 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}
+	if *cert != "" {
+		log.Fatal(server.ListenAndServeTLS(*cert, *key))
+	}
 	log.Fatal(server.ListenAndServe())
 }

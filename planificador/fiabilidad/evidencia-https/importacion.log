@@ -1,0 +1,9 @@
+test_duplicate_match (__main__.ImportTest.test_duplicate_match) ... ok
+test_formula_is_rejected (__main__.ImportTest.test_formula_is_rejected) ... ok
+test_refuse_hosted_or_insecure_database_without_connecting (__main__.ImportTest.test_refuse_hosted_or_insecure_database_without_connecting) ... ok
+test_schedule_fields_and_source_ids (__main__.ImportTest.test_schedule_fields_and_source_ids) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.019s
+
+OK

@@ -3,6 +3,7 @@ import argparse
 import asyncio
 import json
 import os
+import ssl
 from pathlib import Path
 import time
 from urllib.error import HTTPError
@@ -23,18 +24,21 @@ def sample(pid):
     return {'cpu_ticks':int(stat[11])+int(stat[12]),'rss_kib':rss}
 
 
-async def main(settings,pids):
-    address=f'http://127.0.0.1:{PORT}'
+async def main(settings,pids,ca=None):
+    tls=ssl.create_default_context(cafile=str(ca)) if ca else None
+    address=f'{"https" if tls else "http"}://127.0.0.1:{PORT}'
+    public_port=3040 if tls else PORT
     target=urlsplit(settings['db'])
-    if target.hostname!='127.0.0.1' or target.path!='/trofeu_certificacion':
-        raise ValueError('Usa solo trofeu_certificacion en loopback.')
+    databases = ('/trofeu_cert_https', '/trofeu_cert_https_v2') if tls else ('/trofeu_certificacion',)
+    if target.hostname!='127.0.0.1' or target.port!=55432 or target.path not in databases:
+        raise ValueError('Usa la reconstrucción local exclusiva del ensayo.')
     tokens={}
     def call(path,role=None,body=None):
         headers={'Authorization':'Bearer '+tokens[role]} if role else {}
         if body is not None:
             headers['Content-Type']='application/json'
         q=Request(address+path,headers=headers,data=json.dumps(body).encode() if body is not None else None)
-        with urlopen(q,timeout=12) as res:
+        with urlopen(q,timeout=20,context=tls) as res:
             return json.load(res)
     for role in ('admin','field_operator'):
         info=settings['accounts'][role]
@@ -68,7 +72,7 @@ async def main(settings,pids):
                     maximum[key]=max(maximum[key],sample(pid)['rss_kib'])
                 await asyncio.sleep(.035)
         watch_task=asyncio.create_task(watch())
-        audience=asyncio.create_task(burst(users,PORT,None,validate))
+        audience=asyncio.create_task(burst(users,public_port,None,validate,tls=tls))
         await asyncio.sleep(.003)
         event={'p_match_id':field['id'],'p_team_id':field['home_team_id'],'p_event_type':'goal',
                'p_request_id':'certificacion-rafaga-'+str(users),'p_minute':allowed}
@@ -100,5 +104,6 @@ if __name__=='__main__':
     p.add_argument('credentials',type=Path)
     p.add_argument('--backend-pid',required=True,type=int)
     p.add_argument('--gateway-pid',required=True,type=int)
+    p.add_argument('--ca',type=Path)
     args=p.parse_args()
-    asyncio.run(main(json.loads(args.credentials.read_text()),{'python':args.backend_pid,'pasarela':args.gateway_pid}))
+    asyncio.run(main(json.loads(args.credentials.read_text()),{'python':args.backend_pid,'pasarela':args.gateway_pid},args.ca))

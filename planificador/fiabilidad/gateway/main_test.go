@@ -96,3 +96,32 @@ func TestAnonymousPageSaturationLeavesLoginAndActaCapacity(t *testing.T) {
 		}
 	}
 }
+
+func TestPublicListenerCannotReachOperations(t *testing.T) {
+	next := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	for _, c := range []struct {
+		method, path, auth string
+		want               int
+	}{
+		{"GET", "/", "", 204},
+		{"GET", "/api/publico", "", 204},
+		{"HEAD", "/api/contenidos", "", 204},
+		{"GET", "/api/publico", "Bearer untrusted", 404},
+		{"POST", "/api/publico", "", 404},
+		{"POST", "/sandbox/auth/v1/token", "", 404},
+		{"GET", "/sandbox/rest/v1/players", "", 404},
+		{"PATCH", "/sandbox/rest/v1/matches", "", 404},
+		{"GET", "/api/planificador/state", "", 404},
+		{"POST", "/api/planificador/change", "", 404},
+	} {
+		r := httptest.NewRequest(c.method, c.path, nil)
+		r.Header.Set("Authorization", c.auth)
+		w := httptest.NewRecorder()
+		publicOnly(next).ServeHTTP(w, r)
+		if w.Code != c.want {
+			t.Errorf("%s %s: got %d, want %d", c.method, c.path, w.Code, c.want)
+		}
+	}
+}

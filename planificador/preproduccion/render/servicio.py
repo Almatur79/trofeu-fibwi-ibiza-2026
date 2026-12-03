@@ -17,6 +17,7 @@ PRODUCTION = 'jhuxoubelvwdeipqahry'
 COOKIE = '__Host-trofeu-ensayo'
 CA = Path('/etc/secrets/supabase-ca.crt')
 FORM = b'''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta name="referrer" content="same-origin">
 <title>Preproducci&oacute;n privada</title><h1>Preproducci&oacute;n privada</h1>
 <form method="post" action="/acceso"><label>Clave de invitaci&oacute;n
 <input type="password" name="clave" required autocomplete="current-password"></label>

@@ -47,3 +47,12 @@ Para la carga mixta prepara solo una reconstrucción localhost llamada trofeu_ce
 Para el paquete autónomo, instala ReportLab 4.4.4 en el entorno de generación y ejecuta generar_emergencia.py con el directorio de destino. Verifica los manifiestos y cruza los identificadores con el calendario activo antes de imprimir. [Dictamen actual](DICTAMEN-CERTIFICACION.md)
 
 La última compilación de ensayo usó Go 1.27.4 para Linux/amd64. La distribución descargada coincidió con el SHA-256 7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840 publicado en el manifiesto oficial. Verifica versión con soporte y huella de la plataforma correspondiente antes de compilar el binario de despliegue. [Historial de versiones de Go](https://go.dev/doc/devel/release)
+
+Si la base en línea de Go no es accesible, recupera el repositorio oficial `golang/vulndb`. Para reproducir esta auditoría usa la revisión `d8a8b1ad05e834fdd40b66c80c618ec7a557ba53`. Para una auditoría nueva usa la revisión vigente y anótala en la evidencia. Genera el índice en un directorio vacío y analiza el binario que vas a desplegar.
+
+```bash
+python planificador/fiabilidad/preparar_avisos_go.py RUTA_VULNDB/data/osv /RUTA/DB_LOCAL
+govulncheck -mode=binary -db file:///RUTA/DB_LOCAL RUTA_BINARIO
+```
+
+[Catálogo oficial de Go](https://github.com/golang/vulndb)

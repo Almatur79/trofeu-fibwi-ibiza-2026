@@ -1,0 +1,8 @@
+golang/vulndb d8a8b1ad05e834fdd40b66c80c618ec7a557ba53 2026-11-24T07:56:00-08:00
+4.885 registros OSV. Índice local sin versiones de corte para someter todos los avisos del módulo al escáner.
+Scanner: govulncheck@v1.1.4
+DB: https://vuln.go.dev
+
+No vulnerabilities found.
+1ad5c1fb80f9ac14564cfb2eacd9ff6a0779edbbde4a77c0e8fa229358c1aef1  trofeu-gateway-certificado
+No vulnerabilities found.

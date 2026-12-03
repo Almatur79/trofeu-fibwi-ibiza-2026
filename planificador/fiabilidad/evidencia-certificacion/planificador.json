@@ -1,0 +1,17 @@
+[
+  {
+    "escenario": "parcial",
+    "estado": "validado independientemente",
+    "partidos_comprobados": 146,
+    "partidos_movidos": 1
+  },
+  {
+    "escenario": "jornada completa",
+    "estado": "sin propuesta guardable",
+    "detalle": "No se encontró una propuesta verificable dentro del tiempo de búsqueda. El borrador se conserva."
+  },
+  {
+    "escenario": "partido bloqueado",
+    "estado": "rechazado sin cambio"
+  }
+]

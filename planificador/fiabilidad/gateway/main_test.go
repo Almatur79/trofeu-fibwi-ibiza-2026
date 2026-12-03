@@ -57,3 +57,42 @@ func TestSnapshotCompressionAndFailure(t *testing.T) {
 		t.Fatal("failed service contacted too frequently")
 	}
 }
+
+func TestAnonymousPageSaturationLeavesLoginAndActaCapacity(t *testing.T) {
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	done := make(chan struct{})
+	defer close(release)
+	gateway := reserveOperations(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			close(entered)
+			<-release
+		}
+		w.WriteHeader(http.StatusOK)
+	}), 1, 1, 1)
+	go func() {
+		gateway.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+		close(done)
+	}()
+	select {
+	case <-entered:
+	case <-time.After(time.Second):
+		t.Fatal("anonymous slot not occupied")
+	}
+	for _, check := range []struct {
+		method, path, bearer string
+		code                 int
+	}{
+		{http.MethodGet, "/index.html", "", 503},
+		{http.MethodPost, "/sandbox/auth/v1/token", "", 200},
+		{http.MethodPost, "/sandbox/rest/v1/rpc/operator_add_event", "Bearer test", 200},
+	} {
+		req := httptest.NewRequest(check.method, check.path, nil)
+		req.Header.Set("Authorization", check.bearer)
+		response := httptest.NewRecorder()
+		gateway.ServeHTTP(response, req)
+		if response.Code != check.code {
+			t.Fatalf("%s: got %d want %d", check.path, response.Code, check.code)
+		}
+	}
+}

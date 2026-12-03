@@ -1,0 +1,15 @@
+{
+  "semilla": 2026122902,
+  "torneos_completos": 10000,
+  "discrepancias": 0,
+  "huella_sha256": "a48fcaf34f6830c61b8972de13e944e8837d6dc776b2b52fc928b1547adcdd46",
+  "goleadas": 39330,
+  "actas_con_expulsion_y_anulacion": 10000,
+  "grupos_comparados": 200000,
+  "rectificaciones_simuladas": 10000,
+  "empates_multiples": 3557,
+  "cruces_comparados": 320000,
+  "tandas": 159629,
+  "partidos_simulados": 1460000,
+  "duracion_segundos": 67.26
+}

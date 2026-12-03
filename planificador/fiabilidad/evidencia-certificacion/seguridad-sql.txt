@@ -1,0 +1,116 @@
+BEGIN
+    esquema     |        tabla         | rls | lectura_anonima | escritura_anonima | escritura_autenticada
+----------------+----------------------+-----+-----------------+-------------------+-----------------------
+ public         | categories           | t   | t               | f                 | t
+ public         | field_assignments    | t   | f               | f                 | f
+ public         | group_qualifications | t   | f               | f                 | f
+ public         | match_events         | t   | f               | f                 | f
+ public         | matches              | t   | t               | f                 | f
+ public         | pitches              | t   | t               | f                 | f
+ public         | players              | t   | f               | f                 | f
+ public         | teams                | t   | t               | f                 | t
+ public         | trofeu_content       | t   | t               | f                 | f
+ public         | user_roles           | t   | f               | f                 | f
+ public         | venues               | t   | t               | f                 | f
+ trofeu_private | catalog              | t   | f               | f                 | f
+ trofeu_private | corrections          | t   | f               | f                 | f
+ trofeu_private | field_assignments    | t   | f               | f                 | f
+ trofeu_private | history              | t   | f               | f                 | f
+ trofeu_private | incidents            | t   | f               | f                 | f
+ trofeu_private | initial_schedule     | t   | f               | f                 | f
+ trofeu_private | match_audit          | t   | f               | f                 | f
+ trofeu_private | match_events         | t   | f               | f                 | f
+ trofeu_private | official             | t   | f               | f                 | f
+ trofeu_private | players              | t   | f               | f                 | f
+ trofeu_private | published_versions   | t   | f               | f                 | f
+ trofeu_private | revoked_tokens       | t   | f               | f                 | f
+ trofeu_private | scores               | t   | f               | f                 | f
+ trofeu_private | workspace            | t   | f               | f                 | f
+(25 rows)
+
+   schemaname   |      tablename       |          policyname          |             roles             |  cmd
+----------------+----------------------+------------------------------+-------------------------------+--------
+ public         | categories           | categories_admin             | {authenticated}               | ALL
+ public         | categories           | categories_public_read       | {anon,authenticated}          | SELECT
+ public         | categories           | worker_categories            | {trofeu_certificacion_worker} | SELECT
+ public         | field_assignments    | field_assignments_own_read   | {authenticated}               | SELECT
+ public         | field_assignments    | field_assignments_superadmin | {authenticated}               | ALL
+ public         | field_assignments    | worker_fields                | {trofeu_certificacion_worker} | ALL
+ public         | group_qualifications | qualifications_admin_read    | {authenticated}               | SELECT
+ public         | group_qualifications | worker_groups                | {trofeu_certificacion_worker} | ALL
+ public         | match_events         | match_events_admin_insert    | {authenticated}               | INSERT
+ public         | match_events         | match_events_admin_read      | {authenticated}               | SELECT
+ public         | match_events         | match_events_operator_read   | {authenticated}               | SELECT
+ public         | match_events         | worker_events                | {trofeu_certificacion_worker} | ALL
+ public         | matches              | matches_admin                | {authenticated}               | ALL
+ public         | matches              | matches_public_read          | {anon,authenticated}          | SELECT
+ public         | matches              | worker_matches               | {trofeu_certificacion_worker} | ALL
+ public         | pitches              | pitches_public_read          | {anon,authenticated}          | SELECT
+ public         | pitches              | worker_pitches               | {trofeu_certificacion_worker} | SELECT
+ public         | players              | players_admin                | {authenticated}               | ALL
+ public         | players              | worker_players               | {trofeu_certificacion_worker} | ALL
+ public         | teams                | teams_admin                  | {authenticated}               | ALL
+ public         | teams                | teams_public_read            | {anon,authenticated}          | SELECT
+ public         | teams                | worker_teams                 | {trofeu_certificacion_worker} | SELECT
+ public         | trofeu_content       | managed_content              | {authenticated}               | SELECT
+ public         | trofeu_content       | visible_content              | {anon,authenticated}          | SELECT
+ public         | trofeu_content       | worker_content_insert        | {trofeu_certificacion_worker} | INSERT
+ public         | trofeu_content       | worker_content_read          | {trofeu_certificacion_worker} | SELECT
+ public         | trofeu_content       | worker_content_update        | {trofeu_certificacion_worker} | UPDATE
+ public         | user_roles           | read_own_roles               | {authenticated}               | SELECT
+ public         | user_roles           | worker_roles                 | {trofeu_certificacion_worker} | ALL
+ public         | venues               | venues_public_read           | {anon,authenticated}          | SELECT
+ public         | venues               | worker_venues                | {trofeu_certificacion_worker} | SELECT
+ trofeu_private | catalog              | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | corrections          | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | field_assignments    | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | history              | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | incidents            | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | initial_schedule     | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | match_events         | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | official             | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | players              | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | published_versions   | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | revoked_tokens       | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | scores               | worker_only                  | {trofeu_certificacion_worker} | ALL
+ trofeu_private | workspace            | worker_only                  | {trofeu_certificacion_worker} | ALL
+(44 rows)
+
+    esquema     |           funcion           |                                       argumentos                                        | definidor | ejecutable_anon | ejecutable_autenticado
+----------------+-----------------------------+-----------------------------------------------------------------------------------------+-----------+-----------------+------------------------
+ public         | assign_knockout_teams       | p_category_id text                                                                      | t         | f               | f
+ public         | calculate_match_events      | p_match_id text                                                                         | f         | f               | t
+ public         | can_manage_match            | p_match_id text                                                                         | t         | f               | t
+ public         | cancel_match_event          | p_event_id uuid                                                                         | t         | f               | f
+ public         | confirm_group_qualification | p_category_id text, p_group_name text, p_team_ids text[]                                | t         | f               | f
+ public         | group_is_complete           | p_category_id text, p_group_name text                                                   | f         | t               | t
+ public         | is_admin                    |                                                                                         | t         | f               | t
+ public         | operator_add_event          | p_match_id text, p_team_id text, p_event_type text, p_minute integer, p_request_id uuid | t         | f               | f
+ public         | operator_match_status       | p_match_id text, p_status text, p_home_penalties integer, p_away_penalties integer      | t         | f               | f
+ public         | resolve_match_outcome       | p_match_id text, p_outcome text                                                         | f         | t               | t
+ public         | resolve_match_source        | p_category_id text, p_source text                                                       | f         | t               | t
+ public         | rls_auto_enable             |                                                                                         | t         | t               | t
+ public         | sync_match_events           |                                                                                         | t         | f               | f
+ public         | validate_match_pitch        |                                                                                         | f         | t               | t
+ trofeu_private | record_match_change         |                                                                                         | t         | f               | f
+(15 rows)
+
+COMMIT
+BEGIN
+ publicados
+------------
+        146
+(1 row)
+
+ revision | publicada
+----------+-----------
+        9 | t
+(1 row)
+
+    nspname     | tablas | rls
+----------------+--------+-----
+ trofeu_private |     14 | t
+(1 row)
+
+DO
+COMMIT

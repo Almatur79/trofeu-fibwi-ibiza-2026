@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 
 (async()=>{
  const {db,accounts}=JSON.parse(readFileSync(process.argv[2],'utf8'));
- if(new URL(db).hostname!=='127.0.0.1'||new URL(db).pathname!=='/trofeu_fiabilidad_c')throw Error('Se requiere la copia local desechable.');
+ if(new URL(db).hostname!=='127.0.0.1'||!['/trofeu_fiabilidad_c','/trofeu_cert_regresion'].includes(new URL(db).pathname))throw Error('Se requiere la copia local desechable.');
  const base='http://127.0.0.1:3015';
  const client=await request.newContext({baseURL:base});
  async function token(role){

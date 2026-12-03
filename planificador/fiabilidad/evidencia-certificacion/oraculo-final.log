@@ -1,0 +1,12 @@
+test_cautions_require_the_correct_sequence_after_cancellation (__main__.IndependentChecks.test_cautions_require_the_correct_sequence_after_cancellation) ... ok
+test_full_tournaments_with_multiple_classifications_and_winners (__main__.IndependentChecks.test_full_tournaments_with_multiple_classifications_and_winners) ... ok
+test_local_time_and_windows (__main__.IndependentChecks.test_local_time_and_windows) ... ok
+test_random_and_corner_case_group_tables (__main__.IndependentChecks.test_random_and_corner_case_group_tables) ... ok
+test_rejects_conflicting_status_and_score_without_mutating_current (__main__.IndependentChecks.test_rejects_conflicting_status_and_score_without_mutating_current) ... ok
+test_schedule_and_mutation_sensitivity (__main__.IndependentChecks.test_schedule_and_mutation_sensitivity) ... ok
+test_tied_knockout_needs_a_valid_penalty_result (__main__.IndependentChecks.test_tied_knockout_needs_a_valid_penalty_result) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.950s
+
+OK

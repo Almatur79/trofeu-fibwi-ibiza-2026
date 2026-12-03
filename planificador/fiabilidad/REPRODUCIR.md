@@ -30,3 +30,18 @@ Reconstruye bases de prueba siguiendo [el procedimiento de integración](../prod
 Arranca el servidor Python de prueba en 3011. La pasarela se compila con `go build -o trofeu-gateway planificador/fiabilidad/gateway/main.go` y escucha por defecto en `127.0.0.1:3012`. Mide ambos recorridos con `python planificador/fiabilidad/carga.py --port 3011` y `--port 3012`. El cliente se limita a esos dos puertos locales. Los resultados incluyen éxitos, fallos, latencias y un contraste del cuerpo de cada respuesta.
 
 El modo de prueba del servidor está separado de la puesta en servicio. Antes del ensayo externo, revisa [los criterios de autorización](INFORME.md#criterios-de-autorización).
+
+## Segunda fase
+
+Las pruebas de certificación matemática y HTTP se ejecutan desde la raíz con:
+
+```bash
+python planificador/fiabilidad/simulacion_masiva.py
+python planificador/fiabilidad/simulacion_http.py --count 100
+```
+
+La primera usa la semilla 2026122902. La segunda usa 2026120301 y crea una base SQLite temporal para cada torneo. Los registros de la certificación separan estas dos ejecuciones.
+
+Para la carga mixta prepara solo una reconstrucción localhost llamada trofeu_certificacion. Arranca el servidor integrado en 3017, la pasarela en 3016, y pasa al script carga_con_acta.py el archivo privado de cuentas y los PID de ambos procesos. Para la prueba sostenida prepara una reconstrucción diferente con nombre trofeu_cert_sostenida. Arranca el servidor en 3019 y la pasarela en 3018 apuntando hacia él. El script sostenida.py acepta 30 o 60 minutos. Solo informa un checkpoint tras transcurrir el tiempo real correspondiente.
+
+Para el paquete autónomo, instala ReportLab 4.4.4 en el entorno de generación y ejecuta generar_emergencia.py con el directorio de destino. Verifica los manifiestos y cruza los identificadores con el calendario activo antes de imprimir. [Dictamen actual](DICTAMEN-CERTIFICACION.md)

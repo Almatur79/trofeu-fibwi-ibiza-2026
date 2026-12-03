@@ -7,6 +7,7 @@ import unittest
 
 import oraculo as ref
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from acta import totals
 from competicion import matches_with_results, score_update, standings
 
 SEED=20261229
@@ -115,6 +116,36 @@ class IndependentChecks(unittest.TestCase):
                     results[key]=score_update(rows[key],{**score((*raw,0,0)),**extra})
                     winners[key]=(a,b) if home else (b,a)
             self.assertEqual(len(results),146)
+
+    def test_rejects_conflicting_status_and_score_without_mutating_current(self):
+        row={'status':'scheduled','scoring_mode':'manual','phase':'semifinal',
+             'home_team_id':'X','away_team_id':'Y'}
+        cases=[
+            ({'status':'cancelled'},{'status':'live'},'Transición'),
+            ({},{'scoring_mode':'imported'},'Modo'),
+            ({},{'scoring_mode':'events'},'se fija'),
+            ({'status':'live','scoring_mode':'events','home_score':0,'away_score':0},{'home_score':1},'automáticamente'),
+            ({},{'home_score':100,'away_score':0},'inválidos'),
+            ({},{'status':'finished','home_score':1},'ambos'),
+            ({'away_team_id':None},{'status':'finished','home_score':1,'away_score':0},'pendientes'),
+        ]
+        for baseline,request,message in cases:
+            current={**row,**baseline}
+            saved=dict(current)
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(ValueError,message):
+                    score_update(current,request)
+                self.assertEqual(current,saved)
+
+    def test_cautions_require_the_correct_sequence_after_cancellation(self):
+        game={'home_team_id':'X','away_team_id':'Y'}
+        yellow={'team_id':'X','player_id':'X-3','event_type':'yellow_card'}
+        second={**yellow,'event_type':'second_yellow'}
+        with self.assertRaisesRegex(ValueError,'segunda amonestación'):
+            totals(game,[yellow,yellow])
+        with self.assertRaisesRegex(ValueError,'ya amonestado'):
+            totals(game,[{**yellow,'cancelled_at':'ensayo'},second])
+        self.assertEqual(totals(game,[yellow,second])['home_fair_play'],2)
 
     def test_tied_knockout_needs_a_valid_penalty_result(self):
         m=next(r for r in ref.FIXTURES.values() if r['phase']=='semifinal')

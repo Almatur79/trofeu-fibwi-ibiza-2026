@@ -133,6 +133,30 @@ func loopback(address string) bool {
 	return err == nil && ip != nil && ip.IsLoopback()
 }
 
+// Keep anonymous page and asset traffic out of the acta queue. The API
+// still authorizes each request; this admission split does not validate tokens.
+func reserveOperations(next http.Handler, publicLimit, loginLimit, privateLimit int) http.Handler {
+	public := make(chan struct{}, publicLimit)
+	login := make(chan struct{}, loginLimit)
+	private := make(chan struct{}, privateLimit)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		slots := public
+		if r.Method == http.MethodPost && r.URL.Path == "/sandbox/auth/v1/token" {
+			slots = login
+		} else if strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+			slots = private
+		}
+		select {
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
+			next.ServeHTTP(w, r)
+		default:
+			w.Header().Set("Retry-After", "2")
+			http.Error(w, "Capacidad temporalmente superada", http.StatusServiceUnavailable)
+		}
+	})
+}
+
 func main() {
 	listen := flag.String("listen", "127.0.0.1:3012", "local address for the gateway")
 	backend := flag.String("backend", "127.0.0.1:3011", "local address of the Python service")
@@ -149,19 +173,9 @@ func main() {
 		},
 	}
 	public := &feed{client: &http.Client{Timeout: 4 * time.Second}, origin: target.String()}
-	privateSlots := make(chan struct{}, 48)
 	mux := http.NewServeMux()
 	mux.Handle("/api/publico", public)
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		select {
-		case privateSlots <- struct{}{}:
-			defer func() { <-privateSlots }()
-			reverse.ServeHTTP(w, r)
-		default:
-			w.Header().Set("Retry-After", "2")
-			http.Error(w, "Capacidad temporalmente superada", http.StatusServiceUnavailable)
-		}
-	})
+	mux.Handle("/", reserveOperations(reverse, 24, 8, 48))
 	server := &http.Server{Addr: *listen, Handler: mux, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second,
 		WriteTimeout: 45 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}
 	log.Fatal(server.ListenAndServe())

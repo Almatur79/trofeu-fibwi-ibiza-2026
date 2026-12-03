@@ -1,0 +1,38 @@
+[
+  {
+    "rol": "admin",
+    "ancho": 1280,
+    "desbordamiento": false,
+    "axe": []
+  },
+  {
+    "rol": "superadmin",
+    "ancho": 1280,
+    "desbordamiento": false,
+    "axe": []
+  },
+  {
+    "rol": "field_operator",
+    "ancho": 390,
+    "desbordamiento": false,
+    "axe": []
+  },
+  {
+    "rol": "competition",
+    "ancho": 1280,
+    "desbordamiento": false,
+    "axe": []
+  },
+  {
+    "rol": "communication",
+    "ancho": 1280,
+    "desbordamiento": false,
+    "axe": []
+  },
+  {
+    "rol": "advertising",
+    "ancho": 390,
+    "desbordamiento": false,
+    "axe": []
+  }
+]

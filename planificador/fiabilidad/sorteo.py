@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 
 settings=json.loads(Path(sys.argv[1]).read_text())
 target=urlsplit(settings['db'])
-if target.hostname!='127.0.0.1' or target.path!='/trofeu_fiabilidad_c':
+if target.hostname!='127.0.0.1' or target.path not in ('/trofeu_fiabilidad_c','/trofeu_cert_regresion'):
     raise ValueError('Usa solo la copia local desechable de fiabilidad.')
 token=None
 

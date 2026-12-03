@@ -1,0 +1,12 @@
+{"minuto": 0, "acta_ms": 179.8, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 869.8, "p95_ms_ok": 1069.2, "p99_ms_ok": 1085.4, "total_s": 1.382}
+{"minuto": 1, "acta_ms": 482.9, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1102.0, "p95_ms_ok": 1299.4, "p99_ms_ok": 1319.2, "total_s": 1.571}
+{"minuto": 2, "acta_ms": 533.8, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1250.2, "p95_ms_ok": 1355.3, "p99_ms_ok": 1388.8, "total_s": 1.85}
+{"minuto": 3, "acta_ms": 467.9, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1062.3, "p95_ms_ok": 1202.2, "p99_ms_ok": 1223.5, "total_s": 1.538}
+{"minuto": 4, "acta_ms": 568.5, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1186.7, "p95_ms_ok": 1303.2, "p99_ms_ok": 1341.0, "total_s": 1.741}
+{"minuto": 5, "acta_ms": 519.6, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1043.8, "p95_ms_ok": 1310.3, "p99_ms_ok": 1347.0, "total_s": 1.632}
+{"minuto": 6, "acta_ms": 480.4, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1293.8, "p95_ms_ok": 1418.6, "p99_ms_ok": 1448.4, "total_s": 1.704}
+{"minuto": 7, "acta_ms": 451.7, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1010.9, "p95_ms_ok": 1152.8, "p99_ms_ok": 1165.9, "total_s": 1.471}
+{"minuto": 8, "acta_ms": 511.3, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1150.9, "p95_ms_ok": 1405.0, "p99_ms_ok": 1430.1, "total_s": 1.695}
+{"minuto": 9, "acta_ms": 561.0, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1136.4, "p95_ms_ok": 1415.7, "p99_ms_ok": 1474.5, "total_s": 1.721}
+{"minuto": 10, "acta_ms": 282.1, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1358.2, "p95_ms_ok": 1556.9, "p99_ms_ok": 1575.0, "total_s": 1.907}
+{"minuto": 11, "acta_ms": 544.4, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1135.8, "p95_ms_ok": 1275.9, "p99_ms_ok": 1286.9, "total_s": 1.636}

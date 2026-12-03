@@ -113,11 +113,11 @@ class PlannerTest(unittest.TestCase):
         self.update('shift',expect=422,minutes=30,filters={})
         self.assertEqual(self.state()['revision'],locked['revision'])
 
-    def test_delays_30_60_120_lock_restore_and_history(self):
+    def test_delays_15_30_60_90_120_lock_restore_and_history(self):
         first=self.state()
         target=next(i for i,row in first['book'].items() if row[0]//1440==2)
         self.update('lock',match=target)
-        for n in (30,60,120):
+        for n in (15,30,60,90,120):
             shifted=self.update('shift',minutes=n,filters={'day':2})
             self.assertEqual(shifted['book'][target],first['book'][target])
             self.assertTrue(any(row[0]==first['book'][i][0]+n for i,row in shifted['book'].items()))
@@ -138,6 +138,18 @@ class PlannerTest(unittest.TestCase):
         self.assertEqual(state['revision'],1)
         self.assertEqual(state['locks'],[target])
         self.assertEqual(len(state['history']),1)
+
+    def test_expired_session_cannot_change_calendar(self):
+        import time
+
+        if self.app.auth_url:
+            self.skipTest('La expiración de GoTrue se prueba con su propio emisor.')
+        prior=self.state()
+        with self.app.session_lock:
+            self.app.sessions[self.admin]['expires']=time.monotonic()-1
+        self.request('/api/planificador/change',self.admin,{'action':'lock','match':next(iter(MATCHES)),
+                     'revision':prior['revision']},401)
+        self.assertEqual(self.state(self.superadmin)['revision'],prior['revision'])
 
     def test_field_change_swap_and_mixed_pitch(self):
         initial=self.state()['book']

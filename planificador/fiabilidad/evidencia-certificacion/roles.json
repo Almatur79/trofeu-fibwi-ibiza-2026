@@ -1,0 +1,131 @@
+{
+  "comprobaciones": [
+    {
+      "rol": "anónimo",
+      "ruta": "/sandbox/rest/v1/matches",
+      "estado": 200
+    },
+    {
+      "rol": "field_operator",
+      "ruta": "/sandbox/rest/v1/match_events",
+      "estado": 200
+    },
+    {
+      "rol": "admin",
+      "ruta": "/sandbox/rest/v1/match_events",
+      "estado": 200
+    },
+    {
+      "rol": "superadmin",
+      "ruta": "/sandbox/rest/v1/match_events",
+      "estado": 200
+    },
+    {
+      "rol": "competition",
+      "ruta": "/api/planificador/state",
+      "estado": 200
+    },
+    {
+      "rol": "field_operator",
+      "ruta": "/sandbox/rest/v1/match_events",
+      "estado": 403
+    },
+    {
+      "rol": "anónimo",
+      "ruta": "/sandbox/rest/v1/match_events",
+      "estado": 401
+    },
+    {
+      "rol": "communication",
+      "ruta": "/sandbox/rest/v1/match_events",
+      "estado": 403
+    },
+    {
+      "rol": "communication",
+      "ruta": "/api/planificador/state",
+      "estado": 403
+    },
+    {
+      "rol": "communication",
+      "ruta": "/api/organizacion/contenidos",
+      "estado": 200
+    },
+    {
+      "rol": "communication",
+      "ruta": "/api/organizacion/contenidos",
+      "estado": 403
+    },
+    {
+      "rol": "advertising",
+      "ruta": "/sandbox/rest/v1/match_events",
+      "estado": 403
+    },
+    {
+      "rol": "advertising",
+      "ruta": "/api/planificador/state",
+      "estado": 403
+    },
+    {
+      "rol": "advertising",
+      "ruta": "/api/organizacion/contenidos",
+      "estado": 200
+    },
+    {
+      "rol": "advertising",
+      "ruta": "/api/organizacion/contenidos",
+      "estado": 403
+    },
+    {
+      "rol": "admin",
+      "ruta": "/api/organizacion/roles",
+      "estado": 403
+    },
+    {
+      "rol": "superadmin",
+      "ruta": "/api/organizacion/roles",
+      "estado": 422
+    },
+    {
+      "rol": "competition",
+      "ruta": "/api/planificador/state",
+      "estado": 200
+    },
+    {
+      "rol": "competition",
+      "ruta": "/api/planificador/change",
+      "estado": 403
+    },
+    {
+      "rol": "field_operator",
+      "ruta": "/sandbox/rest/v1/rpc/operator_match_status",
+      "estado": 403
+    },
+    {
+      "rol": "admin",
+      "ruta": "/sandbox/rest/v1/players",
+      "estado": 201
+    },
+    {
+      "rol": "anónimo",
+      "ruta": "/sandbox/rest/v1/players",
+      "estado": 401
+    },
+    {
+      "rol": "field_operator",
+      "ruta": "/sandbox/rest/v1/players",
+      "estado": 200
+    },
+    {
+      "rol": "admin",
+      "ruta": "/sandbox/rest/v1/players",
+      "estado": 200
+    },
+    {
+      "rol": "anónimo",
+      "ruta": "/api/publico",
+      "estado": 200
+    }
+  ],
+  "acta_conservada_tras_reinicio": true,
+  "datos_privados_publicos": false
+}

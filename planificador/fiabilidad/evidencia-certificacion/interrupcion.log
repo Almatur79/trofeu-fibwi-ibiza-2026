@@ -1,0 +1,13 @@
+127.0.0.1 - - [03/Dec/2026 09:13:23] "POST /sandbox/auth/v1/token HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 09:13:23] "GET /api/publico HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 09:13:23] "GET /api/planificador/state HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 09:13:23] "POST /api/planificador/change HTTP/1.1" 503 -
+127.0.0.1 - - [03/Dec/2026 09:13:23] "GET /api/publico HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 09:13:23] "GET /api/planificador/state HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 09:13:23] "GET /api/publico HTTP/1.1" 503 -
+127.0.0.1 - - [03/Dec/2026 09:13:23] "POST /api/planificador/change HTTP/1.1" 503 -
+127.0.0.1 - - [03/Dec/2026 09:15:23] "GET /api/publico HTTP/1.1" 503 -
+127.0.0.1 - - [03/Dec/2026 09:15:23] "POST /api/planificador/change HTTP/1.1" 503 -
+127.0.0.1 - - [03/Dec/2026 09:15:24] "GET /api/publico HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 09:15:24] "GET /api/planificador/state HTTP/1.1" 200 -
+Auth no disponible, PostgreSQL no disponible (120 s prolongados) y recuperación sin cambios: verificados.

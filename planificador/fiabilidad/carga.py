@@ -10,7 +10,7 @@ import time
 from urllib.request import urlopen
 
 
-async def burst(users,port,digest):
+async def burst(users,port,digest,validate=None):
     gate=asyncio.Event()
     entered=0
     peak=0
@@ -31,7 +31,12 @@ async def burst(users,port,digest):
                 payload=await reader.read()
                 if status=='200' and b'content-encoding: gzip' in headers.lower():
                     payload=gzip.decompress(payload)
-                reason=status if status!='200' or hashlib.sha256(payload).digest()==digest else 'cuerpo_distinto'
+                if status!='200':
+                    reason=status
+                else:
+                    fingerprint=hashlib.sha256(payload).digest()
+                    verified=validate(payload,fingerprint) if validate else fingerprint==digest
+                    reason='200' if verified else 'cuerpo_distinto'
                 return reason,time.perf_counter()-start
         except (OSError,ValueError,EOFError,TimeoutError) as exc:
             return type(exc).__name__,time.perf_counter()-start

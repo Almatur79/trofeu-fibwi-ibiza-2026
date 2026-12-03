@@ -1,0 +1,185 @@
+[
+  {
+    "rol": "admin",
+    "ancho": 1280,
+    "desbordamiento": false,
+    "axe": [
+      {
+        "regla": "select-name",
+        "impacto": "critical",
+        "elementos": [
+          [
+            ".panel:nth-child(7) > select"
+          ],
+          [
+            ".panel:nth-child(8) > select:nth-child(2)"
+          ],
+          [
+            ".panel:nth-child(8) > select:nth-child(3)"
+          ],
+          [
+            "p:nth-child(2) > select"
+          ],
+          [
+            "p:nth-child(3) > select"
+          ],
+          [
+            "p:nth-child(4) > select"
+          ],
+          [
+            "p:nth-child(5) > select"
+          ],
+          [
+            "p:nth-child(6) > select"
+          ],
+          [
+            "p:nth-child(7) > select"
+          ],
+          [
+            "section:nth-child(10) > select:nth-child(2)"
+          ],
+          [
+            "section:nth-child(10) > select:nth-child(3)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "rol": "superadmin",
+    "ancho": 1280,
+    "desbordamiento": false,
+    "axe": [
+      {
+        "regla": "select-name",
+        "impacto": "critical",
+        "elementos": [
+          [
+            ".panel:nth-child(7) > select"
+          ],
+          [
+            ".panel:nth-child(8) > select:nth-child(2)"
+          ],
+          [
+            ".panel:nth-child(8) > select:nth-child(3)"
+          ],
+          [
+            "p:nth-child(2) > select"
+          ],
+          [
+            "p:nth-child(3) > select"
+          ],
+          [
+            "p:nth-child(4) > select"
+          ],
+          [
+            "p:nth-child(5) > select"
+          ],
+          [
+            "p:nth-child(6) > select"
+          ],
+          [
+            "p:nth-child(7) > select"
+          ],
+          [
+            "section:nth-child(10) > select"
+          ],
+          [
+            "section > select:nth-child(1)"
+          ],
+          [
+            "section:nth-child(10) > section > select:nth-child(2)"
+          ],
+          [
+            "section:nth-child(11) > select:nth-child(2)"
+          ],
+          [
+            "section:nth-child(11) > select:nth-child(3)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "rol": "field_operator",
+    "ancho": 390,
+    "desbordamiento": false,
+    "axe": [
+      {
+        "regla": "select-name",
+        "impacto": "critical",
+        "elementos": [
+          [
+            ".operator-panel > select"
+          ],
+          [
+            "section:nth-child(6) > select:nth-child(2)"
+          ],
+          [
+            "select:nth-child(3)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "rol": "competition",
+    "ancho": 1280,
+    "desbordamiento": false,
+    "axe": [
+      {
+        "regla": "select-name",
+        "impacto": "critical",
+        "elementos": [
+          [
+            ".panel > select"
+          ],
+          [
+            "section:nth-child(8) > select:nth-child(2)"
+          ],
+          [
+            "select:nth-child(3)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "rol": "communication",
+    "ancho": 1280,
+    "desbordamiento": false,
+    "axe": [
+      {
+        "regla": "select-name",
+        "impacto": "critical",
+        "elementos": [
+          [
+            "select:nth-child(1)"
+          ],
+          [
+            "select:nth-child(2)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "rol": "advertising",
+    "ancho": 390,
+    "desbordamiento": false,
+    "axe": [
+      {
+        "regla": "select-name",
+        "impacto": "critical",
+        "elementos": [
+          [
+            "select:nth-child(1)"
+          ],
+          [
+            "select:nth-child(2)"
+          ]
+        ]
+      }
+    ]
+  }
+]

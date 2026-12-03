@@ -16,6 +16,7 @@ from servidor import App
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('credentials',type=Path)
+    parser.add_argument('--seconds',type=int,choices=(0,120),default=0)
     args=parser.parse_args()
     settings=json.loads(args.credentials.read_text())
     target=urlsplit(settings['db'])
@@ -57,10 +58,14 @@ def main():
                     server.snapshot=None
                 call('/api/publico',expect=503)
                 call('/api/planificador/change',request,token,503)
+                if args.seconds:
+                    threading.Event().wait(args.seconds)
+                    call('/api/publico',expect=503)
+                    call('/api/planificador/change',request,token,503)
                 server.db_path=settings['db']
                 assert call('/api/publico')==live
                 assert call('/api/planificador/state',token=token)['revision']==base['revision']
-                print('Auth no disponible, PostgreSQL no disponible y recuperación sin cambios: verificados.')
+                print(f'Auth no disponible, PostgreSQL no disponible ({args.seconds} s prolongados) y recuperación sin cambios: verificados.')
             finally:
                 server.shutdown()
 

@@ -1,0 +1,409 @@
+{
+  "totales": {
+    "covered_lines": 1199,
+    "num_statements": 1412,
+    "percent_covered": 81.29770992366412,
+    "percent_covered_display": "81",
+    "missing_lines": 213,
+    "excluded_lines": 0,
+    "num_branches": 684,
+    "num_partial_branches": 123,
+    "covered_branches": 505,
+    "missing_branches": 179
+  },
+  "funciones_criticas": {
+    "totals": {
+      "archivo": "planificador/acta.py",
+      "resumen": {
+        "covered_lines": 25,
+        "num_statements": 26,
+        "percent_covered": 95.45454545454545,
+        "percent_covered_display": "95",
+        "missing_lines": 1,
+        "excluded_lines": 0,
+        "num_branches": 18,
+        "num_partial_branches": 1,
+        "covered_branches": 17,
+        "missing_branches": 1
+      },
+      "ramas_sin_cubrir": [
+        [
+          27,
+          28
+        ]
+      ]
+    },
+    "standings": {
+      "archivo": "planificador/competicion.py",
+      "resumen": {
+        "covered_lines": 26,
+        "num_statements": 26,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "num_branches": 12,
+        "num_partial_branches": 0,
+        "covered_branches": 12,
+        "missing_branches": 0
+      },
+      "ramas_sin_cubrir": []
+    },
+    "matches_with_results": {
+      "archivo": "planificador/competicion.py",
+      "resumen": {
+        "covered_lines": 9,
+        "num_statements": 9,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "num_branches": 8,
+        "num_partial_branches": 0,
+        "covered_branches": 8,
+        "missing_branches": 0
+      },
+      "ramas_sin_cubrir": []
+    },
+    "score_update": {
+      "archivo": "planificador/competicion.py",
+      "resumen": {
+        "covered_lines": 30,
+        "num_statements": 30,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "num_branches": 22,
+        "num_partial_branches": 0,
+        "covered_branches": 22,
+        "missing_branches": 0
+      },
+      "ramas_sin_cubrir": []
+    },
+    "solve_weather": {
+      "archivo": "planificador/modelo.py",
+      "resumen": {
+        "covered_lines": 22,
+        "num_statements": 27,
+        "percent_covered": 80.48780487804878,
+        "percent_covered_display": "80",
+        "missing_lines": 5,
+        "excluded_lines": 0,
+        "num_branches": 14,
+        "num_partial_branches": 3,
+        "covered_branches": 11,
+        "missing_branches": 3
+      },
+      "ramas_sin_cubrir": [
+        [
+          229,
+          230
+        ],
+        [
+          233,
+          234
+        ],
+        [
+          256,
+          257
+        ]
+      ]
+    },
+    "Handler.authenticate": {
+      "archivo": "planificador/servidor.py",
+      "resumen": {
+        "covered_lines": 22,
+        "num_statements": 26,
+        "percent_covered": 80.0,
+        "percent_covered_display": "80",
+        "missing_lines": 4,
+        "excluded_lines": 0,
+        "num_branches": 14,
+        "num_partial_branches": 4,
+        "covered_branches": 10,
+        "missing_branches": 4
+      },
+      "ramas_sin_cubrir": [
+        [
+          259,
+          260
+        ],
+        [
+          262,
+          264
+        ],
+        [
+          268,
+          273
+        ],
+        [
+          274,
+          275
+        ]
+      ]
+    },
+    "Handler.update_score": {
+      "archivo": "planificador/servidor.py",
+      "resumen": {
+        "covered_lines": 36,
+        "num_statements": 49,
+        "percent_covered": 70.12987012987013,
+        "percent_covered_display": "70",
+        "missing_lines": 13,
+        "excluded_lines": 0,
+        "num_branches": 28,
+        "num_partial_branches": 6,
+        "covered_branches": 18,
+        "missing_branches": 10
+      },
+      "ramas_sin_cubrir": [
+        [
+          486,
+          487
+        ],
+        [
+          492,
+          493
+        ],
+        [
+          495,
+          496
+        ],
+        [
+          505,
+          506
+        ],
+        [
+          510,
+          511
+        ],
+        [
+          513,
+          515
+        ],
+        [
+          516,
+          517
+        ],
+        [
+          516,
+          521
+        ],
+        [
+          521,
+          512
+        ],
+        [
+          521,
+          522
+        ]
+      ]
+    },
+    "Handler.event": {
+      "archivo": "planificador/servidor.py",
+      "resumen": {
+        "covered_lines": 46,
+        "num_statements": 51,
+        "percent_covered": 86.66666666666667,
+        "percent_covered_display": "87",
+        "missing_lines": 5,
+        "excluded_lines": 0,
+        "num_branches": 24,
+        "num_partial_branches": 5,
+        "covered_branches": 19,
+        "missing_branches": 5
+      },
+      "ramas_sin_cubrir": [
+        [
+          543,
+          544
+        ],
+        [
+          558,
+          559
+        ],
+        [
+          564,
+          565
+        ],
+        [
+          569,
+          570
+        ],
+        [
+          571,
+          572
+        ]
+      ]
+    },
+    "Handler.adjudicate": {
+      "archivo": "planificador/servidor.py",
+      "resumen": {
+        "covered_lines": 35,
+        "num_statements": 36,
+        "percent_covered": 96.15384615384616,
+        "percent_covered_display": "96",
+        "missing_lines": 1,
+        "excluded_lines": 0,
+        "num_branches": 16,
+        "num_partial_branches": 1,
+        "covered_branches": 15,
+        "missing_branches": 1
+      },
+      "ramas_sin_cubrir": [
+        [
+          636,
+          637
+        ]
+      ]
+    },
+    "Handler.reopen_score": {
+      "archivo": "planificador/servidor.py",
+      "resumen": {
+        "covered_lines": 23,
+        "num_statements": 27,
+        "percent_covered": 79.48717948717949,
+        "percent_covered_display": "79",
+        "missing_lines": 4,
+        "excluded_lines": 0,
+        "num_branches": 12,
+        "num_partial_branches": 4,
+        "covered_branches": 8,
+        "missing_branches": 4
+      },
+      "ramas_sin_cubrir": [
+        [
+          665,
+          666
+        ],
+        [
+          667,
+          668
+        ],
+        [
+          669,
+          670
+        ],
+        [
+          678,
+          679
+        ]
+      ]
+    },
+    "Handler.qualification_rpc": {
+      "archivo": "planificador/servidor.py",
+      "resumen": {
+        "covered_lines": 35,
+        "num_statements": 39,
+        "percent_covered": 86.44067796610169,
+        "percent_covered_display": "86",
+        "missing_lines": 4,
+        "excluded_lines": 0,
+        "num_branches": 20,
+        "num_partial_branches": 4,
+        "covered_branches": 16,
+        "missing_branches": 4
+      },
+      "ramas_sin_cubrir": [
+        [
+          731,
+          732
+        ],
+        [
+          734,
+          735
+        ],
+        [
+          736,
+          737
+        ],
+        [
+          740,
+          741
+        ]
+      ]
+    },
+    "Handler.change": {
+      "archivo": "planificador/servidor.py",
+      "resumen": {
+        "covered_lines": 71,
+        "num_statements": 80,
+        "percent_covered": 79.83870967741936,
+        "percent_covered_display": "80",
+        "missing_lines": 9,
+        "excluded_lines": 0,
+        "num_branches": 44,
+        "num_partial_branches": 12,
+        "covered_branches": 28,
+        "missing_branches": 16
+      },
+      "ramas_sin_cubrir": [
+        [
+          809,
+          810
+        ],
+        [
+          822,
+          823
+        ],
+        [
+          825,
+          826
+        ],
+        [
+          826,
+          827
+        ],
+        [
+          826,
+          828
+        ],
+        [
+          832,
+          840
+        ],
+        [
+          833,
+          834
+        ],
+        [
+          837,
+          838
+        ],
+        [
+          840,
+          843
+        ],
+        [
+          856,
+          857
+        ],
+        [
+          856,
+          858
+        ],
+        [
+          863,
+          865
+        ],
+        [
+          866,
+          868
+        ],
+        [
+          872,
+          874
+        ],
+        [
+          877,
+          878
+        ],
+        [
+          880,
+          887
+        ]
+      ]
+    }
+  }
+}

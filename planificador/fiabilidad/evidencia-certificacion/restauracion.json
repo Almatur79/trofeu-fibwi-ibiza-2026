@@ -1,0 +1,57 @@
+{
+  "iguales": true,
+  "tablas": {
+    "public.matches": {
+      "filas": 146,
+      "sha256": "4bf6308fb7a1fe58d42adfda64de1dc412f76a75da342e4334034ad975a3a4e9"
+    },
+    "public.group_qualifications": {
+      "filas": 5,
+      "sha256": "3b40ecb1b1c08ebfa6915add85e333973a011ae9446c5078c8eef6046089fe43"
+    },
+    "public.match_events": {
+      "filas": 3,
+      "sha256": "eb8b34fb6c346eb5f3395e7ea2f9b272ca1afb042a862b9ade72e96ca7f861af"
+    },
+    "public.players": {
+      "filas": 1,
+      "sha256": "274a4836d3168ada17e5f109fa219f1dc75dac1a314863e6f61103c9e384b53c"
+    },
+    "public.pitches": {
+      "filas": 14,
+      "sha256": "820fd1d016bde2a1f2dcfe14776e30ef1e62f8247eb7f7ccf60da2dd925d4ac3"
+    },
+    "public.venues": {
+      "filas": 6,
+      "sha256": "43a6e3c7a4e348313d210b464d9bce6573bc3e5663b90e336539651b65a623d2"
+    },
+    "public.field_assignments": {
+      "filas": 1,
+      "sha256": "8d92711dd88b5db137ed7bbba92f7fd0ca47425795c878de9b829ce71bd1e93f"
+    },
+    "trofeu_private.workspace": {
+      "filas": 1,
+      "sha256": "7403f5d8e2bc491e147e07e415a2dd65ca6821d154fc7933765f1d10c97f4625"
+    },
+    "trofeu_private.match_audit": {
+      "filas": 365,
+      "sha256": "e8c7a7368ca34c3d919d8b16b3920ef0fc75cf170639ec89543337a41159ec94"
+    },
+    "trofeu_private.history": {
+      "filas": 180,
+      "sha256": "73c750a251ea90e6552646cfead8e7ede7c47d3174d962a01de550692cf1edfd"
+    },
+    "trofeu_private.published_versions": {
+      "filas": 1,
+      "sha256": "2f322fafbe9d244eea85180c0484aee040c0ee3163997e7285918e29670cf795"
+    },
+    "trofeu_private.corrections": {
+      "filas": 2,
+      "sha256": "cbc9869947ffda2b51bee726a305941290a3b7dbf72b3da185fbc57f9487ed75"
+    },
+    "trofeu_private.official": {
+      "filas": 1,
+      "sha256": "499c2a2727c17d4edaa17a73fee93b2f59a86d39b5c630c30d320f9f2d2d403e"
+    }
+  }
+}

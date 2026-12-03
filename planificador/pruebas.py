@@ -38,13 +38,13 @@ class PlannerTest(unittest.TestCase):
         self.superadmin=self.login('superadmin')
         self.operator=self.login('campo')
 
-    def request(self,path,token=None,body=None,expect=200,extra=None):
+    def request(self,path,token=None,body=None,expect=200,extra=None,method=None):
         headers=dict(extra or {})
         if token:
             headers['Authorization']='Bearer '+token
         if body is not None:
             headers['Content-Type']='application/json'
-        req=Request(f'http://127.0.0.1:{self.app.server_port}'+path,data=json.dumps(body).encode() if body is not None else None,headers=headers)
+        req=Request(f'http://127.0.0.1:{self.app.server_port}'+path,data=json.dumps(body).encode() if body is not None else None,headers=headers,method=method)
         try:
             res=urlopen(req,timeout=40)
         except HTTPError as exc:
@@ -240,6 +240,7 @@ class PlannerTest(unittest.TestCase):
                                 {'p_match_id':match,'p_status':status,'p_updated_at':stamp},expect)
         self.assertFalse(self.request(path+'can_manage_match',self.operator,{'p_match_id':other['id']}))
         status(other['id'],'live',403)
+        status(allowed['id'],'finished',422)
         status(allowed['id'],'live')
         team=allowed['home_team_id']
         record='/sandbox/rest/v1/players'
@@ -251,12 +252,22 @@ class PlannerTest(unittest.TestCase):
                 'match_id':mid or allowed['id'],'team_id':team,'event_type':kind,
                 'player_id':player['id'],'request_id':key,'minute':10},expect)
         event('wrong','goal',403,other['id'])
+        event('', 'goal',400)
+        event('unsupported','otro',422)
+        self.request('/sandbox/rest/v1/match_events',self.operator,{'match_id':allowed['id'],
+                     'team_id':team,'event_type':'goal','player_id':'plantilla-ajena','request_id':'sin-ficha'},422)
         event('early','second_yellow',422)
         [started]=self.request('/sandbox/rest/v1/matches?id=eq.'+allowed['id'])
         event('goal','goal')
         status(allowed['id'],'finished',409,started['updated_at'])
         event('goal','goal')
         event('goal','own_goal',409)
+        self.request('/sandbox/rest/v1/match_events',self.admin,{'match_id':allowed['id'],
+                     'team_id':team,'event_type':'goal','player_id':player['id'],'request_id':'goal'},409)
+        event('propia','own_goal')
+        [observed]=self.request('/sandbox/rest/v1/matches?id=eq.'+allowed['id'])
+        self.assertEqual((observed['home_score'],observed['away_score']),(1,1))
+        self.request(path+'cancel_match_event',self.operator,{'p_event_id':'propia'})
         event('yellow','yellow_card')
         event('second','second_yellow')
         [revision]=self.request('/sandbox/rest/v1/matches?id=eq.'+allowed['id'])
@@ -279,6 +290,44 @@ class PlannerTest(unittest.TestCase):
         event('correction','goal')
         self.assertEqual(status(allowed['id'],'finished')['home_score'],1)
         self.request('/sandbox/rest/v1/match_events?match_id=eq.'+other['id'],self.operator,expect=403)
+
+    def test_rejects_restoration_errors_and_preserves_a_started_match(self):
+        opening=self.state()
+        self.update('undo',expect=422)
+        self.update('restore',version='0',expect=400)
+        self.update('restore',version=9000,expect=404)
+        self.assertEqual(opening['revision'],self.state()['revision'])
+        self.update('publish',confirm=True)
+        match=next(m for m in self.request('/sandbox/rest/v1/matches') if m['phase']=='group')
+        mid=match['id']
+        time,_,site,pitch=opening['book'][mid]
+        self.update('move',match=mid,time=time+1,site=site,pitch=pitch)
+        self.request('/sandbox/rest/v1/rpc/operator_match_status',self.admin,{'p_match_id':mid,
+                     'p_status':'live','p_updated_at':match['updated_at']})
+        locked=self.state()
+        self.update('lock',match=mid,expect=422)
+        self.update('undo',expect=422)
+        self.assertEqual(self.state()['revision'],locked['revision'])
+        self.assertEqual(self.state()['book'],locked['book'])
+        self.assertEqual(self.state()['history'],locked['history'])
+
+    def test_score_route_keeps_schedule_and_requires_a_current_revision(self):
+        mid=next(i for i,m in MATCHES.items() if m['phase']=='group')
+        call='/api/planificador/score'
+        score={'status':'finished','home_score':1,'away_score':0}
+        self.request(call,self.admin,{'match':mid,'revision':0,'score':score},422)
+        self.request(call,self.admin,{'match':'inexistente','revision':0,'score':score},400)
+        published=self.update('publish',confirm=True)
+        version=published['revision']
+        self.request(call,self.admin,{'match':mid,'revision':0,'score':score},409)
+        [row]=self.request('/sandbox/rest/v1/matches?id=eq.'+mid)
+        url='/sandbox/rest/v1/matches?id=eq.'+mid+'&updated_at=eq.'+row['updated_at'].replace('+','%2B')
+        self.request(url,self.admin,{**score,'minutes':15},422,method='PATCH')
+        self.request(url,self.admin,{**score,'kickoff_at':'29-12-26 12h'},422,method='PATCH')
+        self.request(url,self.admin,{**score,'kickoff_at':'2026-12-29T11:00:00+01:00'},422,method='PATCH')
+        self.assertEqual(self.state()['revision'],version)
+        saved=self.request(url,self.admin,{**score,'kickoff_at':row['kickoff_at'],'venue':row['venue']},method='PATCH')[0]
+        self.assertEqual((saved['home_score'],saved['away_score'],saved['kickoff_at']),(1,0,row['kickoff_at']))
 
     def test_published_version_can_be_recovered_as_draft(self):
         first=self.update('publish',confirm=True)

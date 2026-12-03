@@ -1,0 +1,6 @@
+CREATE FUNCTION
+CREATE TRIGGER
+DO
+Fallo intermedio de publicación: cero horarios, versiones y entradas de auditoría parciales.
+DROP TRIGGER
+DROP FUNCTION

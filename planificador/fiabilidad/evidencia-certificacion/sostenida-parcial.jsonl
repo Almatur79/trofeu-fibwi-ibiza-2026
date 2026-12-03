@@ -10,3 +10,7 @@
 {"minuto": 9, "acta_ms": 561.0, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1136.4, "p95_ms_ok": 1415.7, "p99_ms_ok": 1474.5, "total_s": 1.721}
 {"minuto": 10, "acta_ms": 282.1, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1358.2, "p95_ms_ok": 1556.9, "p99_ms_ok": 1575.0, "total_s": 1.907}
 {"minuto": 11, "acta_ms": 544.4, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1135.8, "p95_ms_ok": 1275.9, "p99_ms_ok": 1286.9, "total_s": 1.636}
+{"minuto": 12, "acta_ms": 603.3, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1065.3, "p95_ms_ok": 1375.6, "p99_ms_ok": 1393.9, "total_s": 1.646}
+{"minuto": 13, "acta_ms": 475.1, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1022.8, "p95_ms_ok": 1334.5, "p99_ms_ok": 1348.4, "total_s": 1.591}
+{"minuto": 14, "acta_ms": 435.1, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1001.6, "p95_ms_ok": 1127.5, "p99_ms_ok": 1179.2, "total_s": 1.468}
+{"minuto": 15, "acta_ms": 628.9, "usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1160.3, "p95_ms_ok": 1417.8, "p99_ms_ok": 1441.2, "total_s": 1.739}

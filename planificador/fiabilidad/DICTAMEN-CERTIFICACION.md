@@ -20,7 +20,7 @@ La rama parte de la integración 56a2a9d e incorpora el trabajo previo de fiabil
 | G · Planificador | Ensayados 15, 30, 60, 90 y 120 minutos de retraso con bloqueos e historial. OR-Tools resolvió un cierre parcial moviendo un partido. El oráculo comprobó los 146 horarios propuestos. En un cierre de jornada completa no se encontró propuesta verificable dentro del tiempo de búsqueda. El borrador se conservó. Un partido bloqueado impidió el ajuste. Los partidos iniciados están protegidos por las pruebas de edición y rectificación. |
 | H · Interfaz | Los seis paneles se recorrieron con Chromium a 390 y 1280 píxeles. La primera pasada detectó selectores sin nombre accesible. Se añadieron y Axe devolvió cero incidencias en las seis vistas examinadas. Se conserva la prueba previa de los cinco idiomas, logotipos y navegación por teclado. Falta una comprobación completa de estados, lectores de pantalla y dispositivos físicos. |
 | I · Paquete manual | ZIP autónomo con calendario PDF y Excel, acta imprimible, conciliación, plantillas de clasificación, cuadro, manual impreso y manifiesto SHA-256. Se extrajeron y comprobaron los 146 identificadores del PDF y XLSX, los 32 identificadores del cuadro, 51 equipos y la integridad del ZIP. |
-| J · Cobertura | 81,30% combinado de sentencias y ramas. Cobertura de ramas agregada 505/684 (73,83%). Cálculo de clasificación 12/12, resolución de cruces 8/8 y validación de marcador 22/22. Acta 17/18, resolución del Comité 15/16, corrección 8/12, clasificación autorizada 16/20, autenticación 10/14 y cambio/publicación 28/44. El 95% todavía no se alcanza en varios flujos críticos. |
+| J · Cobertura | 84,78% combinado de sentencias y ramas. Cobertura de ramas agregada 546/684 (79,82%). Cálculo de clasificación 12/12, resolución de cruces 8/8, validación de marcador 22/22, acta 18/18, registro de evento 23/24 y escritura de marcador 28/28. Resolución del Comité 15/16, rectificación 8/12, confirmación autorizada 16/20, autenticación 10/14 y cambio/publicación 40/44. Pasaron 16 regresiones y siete pruebas del oráculo. El 95% todavía no se alcanza en varios flujos críticos. |
 
 ## Criterios de liberación y bloqueos
 
@@ -31,7 +31,7 @@ La rama parte de la integración 56a2a9d e incorpora el trabajo previo de fiabil
 | Cero pérdidas o duplicaciones | Verificado en las carreras, el reenvío, las ráfagas con acta, la avería inyectada y las restauraciones probadas. |
 | Copia de seguridad restaurada | Verificado por huellas en otra base local. |
 | Cero defectos críticos o graves abiertos en el despliegue definitivo | Bloqueado. Falta comprobar la infraestructura final y cerrar la revisión de dependencias y reglas operativas de la edición. |
-| Cobertura de al menos 95% en ramas críticas y pruebas obligatorias completas | Bloqueado. Persiste cobertura inferior al objetivo en autenticación, escritura/publicación, actas y rectificaciones. |
+| Cobertura de al menos 95% en ramas críticas y pruebas obligatorias completas | Bloqueado. Persiste cobertura inferior al objetivo en autenticación, publicación, rectificaciones y confirmación de clasificaciones. |
 | Perfil sostenido de 30 y 60 minutos | Pendiente al cierre de esta revisión. La campaña se lanzó con 500 lectores por oleada regular y 5.000 por pico, con acontecimientos registrados desde campo. El registro archivado es parcial. No se declaran superados esos intervalos. |
 | Despliegue definitivo con TLS y dispositivos reales | Bloqueado. Falta la prueba sostenida sobre la configuración candidata, comprobación física y simulacro del Comité. |
 

@@ -1,15 +1,15 @@
 {
   "totales": {
-    "covered_lines": 1231,
+    "covered_lines": 1257,
     "num_statements": 1412,
-    "percent_covered": 84.78053435114504,
-    "percent_covered_display": "85",
-    "missing_lines": 181,
+    "percent_covered": 86.73664122137404,
+    "percent_covered_display": "87",
+    "missing_lines": 155,
     "excluded_lines": 0,
     "num_branches": 684,
-    "num_partial_branches": 92,
-    "covered_branches": 546,
-    "missing_branches": 138
+    "num_partial_branches": 85,
+    "covered_branches": 561,
+    "missing_branches": 123
   },
   "funciones_criticas": {
     "totals": {
@@ -108,33 +108,21 @@
     "Handler.authenticate": {
       "archivo": "planificador/servidor.py",
       "resumen": {
-        "covered_lines": 22,
+        "covered_lines": 25,
         "num_statements": 26,
-        "percent_covered": 80.0,
-        "percent_covered_display": "80",
-        "missing_lines": 4,
+        "percent_covered": 95.0,
+        "percent_covered_display": "95",
+        "missing_lines": 1,
         "excluded_lines": 0,
         "num_branches": 14,
-        "num_partial_branches": 4,
-        "covered_branches": 10,
-        "missing_branches": 4
+        "num_partial_branches": 1,
+        "covered_branches": 13,
+        "missing_branches": 1
       },
       "ramas_sin_cubrir": [
         [
-          259,
-          260
-        ],
-        [
-          262,
-          264
-        ],
-        [
           268,
           273
-        ],
-        [
-          274,
-          275
         ]
       ]
     },
@@ -199,68 +187,39 @@
     "Handler.reopen_score": {
       "archivo": "planificador/servidor.py",
       "resumen": {
-        "covered_lines": 23,
+        "covered_lines": 26,
         "num_statements": 27,
-        "percent_covered": 79.48717948717949,
-        "percent_covered_display": "79",
-        "missing_lines": 4,
+        "percent_covered": 94.87179487179488,
+        "percent_covered_display": "95",
+        "missing_lines": 1,
         "excluded_lines": 0,
         "num_branches": 12,
-        "num_partial_branches": 4,
-        "covered_branches": 8,
-        "missing_branches": 4
+        "num_partial_branches": 1,
+        "covered_branches": 11,
+        "missing_branches": 1
       },
       "ramas_sin_cubrir": [
         [
           665,
           666
-        ],
-        [
-          667,
-          668
-        ],
-        [
-          669,
-          670
-        ],
-        [
-          678,
-          679
         ]
       ]
     },
     "Handler.qualification_rpc": {
       "archivo": "planificador/servidor.py",
       "resumen": {
-        "covered_lines": 35,
+        "covered_lines": 39,
         "num_statements": 39,
-        "percent_covered": 86.44067796610169,
-        "percent_covered_display": "86",
-        "missing_lines": 4,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
         "excluded_lines": 0,
         "num_branches": 20,
-        "num_partial_branches": 4,
-        "covered_branches": 16,
-        "missing_branches": 4
+        "num_partial_branches": 0,
+        "covered_branches": 20,
+        "missing_branches": 0
       },
-      "ramas_sin_cubrir": [
-        [
-          731,
-          732
-        ],
-        [
-          734,
-          735
-        ],
-        [
-          736,
-          737
-        ],
-        [
-          740,
-          741
-        ]
-      ]
+      "ramas_sin_cubrir": []
     },
     "Handler.change": {
       "archivo": "planificador/servidor.py",

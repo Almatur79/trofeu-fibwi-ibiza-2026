@@ -1,0 +1,5 @@
+{"usuarios": 100, "solapamiento_cliente": 100, "resultados": {"200": 100}, "p50_ms_ok": 13.6, "p95_ms_ok": 23.3, "p99_ms_ok": 23.8, "total_s": 0.029}
+{"usuarios": 500, "solapamiento_cliente": 500, "resultados": {"200": 500}, "p50_ms_ok": 78.8, "p95_ms_ok": 98.5, "p99_ms_ok": 101.7, "total_s": 0.134}
+{"usuarios": 1000, "solapamiento_cliente": 1000, "resultados": {"200": 1000}, "p50_ms_ok": 318.7, "p95_ms_ok": 378.8, "p99_ms_ok": 384.9, "total_s": 0.46}
+{"usuarios": 2500, "solapamiento_cliente": 2500, "resultados": {"200": 2500}, "p50_ms_ok": 369.7, "p95_ms_ok": 448.9, "p99_ms_ok": 454.8, "total_s": 0.641}
+{"usuarios": 5000, "solapamiento_cliente": 5000, "resultados": {"200": 5000}, "p50_ms_ok": 1035.3, "p95_ms_ok": 1138.2, "p99_ms_ok": 1153.3, "total_s": 1.555}

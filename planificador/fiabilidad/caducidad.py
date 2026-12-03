@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import sys
 import threading
+import tempfile
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -45,3 +46,25 @@ with App(('127.0.0.1',0),settings['db'],None,auth_url='http://127.0.0.1:56001',i
     finally:
         server.shutdown()
         thread.join()
+
+# Exercise the other GoTrue-backed entry mode used by the local preproduction.
+with tempfile.TemporaryDirectory() as folder:
+    with App(('127.0.0.1',0),Path(folder)/'empty.sqlite',None,
+             auth_url='http://127.0.0.1:56001',integrated=False) as local:
+        task=threading.Thread(target=local.serve_forever,daemon=True)
+        task.start()
+        try:
+            origin=f'http://127.0.0.1:{local.server_port}'
+            req=Request(origin+'/sandbox/auth/v1/token',
+                headers={'Content-Type':'application/json'},
+                data=json.dumps({k:account[k] for k in ('email','password')}).encode())
+            with urlopen(req,timeout=8) as response:
+                credentials=json.load(response)
+            auth=Request(origin+'/api/planificador/state',
+                          headers={'Authorization':'Bearer '+credentials['access_token']})
+            with urlopen(auth,timeout=8) as response:
+                assert json.load(response)['canPublish']
+            print('GoTrue también validado en el modo paralelo de preproducción local.')
+        finally:
+            local.shutdown()
+            task.join()

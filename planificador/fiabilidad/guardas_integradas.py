@@ -36,6 +36,7 @@ for role in ('admin','superadmin','competition'):
 
 before=call(state,'admin')
 call(state,expect=401)
+call('/api/planificador/change','competition',{'action':'publish','confirm':True,'revision':before['revision']},403)
 sort=rpc+'confirm_group_qualification'
 call(sort,'competition',{'p_category_id':'u9'},403)
 call(sort,'admin',{'p_category_id':'otro-deporte'},400)
@@ -44,6 +45,7 @@ assert call(rpc+'assign_knockout_teams','admin',{'p_category_id':'u9'})>0
 acta=next(m for m in call('/sandbox/rest/v1/matches') if m['phase']=='semifinal' and m['status']=='live')
 reopen=rpc+'reopen_match_score'
 request={'p_match_id':acta['id'],'p_updated_at':acta['updated_at'],'p_reason':'ENSAYO de guarda'}
+call(reopen,'competition',request,403)
 call(reopen,'admin',{**request,'p_reason':''},422)
 call(reopen,'admin',{**request,'p_match_id':'partido-inexistente'},400)
 call(reopen,'admin',request,422)

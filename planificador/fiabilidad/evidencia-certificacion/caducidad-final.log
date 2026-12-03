@@ -1,0 +1,10 @@
+127.0.0.1 - - [03/Dec/2026 09:30:16] "POST /sandbox/auth/v1/token HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 09:30:16] "GET /api/planificador/state HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 09:30:19] "GET /api/planificador/state HTTP/1.1" 401 -
+127.0.0.1 - - [03/Dec/2026 09:30:19] "POST /api/planificador/change HTTP/1.1" 401 -
+127.0.0.1 - - [03/Dec/2026 09:30:19] "POST /sandbox/auth/v1/token HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 09:30:19] "GET /api/planificador/state HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 09:30:20] "POST /sandbox/auth/v1/token HTTP/1.1" 200 -
+127.0.0.1 - - [03/Dec/2026 09:30:20] "GET /api/planificador/state HTTP/1.1" 200 -
+GoTrue: token válido inicialmente, dos peticiones denegadas tras caducidad y revisión intacta tras nuevo acceso.
+GoTrue también validado en el modo paralelo de preproducción local.

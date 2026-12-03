@@ -311,6 +311,36 @@ class PlannerTest(unittest.TestCase):
         self.assertEqual(self.state()['book'],locked['book'])
         self.assertEqual(self.state()['history'],locked['history'])
 
+    def test_publication_refuses_valid_but_changed_turn_of_a_started_match(self):
+        initial=self.update('publish',confirm=True)
+        for mid,(time,window,site,pitch) in initial['book'].items():
+            if MATCHES[mid]['phase']!='group':
+                continue
+            trial={**initial['book'],mid:[time+1,window,site,pitch]}
+            if not any(issue['severity']=='error' for issue in conflict_report(trial,[])):
+                break
+        else:
+            self.fail('La prueba necesita un desplazamiento válido de un minuto.')
+        changed=self.update('move',match=mid,time=time+1,site=site,pitch=pitch)
+        self.assertFalse(self.errors(changed))
+        [m]=self.request('/sandbox/rest/v1/matches?id=eq.'+mid)
+        self.request('/sandbox/rest/v1/rpc/operator_match_status',self.admin,{'p_match_id':mid,
+                     'p_status':'live','p_updated_at':m['updated_at']})
+        result=self.update('publish',confirm=True,expect=422)
+        self.assertIn('turno publicado',result['message'])
+        self.assertEqual(self.state()['versions'],initial['versions'])
+        [live]=self.request('/sandbox/rest/v1/matches?id=eq.'+mid)
+        self.assertEqual(live['kickoff_at'],m['kickoff_at'])
+        self.assertEqual(live['status'],'live')
+
+    def test_parallel_reorganization_request_does_not_replace_work(self):
+        current=self.state()
+        self.update(None,expect=400)
+        with self.app.solver_lock:
+            self.update('repair',expect=429)
+        self.assertEqual(self.state()['revision'],current['revision'])
+        self.assertEqual(self.state()['book'],current['book'])
+
     def test_score_route_keeps_schedule_and_requires_a_current_revision(self):
         mid=next(i for i,m in MATCHES.items() if m['phase']=='group')
         call='/api/planificador/score'

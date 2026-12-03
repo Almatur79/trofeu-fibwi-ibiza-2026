@@ -1,0 +1,117 @@
+"""Render entry point, restricted to an explicitly identified test project."""
+
+import hashlib
+import hmac
+from http.cookies import CookieError, SimpleCookie
+import os
+from pathlib import Path
+import re
+import sys
+import time
+from urllib.parse import parse_qs, quote, urlsplit
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from servidor import ApiError, App, Handler, connect
+
+PRODUCTION = 'jhuxoubelvwdeipqahry'
+COOKIE = '__Host-trofeu-ensayo'
+CA = Path('/etc/secrets/supabase-ca.crt')
+FORM = b'''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Preproducci&oacute;n privada</title><h1>Preproducci&oacute;n privada</h1>
+<form method="post" action="/acceso"><label>Clave de invitaci&oacute;n
+<input type="password" name="clave" required autocomplete="current-password"></label>
+<button>Entrar</button></form></html>'''
+
+
+def settings(env):
+    ref = env.get('PREPROD_SUPABASE_REF', '')
+    host = env.get('PREPROD_POOLER_HOST', '')
+    origin = env.get('RENDER_EXTERNAL_URL', '')
+    password = env.get('PREPROD_DB_PASSWORD', '')
+    invitation = env.get('PREPROD_INVITATION', '')
+    key = env.get('PREPROD_SUPABASE_KEY', '')
+    if not re.fullmatch('[a-z0-9]{20}',ref) or ref==PRODUCTION:
+        raise ValueError('Referencia Supabase de pruebas obligatoria. Producción está bloqueada.')
+    if not re.fullmatch(r'[a-z0-9-]+\.pooler\.supabase\.com',host):
+        raise ValueError('Introduce el host del Session pooler de Supabase.')
+    if not re.fullmatch(r'https://[a-z0-9-]+\.onrender\.com',origin):
+        raise ValueError('Falta el origen HTTPS asignado por Render.')
+    if len(password)<16 or not re.fullmatch(r'[!-~]{32,128}',invitation) or not key.startswith('sb_publishable_'):
+        raise ValueError('Faltan credenciales de pruebas o la invitación tiene formato inválido.')
+    dsn=f'postgresql://trofeu_preprod.{ref}:{quote(password,safe="")}@{host}:5432/postgres?sslmode=verify-full&sslrootcert={CA}'
+    return ref,origin,dsn,key,invitation.encode()
+
+
+def signature(key,issued):
+    return hmac.new(key,('trofeu-preprod:'+issued).encode(),hashlib.sha256).hexdigest()
+
+
+def valid_session(key,value,now):
+    if not re.fullmatch(r'[0-9]{1,12}\.[a-f0-9]{64}',value):
+        return False
+    issued,mac=value.split('.')
+    return 0<=now-int(issued)<14400 and hmac.compare_digest(signature(key,issued),mac)
+
+
+class PrivateHandler(Handler):
+    def dispatch(self,method):
+        path=urlsplit(self.path).path
+        if method=='GET' and path=='/healthz':
+            return self.send(200,b'OK','text/plain; charset=utf-8')
+        origin=self.server.preview_origin
+        if self.headers.get('Host')!=urlsplit(origin).netloc:
+            raise ApiError(403,'Origen inválido.')
+        if method in ('POST','PATCH') and self.headers.get('Origin')!=origin:
+            raise ApiError(403,'Origen inválido.')
+        if path=='/acceso':
+            if method=='GET':
+                return self.send(200,FORM,'text/html; charset=utf-8')
+            if method!='POST':
+                raise ApiError(405,'Método no permitido.')
+            size=self.headers.get('Content-Length','')
+            if not re.fullmatch(r'[0-9]{1,4}',size) or not 1<=int(size)<=512:
+                raise ApiError(400,'Petición inválida.')
+            credential=parse_qs(self.rfile.read(int(size)).decode('utf-8','replace')).get('clave',[''])[0]
+            key=self.server.invitation
+            if not hmac.compare_digest(credential.encode(),key):
+                raise ApiError(401,'Invitación inválida.')
+            issued=str(int(time.time()))
+            self.send_response(303)
+            self.send_header('Location','/')
+            self.send_header('Set-Cookie',f'{COOKIE}={issued}.{signature(key,issued)}; Path=/; Max-Age=14400; Secure; HttpOnly; SameSite=Strict')
+            self.send_header('Cache-Control','no-store')
+            self.send_header('Content-Length','0')
+            self.end_headers()
+            return
+        cookies=SimpleCookie()
+        try:
+            cookies.load(self.headers.get('Cookie',''))
+        except CookieError:
+            cookies.clear()
+        if COOKIE not in cookies or not valid_session(self.server.invitation,cookies[COOKIE].value,int(time.time())):
+            if method=='GET' and path=='/':
+                return self.send(401,FORM,'text/html; charset=utf-8')
+            raise ApiError(401,'Acceso de preproducción requerido.')
+        return super().dispatch(method)
+
+
+def main():
+    ref,origin,dsn,key,invitation=settings(os.environ)
+    if not CA.is_file():
+        raise ValueError('Falta el archivo secreto supabase-ca.crt.')
+    with connect(dsn) as db:
+        mark=db.execute('select project_ref from trofeu_private.preprod_identity where id=1').fetchone()
+        if not mark or mark['project_ref']!=ref:
+            raise RuntimeError('La base no está identificada como este proyecto de pruebas.')
+    with App(('0.0.0.0',int(os.getenv('PORT','10000'))),dsn,None,origin,
+             f'https://{ref}.supabase.co/auth/v1',True,key) as app:
+        app.invitation=invitation
+        app.RequestHandlerClass=PrivateHandler
+        app.serve_forever()
+
+
+if __name__=='__main__':
+    try:
+        main()
+    except Exception:
+        sys.exit('Preproducción no iniciada. Revisa variables, CA, conectividad y marca de la base de pruebas.')

@@ -3,7 +3,6 @@ from io import BytesIO
 from zipfile import ZipFile, BadZipFile
 from openpyxl import load_workbook
 import hashlib
-import json
 import unicodedata
 
 def normal(value):
@@ -23,6 +22,8 @@ def preview(raw, team, category):
     except (BadZipFile, OSError, KeyError) as exc:
         raise ValueError("Excel inválido") from exc
     try:
+        if "Plantilla" not in book.sheetnames:
+            raise ValueError("Falta la hoja Plantilla")
         s=book["Plantilla"]
         if s.max_row>206 or s.max_column>4:
             raise ValueError("Dimensiones de plantilla inválidas")
@@ -40,7 +41,7 @@ def preview(raw, team, category):
             if role not in ("jugador","entrenador","delegado") or any(not isinstance(v,str) or not v.strip() or len(v.strip())>100 or any(ord(c)<32 for c in v) for v in (name,surname)):
                 errors.append(f"Fila {i}: nombre, apellidos o función inválidos"); continue
             if role=="jugador":
-                if type(dorsal) is not int or not 0<=dorsal<=99 or dorsal in numbers:
+                if type(dorsal) is not int or not 1<=dorsal<=99 or dorsal in numbers:
                     errors.append(f"Fila {i}: dorsal inválido o duplicado"); continue
                 numbers.add(dorsal)
             elif dorsal not in (None,""):

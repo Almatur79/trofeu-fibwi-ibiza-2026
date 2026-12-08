@@ -732,6 +732,32 @@ class Handler(BaseHTTPRequestHandler):
                 self.audit(db,user,'Dorsal · '+key)
         return player
 
+    def roster_rpc(self,body):
+        user,token=self.authenticate()
+        if user['role']!='superadmin' or not self.server.integrated:
+            raise ApiError(403,'Solo superadministración de pruebas.')
+        origin=self.server.auth_url or ''
+        if origin!='https://xlazediodcplxnkusakb.supabase.co/auth/v1':
+            raise ApiError(403,'Proyecto de pruebas incorrecto.')
+        if set(body)!={'p_team','p_category','p_players','p_coaches'}:
+            raise ApiError(400,'Formato de importación incorrecto.')
+        for key in ('p_players','p_coaches'):
+            if not isinstance(body[key],list) or len(body[key])>1000:
+                raise ApiError(400,'Plantilla inválida.')
+        for player in body['p_players']:
+            if not isinstance(player,dict) or type(player.get('shirt_number')) is not int or not 1<=player['shirt_number']<=99:
+                raise ApiError(422,'Dorsal fuera del rango 1–99.')
+        req=Request(origin.removesuffix('/auth/v1')+'/rest/v1/rpc/import_roster',
+                    headers={'Content-Type':'application/json','apikey':self.server.publishable_key,'Authorization':'Bearer '+token},
+                    data=json.dumps(body).encode(),method='POST')
+        try:
+            with urlopen(req,timeout=20) as response:
+                return json.loads(response.read())
+        except HTTPError as exc:
+            raise ApiError(422 if exc.code in (400,409,422) else 403 if exc.code in (401,403) else 503,'Importación rechazada; revisa la plantilla y la sesión.') from exc
+        except (URLError,TimeoutError) as exc:
+            raise ApiError(503,'No se pudo confirmar la importación. Puedes reintentar la misma plantilla.') from exc
+
     def qualification_rpc(self,action,body):
         user,_=self.authenticate(admin=True)
         if user['role'] not in EDITORS:
@@ -948,6 +974,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(self.event(self.body()),201)
         if method=='POST' and path.startswith('/sandbox/rest/v1/rpc/'):
             action=path.rsplit('/',1)[1]
+            if action=='import_roster':
+                return self.json(self.roster_rpc(self.body()))
             if action=='update_test_field_assignment':
                 return self.json(self.update_assignment(self.body()))
             if self.server.integrated and action=='adjudicate_match':

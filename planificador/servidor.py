@@ -732,6 +732,27 @@ class Handler(BaseHTTPRequestHandler):
                 self.audit(db,user,'Dorsal · '+key)
         return player
 
+    def roster_preview(self):
+        user,_=self.authenticate()
+        if user['role']!='superadmin' or not self.server.integrated or self.server.auth_url!='https://xlazediodcplxnkusakb.supabase.co/auth/v1':
+            raise ApiError(403,'Solo superadministración de pruebas.')
+        if self.headers.get_content_type()!='application/octet-stream':
+            raise ApiError(415,'Se requiere un archivo XLSX.')
+        try:
+            size=int(self.headers.get('Content-Length','0'))
+        except ValueError:
+            raise ApiError(400,'Tamaño inválido.')
+        if not 0<size<=2*1024*1024:
+            raise ApiError(413,'Archivo demasiado grande.')
+        from roster_xlsx import read_roster_workbook
+        try:
+            raw=self.rfile.read(size)
+            if len(raw)!=size:
+                raise ValueError('Archivo incompleto')
+            return read_roster_workbook(raw)
+        except Exception:
+            raise ApiError(422,'Excel inválido o no admitido.') from None
+
     def roster_rpc(self,body):
         user,token=self.authenticate()
         if user['role']!='superadmin' or not self.server.integrated:
@@ -949,6 +970,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(self.content(self.body() if method=='POST' else None,manage=True))
             if method=='GET' and path=='/api/contenidos':
                 return self.json(self.content())
+        if method=='POST' and path=='/api/plantillas/preview':
+            return self.json(self.roster_preview())
         if method=='GET' and path=='/api/publico':
             return self.public_snapshot()
         if method=='GET' and path=='/api/planificador/state':

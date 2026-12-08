@@ -13,3 +13,5 @@ test('reimport unchanged',()=>assert.equal(previewRoster([row()],team,[row()]).v
 test('occupied number',()=>assert.equal(previewRoster([row()],team,[row({full_name:'Otro ficticio'})]).canConfirm,false));
 test('empty file',()=>assert.equal(previewRoster([],team).canConfirm,false));
 test('normalize text',()=>{const r=previewRoster([row({full_name:' Jugador   ficticio ',shirt_number:'07'})],team);assert.equal(r.valid[0].full_name,'Jugador ficticio');assert.equal(r.valid[0].shirt_number,7);});
+
+test('shirt range boundaries',()=>{for(const n of [0,100])assert.equal(previewRoster([row({shirt_number:n})],team).canConfirm,false);for(const n of [1,99])assert.equal(previewRoster([row({shirt_number:n})],team).canConfirm,true);});

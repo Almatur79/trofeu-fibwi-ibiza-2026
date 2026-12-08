@@ -732,6 +732,23 @@ class Handler(BaseHTTPRequestHandler):
                 self.audit(db,user,'Dorsal · '+key)
         return player
 
+    def roster_existing(self,team):
+        user,token=self.authenticate()
+        if user['role']!='superadmin' or not self.server.integrated or self.server.auth_url!='https://xlazediodcplxnkusakb.supabase.co/auth/v1':
+            raise ApiError(403,'Solo superadministración de pruebas.')
+        if not isinstance(team,str) or not __import__('re').fullmatch(r'[A-Za-z0-9_-]{1,100}',team):
+            raise ApiError(400,'Equipo inválido.')
+        result={}
+        for table,fields in (('players','team_id,full_name,shirt_number'),('coaches','team_id,full_name,role')):
+            url=self.server.auth_url.removesuffix('/auth/v1')+'/rest/v1/'+table+'?team_id=eq.'+team+'&select='+fields
+            req=Request(url,headers={'apikey':self.server.publishable_key,'Authorization':'Bearer '+token})
+            try:
+                with urlopen(req,timeout=10) as response:
+                    result[table]=json.loads(response.read())
+            except (HTTPError,URLError,TimeoutError):
+                raise ApiError(503,'No se pudo consultar la plantilla existente.') from None
+        return result
+
     def roster_preview(self):
         user,_=self.authenticate()
         if user['role']!='superadmin' or not self.server.integrated or self.server.auth_url!='https://xlazediodcplxnkusakb.supabase.co/auth/v1':
@@ -970,6 +987,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(self.content(self.body() if method=='POST' else None,manage=True))
             if method=='GET' and path=='/api/contenidos':
                 return self.json(self.content())
+        if method=='GET' and path=='/api/plantillas/existing':
+            return self.json(self.roster_existing(parse_qs(url.query).get('team',[''])[0]))
         if method=='POST' and path=='/api/plantillas/preview':
             return self.json(self.roster_preview())
         if method=='GET' and path=='/api/publico':

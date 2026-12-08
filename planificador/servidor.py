@@ -244,12 +244,12 @@ class Handler(BaseHTTPRequestHandler):
     def json(self,data,status=200):
         self.send(status,json.dumps(data,ensure_ascii=False).encode())
 
-    def body(self):
+    def body(self,max_bytes=32_768):
         if self.headers.get_content_type()!='application/json':
             raise ApiError(415,'Se requiere JSON.')
         try:
             n=int(self.headers.get('Content-Length','0'))
-            if not 0<n<=32_768:
+            if not 0<n<=max_bytes:
                 raise ApiError(413,'Tamaño de petición no admitido.')
             b=json.loads(self.rfile.read(n))
         except (ValueError,UnicodeError) as exc:
@@ -1017,7 +1017,10 @@ class Handler(BaseHTTPRequestHandler):
         if method=='POST' and path.startswith('/sandbox/rest/v1/rpc/'):
             action=path.rsplit('/',1)[1]
             if action=='import_roster':
-                return self.json(self.roster_rpc(self.body()))
+                user,_=self.authenticate()
+                if user['role']!='superadmin' or not self.server.integrated or self.server.auth_url!='https://xlazediodcplxnkusakb.supabase.co/auth/v1':
+                    raise ApiError(403,'Solo superadministración de pruebas.')
+                return self.json(self.roster_rpc(self.body(max_bytes=1_048_576)))
             if action=='update_test_field_assignment':
                 return self.json(self.update_assignment(self.body()))
             if self.server.integrated and action=='adjudicate_match':

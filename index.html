@@ -48,7 +48,27 @@ async function saveActa(url,body,key,token){
  }
 }
 function loginView(){area.replaceChildren();let form=el('form',''),email=el('input',''),pw=el('input',''),msg=el('p','');email.style.width='260px';pw.style.width='260px';email.type='email';email.placeholder='Correo electrónico';email.required=true;email.autocomplete='username';pw.type='password';pw.placeholder='Contraseña';pw.required=true;pw.autocomplete='current-password';let submit=el('button','Iniciar sesión');submit.type='submit';form.append(email,pw,submit,msg);area.append(form);form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{let a=await request(authBase+'token?grant_type=password','POST',{email:email.value,password:pw.value});let roles=await request(endpoint+'user_roles?select=role','GET',undefined,a.access_token);if(!roles.some(r=>(window.TROFEU_INTEGRATED?['admin','superadmin','competition','field_operator','communication','advertising']:['admin','superadmin','field_operator']).includes(r.role)))throw Error('Sin permisos de administración');session=a;session.role=roles[0]?.role;pw.value='';const role=roles[0]?.role;if(window.TROFEU_INTEGRATED&&['communication','advertising'].includes(role)){contentView(role)}else if(roles.some(r=>['admin','superadmin','competition'].includes(r.role))){adminView(roles)}else{operatorView(roles);if(window.TROFEU_SANDBOX)attachPlanner()}if(window.TROFEU_INTEGRATED&&role==='field_operator')incidentView(role,a.access_token)}catch(e){session=null;msg.textContent='No se ha podido acceder: '+e.message}finally{submit.disabled=false}}}
-function adminView(roles){area.replaceChildren(el('h2','Panel privado'),el('p','Sesión iniciada · '+roles.map(r=>r.role).join(', ')));let out=el('button','Cerrar sesión');out.onclick=async()=>{let a=session;session=null;try{await request(authBase+'logout','POST',undefined,a.access_token)}catch(e){}loginView()};area.append(out,el('p','Edición de partidos de grupos y eliminatorias. Los cambios se guardan en Supabase.'));if(window.TROFEU_SANDBOX)attachPlanner();if(!window.TROFEU_INTEGRATED)buildEditor();buildLive();if(!window.TROFEU_INTEGRATED||roles[0]?.role!=='competition'){buildQualifications();buildAssignments(roles);}if(window.TROFEU_INTEGRATED){if(roles[0]?.role==='superadmin')userView();incidentView(roles[0]?.role,session.access_token)}}
+function adminView(roles){area.replaceChildren(el('h2','Panel privado'),el('p','Sesión iniciada · '+roles.map(r=>r.role).join(', ')));let out=el('button','Cerrar sesión');out.onclick=async()=>{let a=session;session=null;try{await request(authBase+'logout','POST',undefined,a.access_token)}catch(e){}loginView()};area.append(out,el('p','Edición de partidos de grupos y eliminatorias. Los cambios se guardan en Supabase.'));if(window.TROFEU_SANDBOX)attachPlanner();if(!window.TROFEU_INTEGRATED)buildEditor();buildLive();if(!window.TROFEU_INTEGRATED||roles[0]?.role!=='competition'){buildQualifications();buildAssignments(roles);}if(window.TROFEU_INTEGRATED){if(roles[0]?.role==='superadmin'){userView();attachRosterAdmin(roles);}incidentView(roles[0]?.role,session.access_token)}}
+
+function attachRosterAdmin(roles){
+ if(!window.TROFEU_SANDBOX||!window.TROFEU_INTEGRATED||roles[0]?.role!=='superadmin')return;
+ const token=session.access_token,host=el('section',''),entry=el('button','Importar plantillas');
+ host.hidden=true;area.append(entry,host);
+ const authorized=()=>session?.access_token===token&&host.isConnected;
+ let mounted=false;
+ entry.onclick=async()=>{
+  host.hidden=!host.hidden;if(host.hidden||mounted)return;
+  mounted=true;
+  try{
+   const {mountRosterAdmin}=await import('/lib/roster-admin.mjs');
+   if(!authorized())return;
+   mountRosterAdmin(host,{teams:data.categories.flatMap(c=>c.teams.map(t=>({...t,category_id:c.id}))),isAuthorized:authorized,isPreproduction:true,
+    loadExisting:id=>request('/api/plantillas/existing?team='+encodeURIComponent(id),'GET',undefined,token),
+    readWorkbook:async bytes=>{const response=await fetch('/api/plantillas/preview',{method:'POST',headers:{'Content-Type':'application/octet-stream',Authorization:'Bearer '+token},body:bytes,cache:'no-store'});if(!response.ok)throw Error('Excel rechazado ('+response.status+')');return response.json()},
+    client:{rpc:async(name,args)=>({data:await request('/sandbox/rest/v1/rpc/'+name,'POST',args,token),error:null})}});
+  }catch(e){mounted=false;host.textContent='No se pudo abrir el importador: '+e.message}
+ };
+}
 
 function attachPlanner(){
  const entry=el('button',({es:'Planificador',ca:'Planificador',en:'Scheduler',pt:'Planeador',uz:'Jadval tuzuvchi'})[language.value]||'Planificador');

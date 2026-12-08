@@ -1,0 +1,2 @@
+# Permisos RPC import_roster
+Preproducción, SQL 6fd231b257e1070b0eda5b517c19648579512e4b creado temporalmente. SET LOCAL ROLE authenticated con JWT ficticio sin rol. Llamada rechazada con insufficient_privilege. has_function_privilege anon EXECUTE=false. Sin jugador ficticio ni auditoría. Cuatro comprobaciones PASS. ROLLBACK. Pendiente concurrencia, revisión de seguridad, instalación persistente y pruebas de interfaz; no equivale a certificar los seis perfiles.

@@ -15,3 +15,8 @@ test('empty file',()=>assert.equal(previewRoster([],team).canConfirm,false));
 test('normalize text',()=>{const r=previewRoster([row({full_name:' Jugador   ficticio ',shirt_number:'07'})],team);assert.equal(r.valid[0].full_name,'Jugador ficticio');assert.equal(r.valid[0].shirt_number,7);});
 
 test('shirt range boundaries',()=>{for(const n of [0,100])assert.equal(previewRoster([row({shirt_number:n})],team).canConfirm,false);for(const n of [1,99])assert.equal(previewRoster([row({shirt_number:n})],team).canConfirm,true);});
+test('null row',()=>assert.equal(previewRoster([null],team).canConfirm,false));
+test('existing string number conflict',()=>assert.equal(previewRoster([row()],team,[row({shirt_number:'07',full_name:'Otro'})]).canConfirm,false));
+test('existing null name',()=>assert.equal(previewRoster([row()],team,[row({full_name:null})]).canConfirm,false));
+test('existing duplicate number fails closed',()=>assert.equal(previewRoster([row()],team,[row(),row()]).canConfirm,false));
+test('existing string number unchanged',()=>assert.equal(previewRoster([row()],team,[row({shirt_number:'07'})]).valid[0].action,'unchanged'));

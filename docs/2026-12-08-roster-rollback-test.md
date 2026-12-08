@@ -1,0 +1,2 @@
+# Prueba reversible de atomicidad
+Función del commit 6fd231b257e1070b0eda5b517c19648579512e4b creada temporalmente dentro de BEGIN/ROLLBACK. Contexto JWT superadmin simulado. Jugador válido dorsal 986 seguido de técnico con función vacía. Excepción esperada Técnico inválido. Comprobaciones SQL: player_rollback=true, coach_rollback=true, audit_rollback=true. 3/3 PASS. Ejecutado como rol SQL privilegiado con JWT simulado; no certifica permisos de cliente ni concurrencia. Pendiente instalación permanente y auditoría positiva.

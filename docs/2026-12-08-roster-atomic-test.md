@@ -1,0 +1,2 @@
+# Ensayo de importación conjunta
+SQL del commit 6fd231b257e1070b0eda5b517c19648579512e4b ejecutado dentro de transacción con ROLLBACK, incluido CREATE FUNCTION. Contexto authenticated con JWT de superadmin simulado. Primera llamada: players_inserted=1, coaches_inserted=1. Segunda llamada idéntica: players_inserted=0, coaches_inserted=0. PASS. Pendiente comprobar rollback ante error tardío, auditoría, permisos negativos, concurrencia y revisión de seguridad antes de instalación persistente.

@@ -35,7 +35,13 @@ ACTIONS={'move':'Mover partido','swap':'Intercambiar partidos','shift':'Cambio m
 INITIAL={'book':BASE['partidos'],'locks':[],'closures':[]}
 TEST_ACCOUNTS={'admin@trofeu.test':'admin','superadmin@trofeu.test':'superadmin','campo@trofeu.test':'field_operator'}
 FIELD_IDS={r['id'] for r in rest_rows('pitches',None)}
-STATIC={'/planner-core.js':('planner-core.js','text/javascript; charset=utf-8'),
+STATIC={'/lib/roster-admin.mjs':('lib/roster-admin.mjs','text/javascript; charset=utf-8'),
+        '/lib/roster-workbook.mjs':('lib/roster-workbook.mjs','text/javascript; charset=utf-8'),
+        '/lib/roster-sheet.mjs':('lib/roster-sheet.mjs','text/javascript; charset=utf-8'),
+        '/lib/roster-preview.mjs':('lib/roster-preview.mjs','text/javascript; charset=utf-8'),
+        '/lib/coach-preview.mjs':('lib/coach-preview.mjs','text/javascript; charset=utf-8'),
+        '/lib/roster-confirm.mjs':('lib/roster-confirm.mjs','text/javascript; charset=utf-8'),
+        '/planner-core.js':('planner-core.js','text/javascript; charset=utf-8'),
         '/planner-ui.js':('planner-ui.js','text/javascript; charset=utf-8'),
         '/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),
         '/planificador/interfaz.js':('planificador/interfaz.js','text/javascript; charset=utf-8'),

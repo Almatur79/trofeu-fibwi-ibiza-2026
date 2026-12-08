@@ -1,0 +1,1 @@
+DO $fix$ DECLARE d text; BEGIN SELECT pg_get_functiondef('public.import_roster(text,text,jsonb,jsonb)'::regprocedure) INTO d; IF strpos(d,'n NOT BETWEEN 1 AND 99')>0 THEN RETURN; END IF; IF strpos(d,'n NOT BETWEEN 0 AND 999')=0 THEN RAISE EXCEPTION 'Unexpected definition'; END IF; EXECUTE replace(d,'n NOT BETWEEN 0 AND 999','n NOT BETWEEN 1 AND 99'); END $fix$;

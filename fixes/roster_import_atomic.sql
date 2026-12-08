@@ -13,7 +13,7 @@ BEGIN
  FOR r IN SELECT value FROM jsonb_array_elements(p_players) LOOP
   nm:=regexp_replace(btrim(r->>'full_name'),'[[:space:]]+',' ','g');
   n:=(r->>'shirt_number')::integer;
-  IF r->>'team_id' IS DISTINCT FROM p_team OR r->>'category_id' IS DISTINCT FROM p_category OR nm IS NULL OR length(nm) NOT BETWEEN 1 AND 150 OR left(nm,1)='=' OR n IS NULL OR n NOT BETWEEN 0 AND 999 THEN RAISE EXCEPTION 'Jugador inválido'; END IF;
+  IF r->>'team_id' IS DISTINCT FROM p_team OR r->>'category_id' IS DISTINCT FROM p_category OR nm IS NULL OR length(nm) NOT BETWEEN 1 AND 150 OR left(nm,1)='=' OR n IS NULL OR n NOT BETWEEN 1 AND 99 THEN RAISE EXCEPTION 'Jugador inválido'; END IF;
   INSERT INTO public.players(id,team_id,full_name,shirt_number,published) VALUES(gen_random_uuid(),p_team,nm,n,false) ON CONFLICT(team_id,shirt_number) DO NOTHING;
   GET DIAGNOSTICS affected=ROW_COUNT; np:=np+affected;
   IF affected=0 AND NOT EXISTS(SELECT 1 FROM public.players WHERE team_id=p_team AND shirt_number=n AND full_name=nm) THEN RAISE EXCEPTION 'Dorsal ocupado'; END IF;

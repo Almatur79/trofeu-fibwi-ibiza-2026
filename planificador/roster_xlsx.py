@@ -24,7 +24,7 @@ def read_roster_workbook(raw):
             if not sheet.max_row or sheet.max_row>1001 or sheet.max_column!=4:
                 raise ValueError('Dimensiones incorrectas: '+name)
             rows=[]
-            for cells in sheet.iter_rows():
+            for cells in sheet.iter_rows(min_row=1,max_row=sheet.max_row,min_col=1,max_col=4):
                 row=[]
                 for cell in cells:
                     if cell.data_type in ('f','e'):

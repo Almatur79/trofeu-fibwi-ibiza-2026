@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {previewCoaches} from '../lib/coach-preview.mjs';
+const team={id:'fake',category_id:'u9'};
+const row={team_id:'fake',category_id:'u9',full_name:'Ficticio',role:'Entrenador'};
+test('null rows',()=>assert.equal(previewCoaches(null,team).canConfirm,false));
+test('null existing',()=>assert.equal(previewCoaches([row],team,null).canConfirm,false));
+test('null row',()=>assert.equal(previewCoaches([null],team).canConfirm,false));
+test('wrong existing category',()=>assert.equal(previewCoaches([row],team,[{...row,category_id:'u10'}]).canConfirm,false));
+test('private',()=>assert.equal(previewCoaches([{...row,published:true}],team).valid[0].published,false));
+test('empty coaches sheet allowed',()=>assert.equal(previewCoaches([],team).canConfirm,true));
+test('reimport',()=>assert.equal(previewCoaches([row],team,[row]).valid[0].action,'unchanged'));

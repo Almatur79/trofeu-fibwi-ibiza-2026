@@ -76,8 +76,9 @@ function attachRosterAdmin(roles){
    const {mountRosterAdmin}=await import('/lib/roster-admin.mjs');
    if(!authorized())return;
    mountRosterAdmin(host,{teams:data.categories.flatMap(c=>c.teams.map(t=>({...t,category_id:c.id}))),isAuthorized:authorized,isPreproduction:true,
+    downloadTemplate:async()=>{const r=await fetch('/api/plantillas/template',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok)throw Error('No se pudo descargar la plantilla');const blob=await r.blob();if(!authorized())return;const url=URL.createObjectURL(blob),link=el('a','');link.href=url;link.download='Plantilla-Trofeu.xlsx';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},
     loadExisting:id=>request('/api/plantillas/existing?team='+encodeURIComponent(id),'GET',undefined,token),
-    readWorkbook:async bytes=>{const response=await fetch('/api/plantillas/preview',{method:'POST',headers:{'Content-Type':'application/octet-stream',Authorization:'Bearer '+token},body:bytes,cache:'no-store'});if(!response.ok)throw Error('Excel rechazado ('+response.status+')');return response.json()},
+    readWorkbook:async bytes=>{const response=await fetch('/api/plantillas/preview',{method:'POST',headers:{'Content-Type':'application/octet-stream',Authorization:'Bearer '+token},body:bytes,cache:'no-store'});if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(error.message||'Excel rechazado ('+response.status+')')}return response.json()},
     client:{rpc:async(name,args)=>({data:await request('/sandbox/rest/v1/rpc/'+name,'POST',args,token),error:null})}});
   }catch(e){mounted=false;host.textContent='No se pudo abrir el importador: '+e.message}
  };

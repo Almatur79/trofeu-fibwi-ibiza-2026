@@ -725,17 +725,22 @@ class Handler(BaseHTTPRequestHandler):
                         raise ApiError(403,'El dorsal debe ser de un partido activo de tu campo.')
                     existing=db.execute('select payload from players where id=?',(key,)).fetchone()
                     if existing:
-                        return json.loads(existing['payload'])
+                        saved=json.loads(existing['payload'])
+                        return {**saved,'full_name':f'Dorsal {saved["shirt_number"]}'}
                 alojado.store_player(db,player)
             db.execute('insert into players values (?,?,?) on conflict(id) do update set payload=excluded.payload',(key,team,json.dumps(player)))
             if self.server.integrated:
                 self.audit(db,user,'Dorsal · '+key)
         return player
 
-    def roster_existing(self,team):
+    def authorize_roster(self):
         user,token=self.authenticate()
         if user['role']!='superadmin' or not self.server.integrated or self.server.auth_url!='https://xlazediodcplxnkusakb.supabase.co/auth/v1':
             raise ApiError(403,'Solo superadministración de pruebas.')
+        return token
+
+    def roster_existing(self,team):
+        token=self.authorize_roster()
         if not isinstance(team,str) or not __import__('re').fullmatch(r'[A-Za-z0-9_-]{1,100}',team):
             raise ApiError(400,'Equipo inválido.')
         result={}
@@ -750,9 +755,7 @@ class Handler(BaseHTTPRequestHandler):
         return result
 
     def roster_preview(self):
-        user,_=self.authenticate()
-        if user['role']!='superadmin' or not self.server.integrated or self.server.auth_url!='https://xlazediodcplxnkusakb.supabase.co/auth/v1':
-            raise ApiError(403,'Solo superadministración de pruebas.')
+        self.authorize_roster()
         if self.headers.get_content_type()!='application/octet-stream':
             raise ApiError(415,'Se requiere un archivo XLSX.')
         try:
@@ -767,16 +770,16 @@ class Handler(BaseHTTPRequestHandler):
             if len(raw)!=size:
                 raise ValueError('Archivo incompleto')
             return read_roster_workbook(raw)
+        except ValueError as exc:
+            detail=str(exc)
+            if detail.startswith(('Jugadores · fila ','Entrenadores · fila ')):
+                raise ApiError(422,detail) from None
+            raise ApiError(422,'Excel inválido o no admitido.') from None
         except Exception:
             raise ApiError(422,'Excel inválido o no admitido.') from None
 
-    def roster_rpc(self,body):
-        user,token=self.authenticate()
-        if user['role']!='superadmin' or not self.server.integrated:
-            raise ApiError(403,'Solo superadministración de pruebas.')
-        origin=self.server.auth_url or ''
-        if origin!='https://xlazediodcplxnkusakb.supabase.co/auth/v1':
-            raise ApiError(403,'Proyecto de pruebas incorrecto.')
+    def roster_rpc(self,body,token):
+        origin=self.server.auth_url
         if set(body)!={'p_team','p_category','p_players','p_coaches'}:
             raise ApiError(400,'Formato de importación incorrecto.')
         for key in ('p_players','p_coaches'):
@@ -987,6 +990,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(self.content(self.body() if method=='POST' else None,manage=True))
             if method=='GET' and path=='/api/contenidos':
                 return self.json(self.content())
+        if method=='GET' and path=='/api/plantillas/template':
+            self.authorize_roster()
+            from roster_xlsx import roster_template
+            return self.send(200,roster_template(),
+                             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                             'Plantilla-Trofeu.xlsx')
         if method=='GET' and path=='/api/plantillas/existing':
             return self.json(self.roster_existing(parse_qs(url.query).get('team',[''])[0]))
         if method=='POST' and path=='/api/plantillas/preview':
@@ -1017,10 +1026,8 @@ class Handler(BaseHTTPRequestHandler):
         if method=='POST' and path.startswith('/sandbox/rest/v1/rpc/'):
             action=path.rsplit('/',1)[1]
             if action=='import_roster':
-                user,_=self.authenticate()
-                if user['role']!='superadmin' or not self.server.integrated or self.server.auth_url!='https://xlazediodcplxnkusakb.supabase.co/auth/v1':
-                    raise ApiError(403,'Solo superadministración de pruebas.')
-                return self.json(self.roster_rpc(self.body(max_bytes=1_048_576)))
+                token=self.authorize_roster()
+                return self.json(self.roster_rpc(self.body(max_bytes=1_048_576),token))
             if action=='update_test_field_assignment':
                 return self.json(self.update_assignment(self.body()))
             if self.server.integrated and action=='adjudicate_match':
@@ -1116,7 +1123,11 @@ class Handler(BaseHTTPRequestHandler):
                         allowed={r[k] for r in rows.values() if user['role'] in SPORT or r['pitch_id'] in fields
                                  for k in ('home_team_id','away_team_id')}
                         all_players=[json.loads(r['payload']) for r in db.execute('select payload from players')]
-                        return self.json([p for p in all_players if p['team_id'] in allowed and p['team_id'] in ids])
+                        visible=[p for p in all_players if p['team_id'] in allowed and p['team_id'] in ids]
+                        if self.server.integrated and user['role']=='field_operator':
+                            visible=[{'id':p['id'],'team_id':p['team_id'],'shirt_number':p['shirt_number'],
+                                      'full_name':f'Dorsal {p["shirt_number"]}'} for p in visible]
+                        return self.json(visible)
                     return self.json([json.loads(r['payload']) for r in values])
             with connect(self.server.db_path) as db:
                 db.execute('begin')

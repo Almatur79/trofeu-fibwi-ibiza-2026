@@ -61,13 +61,19 @@ def store_bracket(db,rows):
 
 
 def store_player(db,player):
-    db.execute("""insert into public.players(id,team_id,full_name,shirt_number)
-        values (?,?,?,?) on conflict(id) do update set full_name=excluded.full_name""",
-        (mapped_id('player',player['id']),player['team_id'],player['full_name'],player['shirt_number']))
+    row=db.execute("""insert into public.players(id,team_id,full_name,shirt_number)
+        values (?,?,?,?) on conflict(team_id,shirt_number) do update set full_name=excluded.full_name
+        returning id""",
+        (mapped_id('player',player['id']),player['team_id'],player['full_name'],player['shirt_number'])).fetchone()
+    player['public_id']=str(row['id'])
 
 
 def store_event(db,item):
-    player_id=mapped_id('player',item['player_id']) if item['player_id'] else None
+    player_id=None
+    if item['player_id']:
+        row=db.execute("select payload::jsonb->>'public_id' as public_id from players where id=?",
+                       (item['player_id'],)).fetchone()
+        player_id=(row and row['public_id']) or mapped_id('player',item['player_id'])
     key=mapped_id('event',item['id'])
     if item['cancelled_at']:
         db.execute('update public.match_events set cancelled_at=?,cancelled_by=? where id=?',

@@ -1,7 +1,8 @@
 import unittest
 from io import BytesIO
 from openpyxl import Workbook
-from roster_xlsx import read_roster_workbook
+from zipfile import ZipFile
+from roster_xlsx import read_roster_workbook, roster_template
 
 def fixture(formula=False, missing=False):
     book=Workbook()
@@ -27,6 +28,23 @@ class RosterReaderTests(unittest.TestCase):
     def test_missing(self):
         with self.assertRaisesRegex(ValueError,'Falta hoja'):
             read_roster_workbook(fixture(missing=True))
+    def test_downloadable_template_round_trip(self):
+        self.assertEqual(read_roster_workbook(roster_template()), {
+            'Jugadores': [['team_id','category_id','full_name','shirt_number']],
+            'Entrenadores': [['team_id','category_id','full_name','role']],
+        })
+
+    def test_formula_outside_forged_dimensions_is_rejected(self):
+        stream=BytesIO()
+        with ZipFile(BytesIO(fixture(formula=True))) as source, ZipFile(stream,'w') as target:
+            for name in source.namelist():
+                raw=source.read(name)
+                if name=='xl/worksheets/sheet1.xml':
+                    raw=raw.replace(b'ref="A1:D2"', b'ref="A1:D1"')
+                target.writestr(name,raw)
+        with self.assertRaisesRegex(ValueError,'Jugadores · fila 2: Fórmula'):
+            read_roster_workbook(stream.getvalue())
+
     def test_size(self):
         with self.assertRaises(ValueError):
             read_roster_workbook(b'x'*(2*1024*1024+1))

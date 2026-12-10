@@ -12,6 +12,8 @@ BEGIN
  IF jsonb_array_length(p_players)>1000 OR jsonb_array_length(p_coaches)>1000 OR jsonb_array_length(p_players)+jsonb_array_length(p_coaches)=0 THEN RAISE EXCEPTION 'Tamaño incorrecto'; END IF;
  PERFORM 1 FROM public.teams WHERE id=p_team AND category_id=p_category FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Equipo o categoría incorrectos'; END IF;
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_players) x WHERE jsonb_typeof(x->'shirt_number') IS DISTINCT FROM 'number'
+    OR (x->>'shirt_number') !~ '^[1-9][0-9]?$') THEN RAISE EXCEPTION 'Dorsal inválido'; END IF;
  IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_players) x GROUP BY (x->>'shirt_number')::integer HAVING count(*)>1) THEN RAISE EXCEPTION 'Dorsal duplicado'; END IF;
  FOR r IN SELECT value FROM jsonb_array_elements(p_players) LOOP
   nm:=btrim(regexp_replace(r->>'full_name','[[:space:]]+',' ','g'));
@@ -28,10 +30,26 @@ BEGIN
   INSERT INTO public.coaches(team_id,full_name,role,published) VALUES(p_team,nm,fn,false) ON CONFLICT DO NOTHING;
   GET DIAGNOSTICS affected=ROW_COUNT; nc:=nc+affected;
  END LOOP;
+ INSERT INTO trofeu_private.players(id,team,payload)
+ SELECT team_id||'-'||shirt_number,team_id,
+        jsonb_build_object('id',team_id||'-'||shirt_number,'team_id',team_id,'shirt_number',shirt_number,
+                           'full_name',full_name,'public_id',id)::text
+ FROM public.players
+ WHERE team_id=p_team AND shirt_number IN (SELECT (x->>'shirt_number')::integer FROM jsonb_array_elements(p_players) x)
+ ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload;
  INSERT INTO public.roster_import_audit(team_id,actor_id,players_inserted,coaches_inserted) VALUES(p_team,auth.uid(),np,nc);
  RETURN jsonb_build_object('players_inserted',np,'coaches_inserted',nc);
 END $function$
 ;
 REVOKE ALL ON FUNCTION public.import_roster(text,text,jsonb,jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.import_roster(text,text,jsonb,jsonb) TO authenticated;
+REVOKE INSERT,UPDATE,DELETE,TRUNCATE ON public.coaches FROM PUBLIC,anon,authenticated;
+REVOKE SELECT ON public.players FROM PUBLIC,anon;
+-- Reconcile historical successful imports without touching results or the calendar.
+INSERT INTO trofeu_private.players(id,team,payload)
+SELECT team_id||'-'||shirt_number,team_id,
+       jsonb_build_object('id',team_id||'-'||shirt_number,'team_id',team_id,'shirt_number',shirt_number,
+                          'full_name',full_name,'public_id',id)::text
+FROM public.players WHERE shirt_number BETWEEN 1 AND 99
+ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload;
 COMMIT;

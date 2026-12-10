@@ -25,3 +25,5 @@ test('null existing payload fails closed',()=>assert.equal(previewRoster([row()]
 test('existing incompatible category fails closed',()=>assert.equal(previewRoster([row()],team,[row({category_id:'u10'})]).canConfirm,false));
 test('publication flag cannot be injected',()=>assert.equal(previewRoster([row({published:true})],team).valid[0].published,false));
 test('mixed valid and invalid rows block confirmation',()=>assert.equal(previewRoster([row(),row({shirt_number:0})],team).canConfirm,false));
+
+test('formula-like player name rejected in preview',()=>assert.equal(previewRoster([row({full_name:' =1+1 '})],team).canConfirm,false));

@@ -1,0 +1,2 @@
+# Pruebas locales 10 diciembre
+Node v22.16.0, node --test, 12 pruebas, 12 aprobadas, 0 fallos, 169.665017 ms. Copia manual local del validador con cambios 497a36b y 2fa9b36; no checkout verificado byte a byte (DNS github.com no resolvió). Casos: válido, duplicado, fórmula, existente nulo, categoría incorrecta, ocupado, dorsal 0/99/100, vacío, reimportación, privacidad. Datos ficticios. No acredita suite completa, RPC, navegador ni despliegue. Sin cambios en producción, calendario o base de datos.

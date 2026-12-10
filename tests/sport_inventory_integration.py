@@ -1,6 +1,8 @@
 """Loopback-only HTTP/PG rehearsal for a derived 143-match inventory."""
 from concurrent.futures import ThreadPoolExecutor
 import argparse
+import base64
+from io import BytesIO
 import json
 import re
 import secrets
@@ -12,6 +14,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
+from PIL import Image
 import psycopg
 from psycopg import sql
 
@@ -107,6 +110,21 @@ def run(database):
                           'body':'Control de permisos','published':False})
                 assert item['id']
             assert call('/api/contenidos')==[]
+            team=snapshot['teams'][0]['id']
+            kits_path='/api/equipaciones?team='+team
+            assert call(kits_path)=={'home_kit_url':None,'away_kit_url':None}
+            raw=BytesIO()
+            Image.new('RGBA',(400,200),(40,55,128,255)).save(raw,'PNG')
+            upload={'team':team,'home_kit_url':'data:image/png;base64,'+base64.b64encode(raw.getvalue()).decode(),
+                    'away_kit_url':None}
+            for role in ('competition','field_operator','communication','advertising'):
+                call('/api/equipaciones',role,upload,403)
+            call('/api/equipaciones','admin',{**upload,'home_kit_url':'data:image/png;base64,PHN2Zz4='},422)
+            saved=call('/api/equipaciones','admin',upload)
+            assert saved['home_kit_url'].startswith('data:image/webp;base64,')
+            assert saved==call(kits_path)
+            assert call('/api/equipaciones','superadmin',{**upload,'home_kit_url':None})=={
+                'home_kit_url':None,'away_kit_url':None}
             call('/api/planificador/change','competition',{'action':'publish','confirm':True},409)
             call('/api/planificador/competition','field_operator',expect=403)
             call('/api/planificador/competition',expect=401)
@@ -199,7 +217,7 @@ def run(database):
             call(RPC+'reopen_match_score','admin',correction,422)
             print(json.dumps({'escenario':'derivado de 143, no calendario definitivo','partidos':143,
                              'eliminatorias':29,'grupos':len(ranking),'roles':len(ROLES),'db_role':'trofeu_worker',
-                             'actas_simultaneas':2,'goles_persistidos':2,'discrepancias':0},ensure_ascii=False))
+                             'actas_simultaneas':2,'goles_persistidos':2,'equipaciones_verificadas':True,'discrepancias':0},ensure_ascii=False))
         finally:
             app.shutdown()
             worker.join()

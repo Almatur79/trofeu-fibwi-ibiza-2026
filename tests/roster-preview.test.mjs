@@ -27,3 +27,8 @@ test('publication flag cannot be injected',()=>assert.equal(previewRoster([row({
 test('mixed valid and invalid rows block confirmation',()=>assert.equal(previewRoster([row(),row({shirt_number:0})],team).canConfirm,false));
 
 test('formula-like player name rejected in preview',()=>assert.equal(previewRoster([row({full_name:' =1+1 '})],team).canConfirm,false));
+
+test('invalid saved row blocks importing a different dorsal',()=>{
+ for(const bad of [{shirt_number:100},{full_name:null},{full_name:'=1+1'}])
+  assert.equal(previewRoster([row({shirt_number:8})],team,[row(bad)]).canConfirm,false);
+});

@@ -173,7 +173,7 @@ func reserveOperations(next http.Handler, publicLimit, loginLimit, privateLimit 
 func publicOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/", "/index.html", "/api/publico", "/api/contenidos", "/planner-core.js", "/planner-ui.js",
+		case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/equipaciones", "/planner-core.js", "/planner-ui.js",
 			"/planificador/interfaz.js", "/planificador/estilos.css":
 			if (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
 				r.Header.Get("Authorization") == "" {

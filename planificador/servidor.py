@@ -35,7 +35,8 @@ ACTIONS={'move':'Mover partido','swap':'Intercambiar partidos','shift':'Cambio m
 INITIAL={'book':BASE['partidos'],'locks':[],'closures':[]}
 TEST_ACCOUNTS={'admin@trofeu.test':'admin','superadmin@trofeu.test':'superadmin','campo@trofeu.test':'field_operator'}
 FIELD_IDS={r['id'] for r in rest_rows('pitches',None)}
-STATIC={'/lib/roster-admin.mjs':('lib/roster-admin.mjs','text/javascript; charset=utf-8'),
+STATIC={'/lib/kit-image.mjs':('lib/kit-image.mjs','text/javascript; charset=utf-8'),
+        '/lib/roster-admin.mjs':('lib/roster-admin.mjs','text/javascript; charset=utf-8'),
         '/lib/roster-workbook.mjs':('lib/roster-workbook.mjs','text/javascript; charset=utf-8'),
         '/lib/roster-sheet.mjs':('lib/roster-sheet.mjs','text/javascript; charset=utf-8'),
         '/lib/roster-preview.mjs':('lib/roster-preview.mjs','text/javascript; charset=utf-8'),
@@ -750,6 +751,34 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(403,'Solo superadministración de pruebas.')
         return token
 
+    def team_kits(self,team,body=None):
+        if not self.server.integrated:
+            raise ApiError(404,'Equipaciones no disponibles.')
+        user=None
+        if body is not None:
+            user,_=self.authenticate()
+            if user['role'] not in EDITORS:
+                raise ApiError(403,'Solo dirección puede editar equipaciones.')
+            if set(body)!={'team','home_kit_url','away_kit_url'}:
+                raise ApiError(400,'Formato de equipaciones inválido.')
+            from equipaciones import normalize_kit
+            try:
+                home,away=(normalize_kit(body[key]) for key in ('home_kit_url','away_kit_url'))
+            except ValueError as exc:
+                raise ApiError(422,str(exc)) from exc
+        with connect(self.server.db_path) as db:
+            db.execute('begin immediate' if user else 'begin')
+            if not isinstance(team,str) or not db.execute('select 1 from public.teams where id=?',(team,)).fetchone():
+                raise ApiError(404,'Equipo desconocido.')
+            if user:
+                self.recheck_role(db,user)
+                db.execute("""insert into public.team_kits(team_id,home_kit_url,away_kit_url) values (?,?,?)
+                    on conflict(team_id) do update set home_kit_url=excluded.home_kit_url,
+                        away_kit_url=excluded.away_kit_url, updated_at=clock_timestamp()""",(team,home,away))
+                self.audit(db,user,'Equipaciones · '+team)
+            row=db.execute('select home_kit_url,away_kit_url from public.team_kits where team_id=?',(team,)).fetchone()
+            return dict(row) if row else {'home_kit_url':None,'away_kit_url':None}
+
     def roster_existing(self,team):
         token=self.authorize_roster()
         if not isinstance(team,str) or not __import__('re').fullmatch(r'[A-Za-z0-9_-]{1,100}',team):
@@ -1012,6 +1041,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(self.content(self.body() if method=='POST' else None,manage=True))
             if method=='GET' and path=='/api/contenidos':
                 return self.json(self.content())
+        if method=='GET' and path=='/api/equipaciones':
+            return self.json(self.team_kits(parse_qs(url.query).get('team',[''])[0]))
+        if method=='POST' and path=='/api/equipaciones':
+            body=self.body(max_bytes=370_000)
+            return self.json(self.team_kits(body.get('team'),body))
         if method=='GET' and path=='/api/plantillas/template':
             self.authorize_roster()
             from roster_xlsx import roster_template

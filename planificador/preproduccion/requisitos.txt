@@ -1,1 +1,2 @@
 psycopg[binary]==3.2.13
+pillow==13.0.0

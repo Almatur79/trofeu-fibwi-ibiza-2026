@@ -1,7 +1,9 @@
 FROM python:3.12-slim
 WORKDIR /app
 COPY planificacion/requirements.txt planificador/preproduccion/requisitos.txt /requirements/
-RUN pip install --no-cache-dir -r /requirements/requirements.txt -r /requirements/requisitos.txt
+RUN --mount=type=secret,id=proxy_ca \
+    if [ -f /run/secrets/proxy_ca ]; then export PIP_CERT=/run/secrets/proxy_ca; fi; \
+    pip install --no-cache-dir -r /requirements/requirements.txt -r /requirements/requisitos.txt
 COPY index.html planner-core.js planner-ui.js ./
 COPY lib/ lib/
 RUN python -c "from pathlib import Path; import re; p=Path('index.html'); s=p.read_text(); s=re.sub(r'https://[a-z0-9]+[.]supabase[.]co/(rest|auth)/v1/',r'/sandbox/\1/v1/',s); s=re.sub(r'sb_publishable_[A-Za-z0-9_-]+','',s); p.write_text(s)"

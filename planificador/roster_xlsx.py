@@ -33,6 +33,8 @@ def read_roster_workbook(raw):
         entries=archive.infolist()
         if len(entries)>200 or sum(e.file_size for e in entries)>16*1024*1024:
             raise ValueError('Archivo comprimido demasiado grande')
+        if len({entry.filename for entry in entries}) != len(entries):
+            raise ValueError('Archivo con entradas duplicadas')
         if any(e.flag_bits & 1 for e in entries):
             raise ValueError('Archivo cifrado no admitido')
         if any('vbaproject' in e.filename.lower() for e in entries):
@@ -40,6 +42,8 @@ def read_roster_workbook(raw):
     book=load_workbook(BytesIO(raw),read_only=True,data_only=False,keep_links=False)
     try:
         result={}
+        if set(book.sheetnames)-SHEETS.keys() or len(set(book.sheetnames))!=len(book.sheetnames):
+            raise ValueError('El archivo contiene hojas adicionales o duplicadas')
         for name in SHEETS:
             if name not in book.sheetnames:
                 raise ValueError('Falta hoja '+name)

@@ -45,6 +45,16 @@ class RosterReaderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Jugadores · fila 2: Fórmula'):
             read_roster_workbook(stream.getvalue())
 
+    def test_unexpected_sheet_is_rejected(self):
+        from openpyxl import load_workbook
+        book=load_workbook(BytesIO(fixture()))
+        book.create_sheet('Oculta')['A1']='=1+1'
+        stream=BytesIO()
+        book.save(stream)
+        book.close()
+        with self.assertRaisesRegex(ValueError,'hojas adicionales'):
+            read_roster_workbook(stream.getvalue())
+
     def test_size(self):
         with self.assertRaises(ValueError):
             read_roster_workbook(b'x'*(2*1024*1024+1))

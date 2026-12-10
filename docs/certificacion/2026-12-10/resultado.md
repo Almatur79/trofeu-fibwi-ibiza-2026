@@ -1,6 +1,6 @@
 # Certificación interna del 10 de diciembre de 2026
 
-**NO APTO para producción.** Base Git `3c458e1`. Implementación del importador `c12ab98`. Se conservan el calendario y los resultados oficiales. Las escrituras de prueba se hicieron en una reconstrucción local o en bases temporales. Las comprobaciones alojadas fueron de lectura.
+**NO APTO para producción.** Base Git `3c458e1`. Implementación del importador `c12ab98` y comprobaciones de estructura XLSX `3ff0ed5`. Se conservan el calendario y los resultados oficiales. Las escrituras de prueba se hicieron en una reconstrucción local o en bases temporales. Las comprobaciones alojadas fueron de lectura.
 
 ## Importador Excel
 
@@ -13,7 +13,7 @@
 | Ensayo | Superadas | Fallidas en la ejecución final |
 | --- | ---: | ---: |
 | `node --test tests/*.test.mjs planner-core.test.cjs` | 65 | 0 |
-| `python -m unittest discover -s planificador -p 'test_*.py'` | 14 | 0 |
+| `python -m unittest discover -s planificador -p 'test_*.py'` | 15 | 0 |
 | `python planificador/pruebas.py` | 18 | 0 |
 | `python planificador/fiabilidad/pruebas.py` | 7 | 0 |
 | Regresión de importación SQL en PostgreSQL 17 con reversión | 1 | 0 |
@@ -26,7 +26,7 @@ Las primeras ejecuciones manuales del adaptador PostgreSQL necesitaron corregir 
 
 ## Infraestructura y bloqueos
 
-- Render señaló activo el commit `0a23fe2`. Los cambios de este bloque están en GitHub. La nueva versión no se desplegó ni se aplicó el SQL corregido al proyecto alojado.
+- Render señaló activo el commit `0a23fe2`, con despliegue automático desactivado y plan Free. Los cambios de este bloque están en GitHub. La nueva versión no se desplegó ni se aplicó el SQL corregido al proyecto alojado.
 - Supabase de preproducción tenía 146 partidos, sin horarios públicos, jugadores ni técnicos registrados. El RPC de importación existía. También existían el control SQL de resultado nulo y la comprobación de categoría en la resolución de origen. Se confirmó que había concesiones directas de lectura de jugadores al rol anónimo y de inserción de técnicos al rol autenticado. Las políticas RLS también intervienen en el acceso efectivo.
 - El ejecutor recibió HTTP 403 del proxy al intentar alcanzar la URL de Render. Falta acceso HTTPS desde el entorno de verificación al dominio `trofeu-ibiza-preproduccion.onrender.com` y una sesión de invitación con cuentas sintéticas para comprobar el recorrido real. Chromium local y PostgreSQL local prueban capas distintas. El recorrido combinado con GoTrue y PostgREST alojados, los seis perfiles en Render y dispositivos físicos quedan pendientes.
 - El frontend, la pasarela y el arranque histórico contienen validaciones de inventario de 146. No se ha comprobado el funcionamiento con el inventario definitivo de 143. La validación no requiere importar ni modificar ese calendario.

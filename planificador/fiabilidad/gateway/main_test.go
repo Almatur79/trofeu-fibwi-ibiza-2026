@@ -12,8 +12,38 @@ import (
 	"time"
 )
 
+func snapshotJSON(count int) string {
+	rows := make([]string, count)
+	for i := range rows {
+		rows[i] = fmt.Sprintf(`{"id":"test-%d"}`, i)
+	}
+	return fmt.Sprintf(`{"matchCount":%d,"matches":[%s]}`, count, strings.Join(rows, ","))
+}
+
+func TestSnapshotInventoryContract(t *testing.T) {
+	for _, test := range []struct {
+		body string
+		want int
+	}{
+		{snapshotJSON(143), 200}, {snapshotJSON(146), 200},
+		{`{"matchCount":143,"matches":[{"id":"a"}]}`, 503},
+		{`{"matchCount":2,"matches":[{"id":"a"},{"id":"a"}]}`, 503},
+	} {
+		up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			fmt.Fprint(w, test.body)
+		}))
+		f := &feed{origin: up.URL, client: up.Client()}
+		out := httptest.NewRecorder()
+		f.ServeHTTP(out, httptest.NewRequest(http.MethodGet, "/api/publico", nil))
+		up.Close()
+		if out.Code != test.want {
+			t.Fatalf("snapshot: got %d, want %d", out.Code, test.want)
+		}
+	}
+}
+
 func TestSnapshotCompressionAndFailure(t *testing.T) {
-	body := `{"matches":[` + strings.Repeat(`{},`, 145) + `{}]}`
+	body := snapshotJSON(146)
 	var failed atomic.Bool
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

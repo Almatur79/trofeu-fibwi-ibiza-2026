@@ -67,10 +67,20 @@ func (f *feed) refresh() (_ *snapshot, err error) {
 		return nil, fmt.Errorf("invalid feed size: %d bytes: %v", len(body), err)
 	}
 	var value struct {
-		Matches []json.RawMessage `json:"matches"`
+		Count   int `json:"matchCount"`
+		Matches []struct {
+			ID string `json:"id"`
+		} `json:"matches"`
 	}
-	if err = json.Unmarshal(body, &value); err != nil || len(value.Matches) != 146 {
+	if err = json.Unmarshal(body, &value); err != nil || value.Count < 1 || value.Count != len(value.Matches) {
 		return nil, fmt.Errorf("invalid match snapshot")
+	}
+	ids := make(map[string]bool, value.Count)
+	for _, match := range value.Matches {
+		if match.ID == "" || ids[match.ID] {
+			return nil, fmt.Errorf("invalid match identifier")
+		}
+		ids[match.ID] = true
 	}
 	var zipped bytes.Buffer
 	zw := gzip.NewWriter(&zipped)

@@ -1,7 +1,8 @@
 """Adapter between the planner's validated state and the hosted competition tables."""
+from datetime import datetime
 from uuid import UUID, uuid5
 
-from modelo import rest_rows
+from modelo import MATCHES, MIDNIGHT, SPANS, rest_rows
 
 NAMESPACE = UUID('2eaa151a-835a-4da5-8cee-47ce4cab3640')
 SITES = {'putxet','josep','rafel'}
@@ -19,6 +20,52 @@ PITCHES = {hosted_pitch(p['id']):p['id'] for p in rest_rows('pitches',None)}
 
 def mapped_id(kind,key):
     return str(uuid5(NAMESPACE,kind+':'+key))
+
+
+def match_inventory(db):
+    """Read the active fixtures and their published assignments, without writing them."""
+    rows={}
+    for record in db.execute("""select id,category_id,phase,group_name,home_team_id,away_team_id,
+        home_source,away_source,kickoff_at,pitch_id,venue,status,scoring_mode,home_score,away_score,
+        home_penalties,away_penalties,home_fair_play,away_fair_play,updated_at
+        from public.matches order by id"""):
+        row=dict(record)
+        for key in ('kickoff_at','updated_at'):
+            if row[key] is not None:
+                row[key]=row[key].isoformat()
+        row['pitch_id']=PITCHES.get(row['pitch_id'],row['pitch_id'])
+        rows[row['id']]=row
+    if not rows:
+        raise ValueError('Inventario deportivo vacío.')
+    return rows
+
+
+
+def supports_historical_schedule(fixtures):
+    if fixtures.keys()!=MATCHES.keys():
+        return False
+    structural=('category_id','phase','group_name','home_source','away_source')
+    for mid,current in fixtures.items():
+        fields=structural+('home_team_id','away_team_id') if current['phase']=='group' else structural
+        if any(current.get(key)!=MATCHES[mid].get(key) for key in fields):
+            return False
+    return True
+
+
+def published_slots(fixtures):
+    slots={}
+    for mid,row in fixtures.items():
+        when,pitch=row['kickoff_at'],row['pitch_id']
+        if not when or pitch not in PITCHES.values():
+            continue
+        minute=int((datetime.fromisoformat(when).astimezone(MIDNIGHT.tzinfo)-MIDNIGHT).total_seconds()//60)
+        day,clock=divmod(minute,1440)
+        if not 0<=day<=2:
+            continue
+        window=next((i for i,(d,start,stop) in enumerate(SPANS) if d==day and start<=clock<stop),-1)
+        venue,field=pitch.rsplit('-',1)
+        slots[mid]=[minute,window,venue,int(field)]
+    return slots
 
 
 def add_revisions(db,rows):

@@ -72,7 +72,7 @@ export async function mountPlanner(host,token,language){
  const filter={day:'0',site:'',field:'',category:''};
  async function refresh(){
   state=await (await req('state')).json();
-  if(state.edit)competition=await (await req('competition')).json();
+  if(state.sporting??state.edit)competition=await (await req('competition')).json();
   render();
  }
  async function run(action,details={}){
@@ -244,7 +244,7 @@ export async function mountPlanner(host,token,language){
    },'planner-primary'));
   }
   host.append(actions);
-  if(state.edit&&competition)host.append(renderDirection());
+  if((state.sporting??state.edit)&&competition)host.append(renderDirection());
   if(state.edit&&state.book[selection]){
    const [t,,v,p]=state.book[selection],panel=node('fieldset');
    panel.append(node('legend',tr(26)+' · '+name(selection)));

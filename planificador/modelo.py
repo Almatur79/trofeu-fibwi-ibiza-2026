@@ -60,12 +60,13 @@ def label(m,k):
         return ('Ganador de ' if kind=='W' else 'Perdedor de ')+i
     return s[:-1]+'.º grupo '+s[-1]
 
-def metadata():
+def metadata(fixtures=None):
+    fixtures=MATCHES if fixtures is None else fixtures
     return {'fields':[{'id':field_id(v,p),'label':field_label(v,p),'site':v,'pitch':p} for v,p in ZONES],
             'sites':VENUES,'categories':DATA['categories'],'teams':{i:t['name'] for i,t in TEAMS.items()},'windows':SPANS,
             'matches':{i:{'home':label(m,'home'),'away':label(m,'away'),'category':m['category_id'],
-                          'phase':PHASE[m['phase']],'minutes':LENGTH[i],
-                          'regulated':43 if m['category_id'] in F11 else 39} for i,m in MATCHES.items()}}
+                          'phase':PHASE[m['phase']],'minutes':block(m,BASE['ajustes']),
+                          'regulated':43 if m['category_id'] in F11 else 39} for i,m in fixtures.items()}}
 
 def parse_slot(mid,t,v,p):
     if mid not in MATCHES or type(t) is not int or not 0<=t<4320 or type(v) is not str or type(p) is not int or (v,p) not in ZONES:

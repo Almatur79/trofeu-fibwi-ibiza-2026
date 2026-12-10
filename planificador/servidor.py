@@ -207,14 +207,14 @@ class Handler(BaseHTTPRequestHandler):
         with connect(self.server.db_path) as db:
             db.execute('begin')
             book,scores,official=self.competition(db)
-            matches,groups=matches_with_results(book,scores,official)
+            matches,groups=self.competition_rows(db,book,scores,official)
             if self.server.integrated:
                 alojado.add_revisions(db,matches)
             catalogue={}
             for kind in ('categories','teams','venues','pitches'):
                 catalogue[kind]=[json.loads(row['payload']) for row in
                     db.execute('select payload from catalog where kind=? order by id',(kind,))]
-            report={**catalogue,'matches':list(matches.values()),
+            report={**catalogue,'matchCount':len(matches),'matches':list(matches.values()),
                     'groups':[{'category':g['category'],'group':g['group'],'complete':g['complete'],
                        'order':[r['team'] for r in g['rows']],
                        'unresolved':[r['team'] for r in g['rows'] if r['unresolved']]}
@@ -440,12 +440,16 @@ class Handler(BaseHTTPRequestHandler):
         official={r['id']:json.loads(r['payload']) for r in db.execute('select * from official')}
         return json.loads(p) if p else None,scores,official
 
+    def competition_rows(self,db,book,scores,official):
+        fixtures=alojado.match_inventory(db) if self.server.integrated else None
+        return matches_with_results(book,scores,official,fixtures)
+
     def competition_state(self):
         self.authenticate(admin=True)
         with connect(self.server.db_path) as db:
             db.execute('begin')
             book,scores,official=self.competition(db)
-        rows,groups=matches_with_results(book,scores,official)
+            rows,groups=self.competition_rows(db,book,scores,official)
         return {'published':book is not None,'matches':list(rows.values()),'groups':list(groups.values())}
 
     def assigned_fields(self,db,user):
@@ -489,7 +493,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def update_score(self,mid,body,expected=None,require_revision=False,field=False):
         user,_=self.authenticate(admin=not field)
-        if not isinstance(mid,str) or mid not in MATCHES:
+        if not isinstance(mid,str):
             raise ApiError(400,'Partido inválido.')
         with connect(self.server.db_path) as db:
             db.execute('begin immediate')
@@ -498,12 +502,14 @@ class Handler(BaseHTTPRequestHandler):
             if require_revision and (type(expected) is not int or rev!=expected):
                 raise ApiError(409,'Hay una revisión más reciente. Actualiza el borrador.')
             book,scores,official=self.competition(db)
+            rows,_=self.competition_rows(db,book,scores,official)
+            current=rows.get(mid)
+            if not current:
+                raise ApiError(400,'Partido inválido.')
             if book is None:
                 raise ApiError(422,'Publica el calendario de pruebas antes de registrar resultados.')
-            rows,_=matches_with_results(book,scores,official)
             if self.server.integrated and not require_revision:
                 alojado.add_revisions(db,rows)
-            current=rows[mid]
             if not self.can_manage(db,user,current):
                 raise ApiError(403,'Partido fuera de tu asignación.')
             if field and current['status']=='scheduled' and body.get('status')=='live':
@@ -532,7 +538,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(422,str(exc)) from exc
             if self.server.integrated:
                 scores[mid]=payload
-                alojado.store_results(db,matches_with_results(book,scores,official)[0],mid)
+                alojado.store_results(db,self.competition_rows(db,book,scores,official)[0],mid)
             db.execute('insert into scores values (?,?) on conflict(id) do update set payload=excluded.payload',(mid,json.dumps(payload)))
             db.execute('update workspace set revision=? where id=1',(rev+1,))
             db.execute('insert into history(revision,actor,action) values (?,?,?)',(rev+1,user['id'],'Marcador · '+mid))
@@ -544,7 +550,7 @@ class Handler(BaseHTTPRequestHandler):
             db.execute('begin immediate')
             self.recheck_role(db,user)
             book,scores,official=self.competition(db)
-            rows,_=matches_with_results(book,scores,official)
+            rows,_=self.competition_rows(db,book,scores,official)
             key=body.get('p_event_id' if cancel else 'request_id')
             if not isinstance(key,str) or not 1<=len(key)<=80:
                 raise ApiError(400,'Identificador de acta inválido.')
@@ -587,7 +593,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.server.integrated:
                 alojado.store_event(db,item)
                 scores[mid]=payload
-                alojado.store_results(db,matches_with_results(book,scores,official)[0],mid)
+                alojado.store_results(db,self.competition_rows(db,book,scores,official)[0],mid)
             db.execute('update scores set payload=? where id=?',(json.dumps(payload),mid))
             rev=db.execute('select revision from workspace where id=1').fetchone()['revision']+1
             db.execute('update workspace set revision=? where id=1',(rev,))
@@ -604,15 +610,18 @@ class Handler(BaseHTTPRequestHandler):
             return False
 
     def clear_dependencies(self,db,mid,scores,official):
-        fixture=MATCHES[mid]
-        for other,result in scores.items():
-            target=MATCHES[other]
+        fixtures=alojado.match_inventory(db) if self.server.integrated else MATCHES
+        fixture=fixtures.get(mid)
+        if not fixture:
+            raise ApiError(400,'Partido inválido.')
+        for other,target in fixtures.items():
+            result=scores.get(other,target)
             if target['category_id']!=fixture['category_id'] or other==mid:
                 continue
             sources=(target['home_source'],target['away_source'])
             depends=(fixture['phase']=='group' and target['phase']!='group') or (
                 'W:'+mid in sources or 'L:'+mid in sources)
-            if depends and (result['status']!='scheduled' or result.get('home_score') is not None):
+            if depends and (result.get('status','scheduled')!='scheduled' or result.get('home_score') is not None):
                 raise ApiError(422,'No se puede rectificar una fase si ya ha comenzado un cruce dependiente.')
         if fixture['phase']=='group':
             key=fixture['category_id']+'-'+fixture['group_name']
@@ -633,7 +642,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(422,'Causa o equipo sancionado inválidos.')
         if not isinstance(reference,str) or not 5<=len(reference.strip())<=260:
             raise ApiError(422,'Indica la referencia de la resolución del Comité.')
-        if not isinstance(mid,str) or mid not in MATCHES:
+        if not isinstance(mid,str):
             raise ApiError(400,'Partido inválido.')
         with connect(self.server.db_path) as db:
             db.execute('begin immediate')
@@ -641,8 +650,10 @@ class Handler(BaseHTTPRequestHandler):
             book,scores,official=self.competition(db)
             if book is None:
                 raise ApiError(422,'El partido debe pertenecer al calendario publicado.')
-            rows=alojado.add_revisions(db,matches_with_results(book,scores,official)[0])
-            row=rows[mid]
+            rows=alojado.add_revisions(db,self.competition_rows(db,book,scores,official)[0])
+            row=rows.get(mid)
+            if not row:
+                raise ApiError(400,'Partido inválido.')
             if not self.same_revision(row['updated_at'],expected):
                 raise ApiError(409,'Marcador desactualizado.')
             if not row['home_team_id'] or not row['away_team_id']:
@@ -658,7 +669,7 @@ class Handler(BaseHTTPRequestHandler):
                      winner+'_score':winner_goals if preserve else 3,
                      side+'_score':loser_goals if preserve else 0,'updated_at':datetime.now(timezone.utc).isoformat()}
             scores[mid]=payload
-            alojado.store_results(db,matches_with_results(book,scores,official)[0],mid)
+            alojado.store_results(db,self.competition_rows(db,book,scores,official)[0],mid)
             db.execute('insert into scores values (?,?) on conflict(id) do update set payload=excluded.payload',
                        (mid,json.dumps(payload)))
             db.execute('insert into corrections(match_id,actor,reason,prior_score,prior_group) values (?,?,?,?,?)',
@@ -672,7 +683,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(403,'La rectificación requiere dirección.')
         if self.server.integrated and (not isinstance(reason,str) or not 5<=len(reason.strip())<=300):
             raise ApiError(422,'Indica el motivo de la rectificación.')
-        if not isinstance(mid,str) or mid not in MATCHES:
+        if not isinstance(mid,str):
             raise ApiError(400,'Partido inválido.')
         with connect(self.server.db_path) as db:
             db.execute('begin immediate')
@@ -688,7 +699,7 @@ class Handler(BaseHTTPRequestHandler):
                      'updated_at':datetime.now(timezone.utc).isoformat()}
             if self.server.integrated:
                 scores[mid]=payload
-                alojado.store_results(db,matches_with_results(book,scores,official)[0],mid)
+                alojado.store_results(db,self.competition_rows(db,book,scores,official)[0],mid)
                 db.execute('insert into corrections(match_id,actor,reason,prior_score,prior_group) values (?,?,?,?,?)',
                            (mid,user['id'],reason.strip(),json.dumps(row),json.dumps(previous_order)))
             db.execute('update scores set payload=? where id=?',(json.dumps(payload),mid))
@@ -719,7 +730,7 @@ class Handler(BaseHTTPRequestHandler):
                 if field:
                     mid=body.get('match')
                     book,scores,official=self.competition(db)
-                    rows,_=matches_with_results(book,scores,official)
+                    rows,_=self.competition_rows(db,book,scores,official)
                     match=rows.get(mid) if isinstance(mid,str) else None
                     if not match or not self.can_manage(db,user,match) or team not in (match['home_team_id'],match['away_team_id']) or match['status'] not in ('live','halftime'):
                         raise ApiError(403,'El dorsal debe ser de un partido activo de tu campo.')
@@ -816,7 +827,9 @@ class Handler(BaseHTTPRequestHandler):
             db.execute('begin immediate')
             self.recheck_role(db,user)
             book,scores,official=self.competition(db)
-            table=standings(c,g,scores,{})
+            fixtures=alojado.match_inventory(db) if self.server.integrated else MATCHES
+            effective={mid:{**row,**scores.get(mid,{})} for mid,row in fixtures.items()}
+            table=standings(c,g,effective,{},fixtures)
             expected={r['team'] for r in table['rows']}
             if not table['complete'] or len(ids)!=len(expected) or set(ids)!=expected:
                 raise ApiError(422,'El grupo debe estar completo y el orden incluir todos sus equipos.')
@@ -830,14 +843,14 @@ class Handler(BaseHTTPRequestHandler):
             tie_groups={r['team']:r['tie_group'] for r in table['rows']}
             if [tie_groups[i] for i in ids]!=[r['tie_group'] for r in table['rows']]:
                 raise ApiError(422,'Solo se puede ordenar manualmente un empate que siga sin resolver.')
-            if any(MATCHES[i]['category_id']==c and MATCHES[i]['phase']!='group' and (r['status']!='scheduled' or r.get('home_score') is not None)
-                   for i,r in scores.items()):
+            if any(r['category_id']==c and r['phase']!='group' and (r['status']!='scheduled' or r.get('home_score') is not None)
+                   for r in effective.values()):
                 raise ApiError(422,'Hay eliminatorias iniciadas en esta categoría.')
             rev=db.execute('select revision from workspace where id=1').fetchone()['revision']
             if self.server.integrated:
                 alojado.store_group(db,c,g,ids,user['id'])
                 official[c+'-'+g]=ids
-                alojado.store_bracket(db,matches_with_results(book,scores,official)[0])
+                alojado.store_bracket(db,self.competition_rows(db,book,scores,official)[0])
             db.execute('insert into official values (?,?) on conflict(id) do update set payload=excluded.payload',(c+'-'+g,json.dumps(ids)))
             db.execute('update workspace set revision=? where id=1',(rev+1,))
             db.execute('insert into history(revision,actor,action) values (?,?,?)',(rev+1,user['id'],'Clasificación · '+c+' '+g+' · '+', '.join(ids)
@@ -851,17 +864,22 @@ class Handler(BaseHTTPRequestHandler):
             row=db.execute('select * from workspace where id=1').fetchone()
             public,scores,official=self.competition(db)
             versions=[r['revision'] for r in db.execute('select revision from published_versions order by revision desc limit 30')]
+            inventory=alojado.match_inventory(db) if self.server.integrated else MATCHES
             assigned=self.assigned_fields(db,user) if user['role'] not in SPORT else set()
             history=[dict(r) for r in db.execute('select revision,actor,action,created from history order by revision desc limit 30')]
         body=json.loads(row['draft'])
         fixed={i for i,r in scores.items() if r['status']!='scheduled' or r.get('home_score') is not None}
         body['locks']=sorted(fixed|set(body['locks']))
-        issues=conflict_report(body['book'],body['closures'])
-        editor=user['role'] in SPORT
-        if not editor:
+        scheduler_supported=alojado.supports_historical_schedule(inventory)
+        if not scheduler_supported:
+            body['book']=alojado.published_slots(inventory) if public is not None else {}
+            body['locks']=[mid for mid in body['locks'] if mid in inventory]
+        issues=conflict_report(body['book'],body['closures']) if scheduler_supported else []
+        sporting_user=user['role'] in SPORT
+        if not sporting_user:
             if user['role']!='field_operator':
                 raise ApiError(403,'El calendario interno requiere un rol deportivo.')
-            if self.server.integrated:
+            if self.server.integrated and scheduler_supported:
                 body['book']=public or {}
             allowed={i for i,(_,_,v,p) in body['book'].items() if field_id(v,p) in assigned}
             body['book']={i:v for i,v in body['book'].items() if i in allowed}
@@ -872,8 +890,10 @@ class Handler(BaseHTTPRequestHandler):
             for x in issues:
                 x['matches']=list(set(x['matches']) & allowed)
             history=[]
-        return {**body,'role':user['role'],'edit':editor,'canPublish':user['role'] in EDITORS,'history':history,'conflicts':issues,
-                'revision':row['revision'],'published':row['published'] is not None,'versions':versions if editor else []}
+        return {**body,'role':user['role'],'sporting':sporting_user,'edit':sporting_user and scheduler_supported,
+                'canPublish':scheduler_supported and user['role'] in EDITORS,'history':history,'conflicts':issues,
+                'revision':row['revision'],'published':row['published'] is not None,'versions':versions if sporting_user else [],
+                'schedulerSupported':scheduler_supported}
 
     def change(self):
         user,_=self.authenticate(admin=True)
@@ -886,6 +906,8 @@ class Handler(BaseHTTPRequestHandler):
             db.execute('begin')
             current=db.execute('select * from workspace where id=1').fetchone()
             public,scores,_=self.competition(db)
+            if self.server.integrated and not alojado.supports_historical_schedule(alojado.match_inventory(db)):
+                raise ApiError(409,'La edición de horarios requiere un modelo del inventario activo.')
         if type(b.get('revision')) is not int or b['revision']!=current['revision']:
             raise ApiError(409,'Hay una revisión más reciente. Actualiza el borrador.')
         old=json.loads(current['draft'])
@@ -1008,6 +1030,9 @@ class Handler(BaseHTTPRequestHandler):
             user,_=self.authenticate()
             if user['role'] not in SPORT|{'field_operator'}:
                 raise ApiError(403,'El calendario interno requiere un rol deportivo.')
+            if self.server.integrated:
+                with connect(self.server.db_path) as db:
+                    return self.json(metadata(alojado.match_inventory(db)))
             return self.json(metadata())
         if method=='POST' and path=='/api/planificador/change':
             return self.change()
@@ -1050,7 +1075,7 @@ class Handler(BaseHTTPRequestHandler):
                 mid=self.body().get('p_match_id')
                 with connect(self.server.db_path) as db:
                     db.execute('begin')
-                    rows,_=matches_with_results(*self.competition(db))
+                    rows,_=self.competition_rows(db,*self.competition(db))
                     return self.json(isinstance(mid,str) and mid in rows and self.can_manage(db,user,rows[mid]))
         if method=='PATCH' and path=='/sandbox/rest/v1/matches':
             self.authenticate(admin=True)
@@ -1066,6 +1091,8 @@ class Handler(BaseHTTPRequestHandler):
         if method=='GET' and path=='/api/planificador/excel':
             self.authenticate(admin=True)
             data=self.state()
+            if not data['schedulerSupported']:
+                raise ApiError(409,'La exportación de horarios requiere un modelo del inventario activo.')
             if any(i['severity']=='error' for i in data['conflicts']):
                 raise ApiError(422,'Resuelve los conflictos antes de exportar.')
             with tempfile.TemporaryDirectory() as name:
@@ -1110,7 +1137,7 @@ class Handler(BaseHTTPRequestHandler):
                 query=parse_qs(url.query)
                 with connect(self.server.db_path) as db:
                     db.execute('begin')
-                    rows,_=matches_with_results(*self.competition(db))
+                    rows,_=self.competition_rows(db,*self.competition(db))
                     if table=='match_events':
                         mid=query.get('match_id',[''])[0].removeprefix('eq.')
                         if mid not in rows or not self.can_manage(db,user,rows[mid]):
@@ -1133,7 +1160,7 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute('begin')
                 public,scores,official=self.competition(db)
                 if table=='matches':
-                    matches=matches_with_results(public,scores,official)[0]
+                    matches=self.competition_rows(db,public,scores,official)[0]
                     if self.server.integrated:
                         alojado.add_revisions(db,matches)
                 if table in ('categories','teams','venues','pitches'):

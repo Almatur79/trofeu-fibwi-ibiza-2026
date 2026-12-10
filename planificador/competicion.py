@@ -6,9 +6,10 @@ from modelo import GROUPS, MATCHES, rest_rows
 
 SCORE_KEYS={'home_score','away_score','home_fair_play','away_fair_play','home_penalties','away_penalties','status','scoring_mode','updated_at'}
 
-def standings(c,g,scores,official):
+def standings(c,g,scores,official,fixtures=None):
     members=sorted(GROUPS.get((c,g),()))
-    games=[m for m in MATCHES.values() if m['phase']=='group' and (m['category_id'],m['group_name'])==(c,g)]
+    fixtures=MATCHES if fixtures is None else fixtures
+    games=[m for m in fixtures.values() if m['phase']=='group' and (m['category_id'],m['group_name'])==(c,g)]
     finished=[m for m in games if scores.get(m['id'],{}).get('status')=='finished']
     complete=bool(games) and len(finished)==len(games)
     def stats(team,subset):
@@ -52,15 +53,19 @@ def standings(c,g,scores,official):
             r['unresolved']=False
     return {'category':c,'group':g,'complete':complete,'rows':rows}
 
-def matches_with_results(book,scores,official):
-    rows={r['id']:{**r,**scores.get(r['id'],{})} for r in rest_rows('matches',book)}
-    groups={key:standings(*key,scores,official) for key in GROUPS}
+def matches_with_results(book,scores,official,fixtures=None):
+    if fixtures is None:
+        fixtures={r['id']:r for r in rest_rows('matches',book)}
+    rows={mid:{**row,**scores.get(mid,{})} for mid,row in fixtures.items()}
+    groups={key:standings(*key,rows,official,fixtures) for key in GROUPS}
     def resolved(c,source):
         if not source:
             return None
         if ':' in source:
             kind,mid=source.split(':',1)
-            match=rows[mid]
+            match=rows.get(mid)
+            if kind not in ('W','L') or not match or match['category_id']!=c:
+                raise ValueError(f'Origen eliminatorio incoherente: {c}/{source}')
             if match['status']!='finished':
                 return None
             a,b=match['home_score'],match['away_score']

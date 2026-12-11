@@ -35,7 +35,8 @@ ACTIONS={'move':'Mover partido','swap':'Intercambiar partidos','shift':'Cambio m
 INITIAL={'book':BASE['partidos'],'locks':[],'closures':[]}
 TEST_ACCOUNTS={'admin@trofeu.test':'admin','superadmin@trofeu.test':'superadmin','campo@trofeu.test':'field_operator'}
 FIELD_IDS={r['id'] for r in rest_rows('pitches',None)}
-STATIC={'/lib/kit-image.mjs':('lib/kit-image.mjs','text/javascript; charset=utf-8'),
+STATIC={'/lib/acta-pendiente.mjs':('lib/acta-pendiente.mjs','text/javascript; charset=utf-8'),
+        '/lib/kit-image.mjs':('lib/kit-image.mjs','text/javascript; charset=utf-8'),
         '/lib/roster-admin.mjs':('lib/roster-admin.mjs','text/javascript; charset=utf-8'),
         '/lib/roster-workbook.mjs':('lib/roster-workbook.mjs','text/javascript; charset=utf-8'),
         '/lib/roster-sheet.mjs':('lib/roster-sheet.mjs','text/javascript; charset=utf-8'),

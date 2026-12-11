@@ -156,6 +156,15 @@ def run(database):
                 assert current['home_score']==1 and current['away_score']==0
                 assert len(call('/sandbox/rest/v1/match_events?match_id=eq.'+match['id'],role))==1
                 status(match,role,'finished',409)
+                status(current,role,'halftime')
+                at_break=call('/sandbox/rest/v1/matches?id=eq.'+match['id'],role)[0]
+                assert at_break['status']=='halftime'
+                status(at_break,role,'live')
+                card=call(RPC+'operator_add_event',role,{'p_match_id':match['id'],'p_team_id':match['home_team_id'],
+                          'p_event_type':'yellow_card','p_minute':8,'p_request_id':'amarilla-'+match['id']})
+                call(RPC+'cancel_match_event',role,{'p_event_id':card['id']})
+                current=call('/sandbox/rest/v1/matches?id=eq.'+match['id'],role)[0]
+                assert current['home_fair_play']==0 and current['home_score']==1
                 status(current,role,'finished')
                 calls[match['id']]=(1,0,0,0)
             rev=call('/api/planificador/state','competition')['revision']
@@ -204,6 +213,10 @@ def run(database):
                             return winners[prev][0 if sign=='W' else 1]
                         return ranking[row['category_id'],source[-1]][int(source[:-1])-1]
                     a,b=[resolve(row[side+'_source']) for side in ('home','away')]
+                    if not winners:
+                        call('/api/planificador/score','competition',{'match':mid,'revision':rev,
+                             'score':{'status':'finished','home_score':1,'away_score':1,
+                                      'home_penalties':5,'away_penalties':5}},422)
                     result=save(mid,{'home_score':1,'away_score':1,'home_penalties':4,'away_penalties':5})
                     assert (result['home_team_id'],result['away_team_id'])==(a,b)
                     winners[mid]=(b,a)
@@ -217,7 +230,7 @@ def run(database):
             call(RPC+'reopen_match_score','admin',correction,422)
             print(json.dumps({'escenario':'derivado de 143, no calendario definitivo','partidos':143,
                              'eliminatorias':29,'grupos':len(ranking),'roles':len(ROLES),'db_role':'trofeu_worker',
-                             'actas_simultaneas':2,'goles_persistidos':2,'equipaciones_verificadas':True,'discrepancias':0},ensure_ascii=False))
+                             'actas_simultaneas':2,'goles_persistidos':2,'descansos_y_tarjetas':2,'penaltis_invalidos_rechazados':1,'equipaciones_verificadas':True,'discrepancias':0},ensure_ascii=False))
         finally:
             app.shutdown()
             worker.join()

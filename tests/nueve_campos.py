@@ -121,5 +121,5 @@ def run(database):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--database',choices=('trofeu_cert_nueve_campos','trofeu_cert_nueve_campos_final'),default='trofeu_cert_nueve_campos')
+    parser.add_argument('--database',choices=('trofeu_cert_nueve_campos','trofeu_cert_nueve_campos_final','trofeu_cert_nueve_campos_cierre'),default='trofeu_cert_nueve_campos')
     run(parser.parse_args().database)

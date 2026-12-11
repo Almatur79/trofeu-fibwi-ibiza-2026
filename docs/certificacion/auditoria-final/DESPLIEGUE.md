@@ -19,9 +19,10 @@ En la preproducción existente, estos pasos solo se aplicarán tras autorizació
 | 3 | [roster_coaches_schema.sql](../../../fixes/roster_coaches_schema.sql) | Solo si ambas tablas de técnicos y auditoría faltan. Ante una estructura parcialmente instalada, detén este paso y coteja la diferencia. En el entorno existente las tablas ya están instaladas. |
 | 4 | [team_kits_schema.sql](../../../fixes/team_kits_schema.sql) | Solo si falta la tabla, la política del trabajador o su permiso de escritura. La revisión de concurrencia usa el campo `updated_at` existente. |
 | 5 | [roster_import_normalization.sql](../../../fixes/roster_import_normalization.sql) | Aplica la revisión final de la función. Incluye la normalización de registros existentes, la sincronización con actas y la revocación de accesos directos. |
-| 6 | [comprobar-preproduccion.sql](comprobar-preproduccion.sql) | Comprueba total y huella idénticos, RPC intactas y permisos esperados. |
+| 6 | [knockout_penalties_regulation.sql](../../../fixes/knockout_penalties_regulation.sql) | Aplica la validación de muerte súbita después de confirmar el paso 1. Conserva una copia de ambas definiciones antes de aplicar el archivo. |
+| 7 | [comprobar-preproduccion.sql](comprobar-preproduccion.sql) | Comprueba total y huella idénticos, RPC intactas y permisos esperados. |
 
-`roster_import_atomic.sql` y `roster_shirt_range.sql` son antecedentes de la función que sustituye el paso 5. No los ejecutes después. La base integrada mantiene las operaciones deportivas detrás del servidor. Las RPC deportivas antiguas de escritura deben continuar sin permiso directo para `authenticated`.
+`roster_import_atomic.sql` y `roster_shirt_range.sql` son antecedentes de la función que sustituye el paso 5. No los ejecutes después. Si el control final devuelve una tanda archivada inválida, traslada el identificador a dirección para una rectificación autorizada. Mantén bloqueado el despliegue mientras se verifica su efecto sobre los cruces. La base integrada mantiene las operaciones deportivas detrás del servidor. Las RPC deportivas antiguas de escritura deben continuar sin permiso directo para `authenticated`.
 
 ## Despliegue y verificación
 

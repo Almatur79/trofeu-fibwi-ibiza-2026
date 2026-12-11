@@ -1,0 +1,54 @@
+{
+  "archivo": "index.html",
+  "sha256": "3ee079f5046b20db02867ac9861ab937cd91fb3fd4943e9e9955f913fe77b600",
+  "partidos": 146,
+  "equipos": 51,
+  "categorias": [
+    {
+      "id": "u9",
+      "partidos": 19,
+      "grupos": {
+        "A": 6
+      }
+    },
+    {
+      "id": "u10",
+      "partidos": 14,
+      "grupos": {
+        "A": 4
+      }
+    },
+    {
+      "id": "u11",
+      "partidos": 34,
+      "grupos": {
+        "A": 6,
+        "B": 6
+      }
+    },
+    {
+      "id": "u12",
+      "partidos": 24,
+      "grupos": {
+        "A": 4,
+        "B": 5
+      }
+    },
+    {
+      "id": "infantil",
+      "partidos": 31,
+      "grupos": {
+        "A": 5,
+        "B": 6
+      }
+    },
+    {
+      "id": "cadete",
+      "partidos": 24,
+      "grupos": {
+        "A": 5,
+        "B": 4
+      }
+    }
+  ]
+}

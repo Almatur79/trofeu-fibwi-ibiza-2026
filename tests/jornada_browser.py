@@ -22,7 +22,7 @@ from servidor import ApiError, App, Handler
 DSN_PREFIX='postgresql://postgres@127.0.0.1:55432/'
 
 
-def run(out,database):
+def run(out,database,desktop=False):
     dsn=DSN_PREFIX+database
     out.mkdir(parents=True,exist_ok=True)
     with psycopg.connect(dsn,row_factory=dict_row) as db:
@@ -83,8 +83,10 @@ def run(out,database):
                     dialog.accept()
 
                 def start(width=390):
+                    if desktop:
+                        width=1440
                     browser=pw.chromium.launch_persistent_context(profile,executable_path='/usr/bin/chromium',
-                        viewport={'width':width,'height':844},is_mobile=True,has_touch=True,args=['--no-sandbox'])
+                        viewport={'width':width,'height':900 if desktop else 844},is_mobile=not desktop,has_touch=not desktop,args=['--no-sandbox'])
                     page=browser.pages[0]
                     page.on('dialog',accept_dialog)
                     page.goto(origin)
@@ -100,7 +102,7 @@ def run(out,database):
 
                 def shot(page,name,target=None,crop=False):
                     size=page.viewport_size
-                    for width in (390,412):
+                    for width in ((1440,) if desktop else (390,412)):
                         page.set_viewport_size({**size,'width':width})
                         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(name,width)
                     page.set_viewport_size(size)
@@ -194,12 +196,14 @@ def run(out,database):
         finally:
             restarted.shutdown()
             thread.join()
-    print('Chromium: 9 JPG; 390 y 412 px; cierre, reapertura, 401, recarga y reenvío; gol y dorsal conservados tras reinicio del servidor.')
+    print('Chromium: 9 JPG; '+('1440 px, escritorio' if desktop else '390 y 412 px, móvil')+
+          '; cierre, reapertura, 401, recarga y reenvío; gol y dorsal conservados tras reinicio del servidor.')
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('images',type=Path)
-    parser.add_argument('--database',choices=('trofeu_cert_jornada_browser','trofeu_cert_jornada_browser_final','trofeu_cert_jornada_browser_capturas','trofeu_cert_jornada_browser_cierre','trofeu_cert_jornada_browser_auditoria','trofeu_cert_jornada_browser_visual'),default='trofeu_cert_jornada_browser')
+    parser.add_argument('--database',choices=('trofeu_cert_jornada_browser','trofeu_cert_jornada_browser_final','trofeu_cert_jornada_browser_capturas','trofeu_cert_jornada_browser_cierre','trofeu_cert_jornada_browser_auditoria','trofeu_cert_jornada_browser_visual','trofeu_cert_jornada_browser_certmovil','trofeu_cert_jornada_browser_certdesktop'),default='trofeu_cert_jornada_browser')
+    parser.add_argument('--desktop',action='store_true')
     args=parser.parse_args()
-    run(args.images,args.database)
+    run(args.images,args.database,args.desktop)

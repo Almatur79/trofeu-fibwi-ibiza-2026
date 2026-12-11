@@ -1,0 +1,50 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 855B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.6s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 157B done
+#3 DONE 0.0s
+
+#4 [stage-0 1/9] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 846.28kB 0.1s done
+#5 DONE 0.1s
+
+#6 [stage-0 3/9] COPY planificacion/requirements.txt planificador/preproduccion/requisitos.txt /requirements/
+#6 CACHED
+
+#7 [stage-0 2/9] WORKDIR /app
+#7 CACHED
+
+#8 [stage-0 4/9] RUN --mount=type=secret,id=proxy_ca     if [ -f /run/secrets/proxy_ca ]; then export PIP_CERT=/run/secrets/proxy_ca; fi;     pip install --no-cache-dir -r /requirements/requirements.txt -r /requirements/requisitos.txt
+#8 CACHED
+
+#9 [stage-0 5/9] COPY index.html planner-core.js planner-ui.js ./
+#9 DONE 5.9s
+
+#10 [stage-0 6/9] COPY lib/ lib/
+#10 DONE 3.2s
+
+#11 [stage-0 7/9] RUN python -c "from pathlib import Path; import re; p=Path('index.html'); s=p.read_text(); s=re.sub(r'https://[a-z0-9]+[.]supabase[.]co/(rest|auth)/v1/',r'/sandbox/\1/v1/',s); s=re.sub(r'sb_publishable_[A-Za-z0-9_-]+','',s); p.write_text(s)"
+#11 DONE 3.1s
+
+#12 [stage-0 8/9] COPY planificacion/ planificacion/
+#12 DONE 3.0s
+
+#13 [stage-0 9/9] COPY planificador/ planificador/
+#13 DONE 1.8s
+
+#14 exporting to image
+#14 exporting layers
+#14 exporting layers 1.1s done
+#14 writing image sha256:b147d0072a20f4ceef9e68f688c45de4c8d751d477dd9f130154adcf79c5baf6 done
+#14 naming to docker.io/library/trofeu-cert-cierre-local done
+#14 DONE 1.2s

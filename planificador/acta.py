@@ -1,5 +1,6 @@
 """Reglas del acta de partido y sus rectificaciones."""
 EVENT_TYPES = {'goal', 'own_goal', 'yellow_card', 'second_yellow', 'red_card'}
+# second_yellow adds one point to the first yellow already recorded for the player.
 FAIR_PLAY = {'yellow_card': 1, 'second_yellow': 1, 'red_card': 3}
 
 

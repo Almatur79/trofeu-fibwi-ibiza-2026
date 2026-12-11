@@ -13,7 +13,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'planificador'))
 from servidor import ApiError, App, Handler
 from test_sub11_condicional import rehearsal
 
-DSN='postgresql://postgres@127.0.0.1:55432/trofeu_cert_sub11_140'
+DSN='postgresql://postgres@127.0.0.1:55432/trofeu_cert_sub11_coeficientes_torneo'
 ROUTE='/api/planificador/confirm-u11-second'
 
 
@@ -33,8 +33,12 @@ def run():
             db.execute("""insert into public.matches(id,category_id,phase,group_name,home_team_id,away_team_id,
                 home_source,away_source) values (%(id)s,%(category_id)s,%(phase)s,%(group_name)s,
                 %(home_team_id)s,%(away_team_id)s,%(home_source)s,%(away_source)s)""",m)
+        db.execute("update trofeu_private.workspace set published='{}' where id=1")
         for mid,result in scores.items():
-            db.execute('insert into trofeu_private.scores(id,payload) values (%s,%s)',(mid,json.dumps(result)))
+            if mid!='C1-C2':
+                db.execute('insert into trofeu_private.scores(id,payload) values (%s,%s)',(mid,json.dumps(result)))
+                db.execute("update public.matches set status='finished',home_score=%s,away_score=%s where id=%s",
+                           (result['home_score'],result['away_score'],mid))
         for role,uid in people.items():
             db.execute('insert into auth.users(id) values (%s)',(uid,))
             db.execute('insert into public.user_roles(user_id,role) values (%s,%s)',(uid,role))
@@ -71,28 +75,74 @@ def run():
         try:
             snapshot=call('/api/publico')
             assert snapshot['matchCount']==140 and len(snapshot['teams'])==51
-            assert snapshot['groups'] and next(g for g in snapshot['groups'] if g['category']=='u11' and g['group']=='C')['complete']
+            assert snapshot['u11Second']['status']=='pending'
             assert next(m for m in snapshot['matches'] if m['id']=='semi1')['home_team_id'] is None
             expected={
                 'A':[('semi1','A1','B1'),('semi2','A2','C1')],
                 'B':[('semi1','A1','B2'),('semi2','B1','C1')],
                 'C':[('semi1','A1','C2'),('semi2','B1','C1')],
             }
-            payload={'group':'A','team':'A2','reference':'ACTA FICTICIA 140','revision':0}
-            call(ROUTE,'competition',payload,403)
-            call(ROUTE,'admin',{**payload,'team':'A3'},422)
-            call(ROUTE,'admin',{**payload,'revision':-1},409)
-            for revision,(group,pairs) in enumerate(expected.items()):
-                actual=call(ROUTE,'admin',{**payload,'group':group,'team':group+'2','revision':revision})
-                assert actual=={'group':group,'team':group+'2'}
+            def database_pairs():
                 with psycopg.connect(DSN) as db:
-                    assert db.execute("select id,home_team_id,away_team_id from public.matches where phase='semifinal' order by id").fetchall()==pairs
+                    return db.execute("select id,home_team_id,away_team_id from public.matches where phase='semifinal' order by id").fetchall()
+
+            def finish_last(revision):
+                call('/api/planificador/score','competition',{'match':'C1-C2','revision':revision,
+                        'score':{'status':'finished','home_score':1,'away_score':0}})
+                return call('/api/publico')['u11Second']
+
+            for revision,(group,pairs) in enumerate(expected.items()):
+                with psycopg.connect(DSN) as db:
+                    if revision:
+                        db.execute("delete from trofeu_private.scores where id='C1-C2'")
+                        db.execute("update public.matches set status='scheduled',home_score=null,away_score=null where id='C1-C2'")
+                    modifications={
+                        'A2-A5':(1,0) if group=='A' else (0,1),
+                        'B2-B4':(3,0) if group=='B' else (1,0),
+                        'C2-C4':(3,0) if group=='C' else (1,0),
+                    }
+                    for mid,(h,a) in modifications.items():
+                        db.execute('update trofeu_private.scores set payload=%s where id=%s',
+                                   (json.dumps({'status':'finished','home_score':h,'away_score':a}),mid))
+                decision=finish_last(revision)
+                assert decision['status']=='automatic' and decision['group']==group
+                assert database_pairs()==pairs
+
+            payload={'group':'A','team':'A2','reference':'ACTA FICTICIA 140','revision':3}
+            call(ROUTE,'competition',payload,403)
+            call(ROUTE,'admin',payload,422)
+            call(ROUTE,'admin',{**payload,'revision':-1},409)
             with psycopg.connect(DSN) as db:
+                db.execute("delete from trofeu_private.scores where id='C1-C2'")
+                db.execute("update public.matches set status='scheduled',home_score=null,away_score=null where id='C1-C2'")
+                db.execute('update trofeu_private.scores set payload=%s where id=%s',
+                           (json.dumps({'status':'finished','home_score':1,'away_score':0}),'C2-C4'))
+            decision=finish_last(3)
+            assert decision['status']=='draw_required' and decision['tied']==['B2','C2']
+            assert all(a is None and b is None for _,a,b in database_pairs())
+            call(ROUTE,'admin',{**payload,'revision':4},422)
+            selected={**payload,'revision':4,'group':'B','team':'B2'}
+            assert call(ROUTE,'admin',selected)=={'group':'B','team':'B2'}
+            assert call(ROUTE,'admin',selected)=={'group':'B','team':'B2'}
+            assert database_pairs()==expected['B']
+            with psycopg.connect(DSN) as db:
+                assert db.execute('select revision from trofeu_private.workspace').fetchone()[0]==5
                 db.execute("update public.matches set status='live' where id='semi1'")
-            call(ROUTE,'admin',{**payload,'revision':3},422)
-            assert 'ACTA FICTICIA' not in json.dumps(call('/api/publico'))
-            print(json.dumps({'partidos_sinteticos':140,'equipos':51,'grupos_sub11':[5,4,4],
-                              'ramas_persistidas':['A','B','C'],'rechazos':4}))
+            call(ROUTE,'admin',{**selected,'group':'C','team':'C2','revision':5},422)
+            with psycopg.connect(DSN) as db:
+                db.execute("update public.matches set status='scheduled' where id='semi1'")
+            pending=[mid for mid,row in fixtures.items() if row['category_id']!='u11']
+            pending+=['semi1','semi2','conso1','conso2','final','bronze']
+            for revision,mid in enumerate(pending,5):
+                call('/api/planificador/score','competition',{'match':mid,'revision':revision,
+                        'score':{'status':'finished','home_score':1,'away_score':0}})
+            final=call('/api/publico')
+            assert len(final['matches'])==140 and all(row['status']=='finished' for row in final['matches'])
+            assert 'ACTA FICTICIA' not in json.dumps(final)
+            with psycopg.connect(DSN) as db:
+                assert db.execute("select count(*) from public.matches where status='finished'").fetchone()[0]==140
+            print(json.dumps({'partidos_sinteticos':140,'partidos_finalizados':140,'equipos':51,'grupos_sub11':[5,4,4],
+                              'ramas_automaticas_persistidas':['A','B','C'],'sorteo_idempotente':True,'rechazos':5}))
         finally:
             server.shutdown()
             thread.join()

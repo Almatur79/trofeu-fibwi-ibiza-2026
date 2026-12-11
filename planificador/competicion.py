@@ -103,9 +103,9 @@ def matches_with_results(book,scores,official,fixtures=None):
                 sources=(row['home_source'],row['away_source'])
                 if not all(sources) or not any(source.startswith('BR:') for source in sources):
                     raise ValueError('La consolación Sub-11 requiere orígenes explícitos y su rama A/B/C.')
-        choice=official.get(U11_BEST_SECOND)
-        if choice is not None:
-            branch=confirmed_u11_branch(groups,choice)
+        decision=u11_second(groups,official.get(U11_BEST_SECOND))
+        if decision['group']:
+            branch='ABC'.index(decision['group'])
     visiting=set()
     completed=set()
 
@@ -167,18 +167,55 @@ def matches_with_results(book,scores,official,fixtures=None):
     return rows,groups
 
 
+U11_COEFFICIENTS=(('points',1),('gd',1),('fp',-1),('against',-1))
+
+
+def u11_second(groups,choice=None):
+    """Compare exact coefficients; a Committee decision can only settle a complete tie."""
+    tables=[groups.get(('u11',group)) for group in 'ABC']
+    if any(not table or not table['complete'] or len(table['rows'])<2
+           or any(row['unresolved'] for row in table['rows'][:2]) for table in tables):
+        return {'status':'pending','group':None,'team':None,'criterion':None,'candidates':[],'tied':[]}
+    candidates=[{'group':group,**table['rows'][1]} for group,table in zip('ABC',tables)]
+    if any(row['played']<=0 for row in candidates):
+        raise ValueError('Un segundo Sub-11 no tiene partidos computables.')
+    tied=candidates
+    criterion=None
+    for key,direction in U11_COEFFICIENTS:
+        best=tied[0]
+        for row in tied[1:]:
+            if direction*(row[key]*best['played']-best[key]*row['played'])>0:
+                best=row
+        tied=[row for row in tied if row[key]*best['played']==best[key]*row['played']]
+        if len(tied)==1:
+            criterion=key
+            break
+    winner=tied[0] if criterion else None
+    status='automatic' if winner else 'draw_required'
+    if winner is None and isinstance(choice,dict):
+        reference=choice.get('reference')
+        if isinstance(reference,str) and 5<=len(reference.strip())<=200:
+            winner=next((row for row in tied if (row['group'],row['team'])==
+                         (choice.get('group'),choice.get('team'))),None)
+            if winner:
+                criterion,status='draw','committee'
+    return {'status':status,'group':winner['group'] if winner else None,
+            'team':winner['team'] if winner else None,'criterion':criterion,
+            'candidates':[{key:row[key] for key in ('group','team','played','points','gd','fp','against')}
+                          for row in candidates],
+            'tied':[row['team'] for row in tied] if not criterion or criterion=='draw' else []}
+
+
 def confirmed_u11_branch(groups,choice):
-    if not isinstance(choice,dict) or choice.get('group') not in ('A','B','C'):
-        raise ValueError('Selecciona el grupo del segundo confirmado oficialmente.')
-    if not isinstance(choice.get('reference'),str) or not 5<=len(choice['reference'].strip())<=200:
-        raise ValueError('Se requiere la referencia de la resolución oficial del mejor segundo.')
-    for group in ('A','B','C'):
-        table=groups.get(('u11',group))
-        if not table or not table['complete'] or any(row['unresolved'] for row in table['rows'][:2]):
-            raise ValueError('Los tres grupos Sub-11 deben tener primero y segundo resueltos.')
-    if groups['u11',choice['group']]['rows'][1]['team']!=choice.get('team'):
-        raise ValueError('El equipo confirmado debe ocupar el segundo puesto de su grupo.')
-    return ('A','B','C').index(choice['group'])
+    automatic=u11_second(groups)
+    if automatic['status']=='pending':
+        raise ValueError('Los tres grupos Sub-11 deben tener primero y segundo resueltos.')
+    if automatic['status']!='draw_required':
+        raise ValueError('La clasificación automática no requiere sorteo.')
+    drawn=u11_second(groups,choice)
+    if drawn['status']!='committee':
+        raise ValueError('Registra la referencia del sorteo y un equipo del empate exacto.')
+    return 'ABC'.index(drawn['group'])
 
 
 def score_update(current,body):

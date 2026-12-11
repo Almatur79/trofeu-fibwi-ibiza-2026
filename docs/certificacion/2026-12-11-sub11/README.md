@@ -17,7 +17,7 @@ Las cuatro plazas anteriores codifican la matriz comunicada. No dependen del nom
 
 El motor conserva los cruces pendientes hasta que dirección registra en «Confirmar clasificaciones y asignar cruces» la decisión documentada del Comité. Comprueba los puestos de los tres grupos, la pertenencia del segundo, la revisión y que ningún cruce Sub-11 esté iniciado. Registra la referencia en el historial interno y guarda los puestos y cruces en una transacción. Las rectificaciones y los cambios de orden que afecten a los grupos antes de disputar cruces invalidan la selección. Los orígenes incoherentes, los equipos duplicados en un partido y las dependencias circulares se rechazan.
 
-No se ha podido contrastar un criterio aprobado de comparación entre segundos de grupos de distinto tamaño. El enlace al reglamento publicado devolvió 403 desde este entorno. La aplicación no calcula un mejor segundo por puntos, coeficientes o partidos descartados sin una regla aprobada. La confirmación documentada del Comité permite avanzar con un resultado oficial. [Reglamento citado por el proyecto](https://www.trofeuibiza.com/_files/ugd/e7f2df_8764b4c0981a42d0aaa7d94786fc559c.pdf)
+La confirmación posterior de la organización queda incorporada en el [paquete de coeficientes exactos](../2026-12-11-coeficientes/README.md). El requisito de registrar una decisión del Comité se limita ahora al empate exacto.
 
 ## Evidencias aisladas
 

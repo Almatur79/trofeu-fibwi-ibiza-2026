@@ -2,7 +2,8 @@
 from itertools import combinations
 import unittest
 
-from competicion import U11_BEST_SECOND, matches_with_results
+from acta import totals
+from competicion import U11_BEST_SECOND, matches_with_results, u11_second
 
 
 def rehearsal():
@@ -47,16 +48,15 @@ class Sub11Tests(unittest.TestCase):
     def setUp(self):
         self.fixtures,self.scores=rehearsal()
 
-    def calculate(self,group=None,team=None):
-        official={} if group is None else {U11_BEST_SECOND:
-                    dict(group=group,team=team or group+'2',reference='ACTA DE ENSAYO')}
-        return matches_with_results(None,self.scores,official,self.fixtures)
+    def calculate(self,choice=None):
+        return matches_with_results(None,self.scores,choice or {},self.fixtures)
 
     @staticmethod
     def pairs(rows,mids):
         return [(rows[mid]['home_team_id'],rows[mid]['away_team_id']) for mid in mids]
 
     def test_inventory_and_wait_for_committee(self):
+        self.scores.pop('C1-C2')
         rows,groups=self.calculate()
         self.assertEqual(len(rows),140)
         self.assertEqual(len({t for row in self.fixtures.values() if row['phase']=='group'
@@ -76,21 +76,67 @@ class Sub11Tests(unittest.TestCase):
                 self.scores.update(semi1={'status':'finished','home_score':1,'away_score':1,
                                           'home_penalties':4,'away_penalties':5},
                                    semi2={'status':'finished','home_score':2,'away_score':0})
-                rows,_=self.calculate(group)
+                self.scores['A2-A5']={'status':'finished','home_score':int(group=='A'),'away_score':int(group!='A')}
+                for candidate in 'BC':
+                    self.scores[candidate+'2-'+candidate+'4']={'status':'finished',
+                        'home_score':3 if group==candidate else 1,'away_score':0}
+                rows,tables=self.calculate()
+                self.assertEqual(u11_second(tables)['group'],group)
                 self.assertEqual(self.pairs(rows,('semi1','semi2')),semis)
                 self.assertEqual(self.pairs(rows,('conso1','conso2')),consolation)
                 self.assertEqual(self.pairs(rows,('final','bronze')),
                                  [(semis[0][1],semis[1][0]),(semis[0][0],semis[1][1])])
 
-    def test_wrong_team_incomplete_groups_and_bad_alternative(self):
-        with self.assertRaisesRegex(ValueError,'segundo puesto'):
-            self.calculate('A','A3')
+    def test_incomplete_groups_and_bad_alternative(self):
         del self.scores['C1-C2']
-        with self.assertRaisesRegex(ValueError,'tres grupos'):
-            self.calculate('A')
+        _,tables=self.calculate()
+        self.assertEqual(u11_second(tables)['status'],'pending')
         self.fixtures['conso1']['home_source']='BR:3A|3B|99C'
         with self.assertRaisesRegex(ValueError,'Origen de grupo'):
             self.calculate()
+
+    def test_exact_criteria_and_draw_at_different_denominators(self):
+        base=(8,4,4,4)
+        for criterion,a,b in (
+            ('points',base,(5,3,3,3)),
+            ('gd',base,(6,2,3,3)),
+            ('fp',base,(6,3,4,3)),
+            ('against',base,(6,3,3,4)),
+            ('draw',base,(6,3,3,3)),
+        ):
+            with self.subTest(criterion=criterion):
+                tables={}
+                for g,played,values in (('A',4,a),('B',3,b),('C',3,(0,0,0,0))):
+                    item=dict(zip(('points','gd','fp','against'),values))
+                    tables['u11',g]={'complete':True,'rows':[{'unresolved':False},
+                        {'unresolved':False,'team':g+'2','played':played,**item}]}
+                result=u11_second(tables)
+                if criterion=='draw':
+                    self.assertEqual(result['tied'],['A2','B2'])
+                    self.assertEqual(result['status'],'draw_required')
+                    self.assertEqual(u11_second(tables,dict(group='C',team='C2',reference='ACTA 1'))['status'],'draw_required')
+                    result=u11_second(tables,dict(group='B',team='B2',reference='ACTA 1'))
+                    self.assertEqual(result['team'],'B2')
+                else:
+                    self.assertEqual(result['team'],'A2')
+                self.assertEqual(result['criterion'],criterion)
+
+    def test_fair_play_penalties_are_one_two_and_three(self):
+        match={'home_team_id':'A2','away_team_id':'B2'}
+        yellow={'event_type':'yellow_card','team_id':'A2','player_id':'p1'}
+        double={**yellow,'event_type':'second_yellow'}
+        red={'event_type':'red_card','team_id':'B2','player_id':'p2'}
+        self.assertEqual(totals(match,[yellow])['home_fair_play'],1)
+        result=totals(match,[yellow,double,red])
+        self.assertEqual((result['home_fair_play'],result['away_fair_play']),(2,3))
+
+    def test_goal_difference_and_goals_against_cap(self):
+        self.scores['A2-A5']={'status':'finished','home_score':29,'away_score':0}
+        _,tables=self.calculate()
+        candidate=u11_second(tables)['candidates'][0]
+        self.assertEqual(candidate['gd'],10)
+        a5=next(row for row in tables['u11','A']['rows'] if row['team']=='A5')
+        self.assertEqual(a5['against'],12)
 
     def test_incomplete_or_duplicate_semifinal_mapping(self):
         self.fixtures['semi2']['home_source']='SF:1H'

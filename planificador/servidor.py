@@ -25,7 +25,7 @@ from modelo import BASE, MATCHES, ROOT, conflict_report, excel, field_id, metada
 import alojado
 from acta import EVENT_TYPES, totals
 from competicion import (SCORE_KEYS, U11_BEST_SECOND, confirmed_u11_branch, matches_with_results,
-                         score_update, source_options, standings, u11_groups)
+                         score_update, source_options, standings, u11_groups, u11_second)
 
 LOG=logging.getLogger(__name__)
 EDITORS={'admin','superadmin'}
@@ -225,6 +225,8 @@ class Handler(BaseHTTPRequestHandler):
                        'order':[r['team'] for r in g['rows']],
                        'unresolved':[r['team'] for r in g['rows'] if r['unresolved']]}
                        for g in groups.values()]}
+            if ('u11','C') in groups:
+                report['u11Second']=u11_second(groups,official.get(U11_BEST_SECOND))
         body=json.dumps(report,ensure_ascii=False,separators=(',',':')).encode()
         self.server.snapshot=(time.monotonic()+2,body)
         return body
@@ -868,20 +870,24 @@ class Handler(BaseHTTPRequestHandler):
             db.execute('begin immediate')
             self.recheck_role(db,user)
             revision=db.execute('select revision from workspace where id=1').fetchone()['revision']
-            if type(body.get('revision')) is not int or body['revision']!=revision:
-                raise ApiError(409,'Hay una revisión más reciente, actualiza antes de confirmar.')
             book,scores,official=self.competition(db)
+            if isinstance(choice['reference'],str):
+                choice['reference']=choice['reference'].strip()
+            recorded=official.get(U11_BEST_SECOND)==choice
+            if not recorded and (type(body.get('revision')) is not int or body['revision']!=revision):
+                raise ApiError(409,'Hay una revisión más reciente, actualiza antes de confirmar.')
             fixtures=alojado.match_inventory(db)
             if u11_groups(fixtures) is None:
                 raise ApiError(422,'Este inventario no tiene tres grupos Sub-11.')
-            if any(row['category_id']=='u11' and row['phase']!='group'
+            if not recorded and any(row['category_id']=='u11' and row['phase']!='group'
                    and (scores.get(mid,row)['status']!='scheduled' or scores.get(mid,row).get('home_score') is not None)
                    for mid,row in fixtures.items()):
                 raise ApiError(422,'Hay cruces Sub-11 iniciados.')
             try:
                 _,tables=matches_with_results(book,scores,{k:v for k,v in official.items() if k!=U11_BEST_SECOND},fixtures)
                 confirmed_u11_branch(tables,choice)
-                choice['reference']=choice['reference'].strip()
+                if recorded:
+                    return {'group':choice['group'],'team':choice['team']}
                 official[U11_BEST_SECOND]=choice
                 rows,_=matches_with_results(book,scores,official,fixtures)
             except ValueError as exc:

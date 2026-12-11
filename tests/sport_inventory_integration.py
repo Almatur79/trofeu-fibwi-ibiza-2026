@@ -112,19 +112,20 @@ def run(database):
             assert call('/api/contenidos')==[]
             team=snapshot['teams'][0]['id']
             kits_path='/api/equipaciones?team='+team
-            assert call(kits_path)=={'home_kit_url':None,'away_kit_url':None}
+            assert call(kits_path)=={'home_kit_url':None,'away_kit_url':None,'revision':None}
             raw=BytesIO()
             Image.new('RGBA',(400,200),(40,55,128,255)).save(raw,'PNG')
             upload={'team':team,'home_kit_url':'data:image/png;base64,'+base64.b64encode(raw.getvalue()).decode(),
-                    'away_kit_url':None}
+                    'away_kit_url':None,'revision':None}
             for role in ('competition','field_operator','communication','advertising'):
                 call('/api/equipaciones',role,upload,403)
             call('/api/equipaciones','admin',{**upload,'home_kit_url':'data:image/png;base64,PHN2Zz4='},422)
             saved=call('/api/equipaciones','admin',upload)
             assert saved['home_kit_url'].startswith('data:image/webp;base64,')
             assert saved==call(kits_path)
-            assert call('/api/equipaciones','superadmin',{**upload,'home_kit_url':None})=={
-                'home_kit_url':None,'away_kit_url':None}
+            call('/api/equipaciones','superadmin',{**upload,'home_kit_url':None},409)
+            cleared=call('/api/equipaciones','superadmin',{**upload,'home_kit_url':None,'revision':saved['revision']})
+            assert cleared['home_kit_url'] is None and cleared['away_kit_url'] is None
             call('/api/planificador/change','competition',{'action':'publish','confirm':True},409)
             call('/api/planificador/competition','field_operator',expect=403)
             call('/api/planificador/competition',expect=401)

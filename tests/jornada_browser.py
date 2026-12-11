@@ -78,11 +78,14 @@ def run(out,database):
         origin=f'http://127.0.0.1:{server.server_port}'
         try:
             with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
+                def accept_dialog(dialog):
+                    dialog.accept()
+
                 def start(width=390):
                     browser=pw.chromium.launch_persistent_context(profile,executable_path='/usr/bin/chromium',
                         viewport={'width':width,'height':844},is_mobile=True,has_touch=True,args=['--no-sandbox'])
                     page=browser.pages[0]
-                    page.on('dialog',lambda dialog:dialog.accept())
+                    page.on('dialog',accept_dialog)
                     page.goto(origin)
                     page.get_by_text('143 partidos',exact=False).first.wait_for()
                     assert page.locator('#total-matches').text_content()=='143'
@@ -129,6 +132,14 @@ def run(out,database):
                 goal.wait_for()
                 panel.get_by_label('Jugador de '+teams[group['home_team_id']]).select_option(group['home_team_id']+'-9')
                 shot(page,'07-operador-campo',goal)
+                page.remove_listener('dialog',accept_dialog)
+                page.once('dialog',lambda dialog:dialog.dismiss())
+                goal.click()
+                panel.get_by_role('status').get_by_text('Operación cancelada').wait_for()
+                with psycopg.connect(dsn) as db:
+                    assert db.execute('select count(*) from public.match_events where match_id=%s',(group['id'],)).fetchone()[0]==0
+                page.on('dialog',accept_dialog)
+                panel.get_by_label('Jugador de '+teams[group['home_team_id']]).select_option(group['home_team_id']+'-9')
                 first=[]
 
                 def drop(route):
@@ -188,6 +199,6 @@ def run(out,database):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('images',type=Path)
-    parser.add_argument('--database',choices=('trofeu_cert_jornada_browser','trofeu_cert_jornada_browser_final','trofeu_cert_jornada_browser_capturas','trofeu_cert_jornada_browser_cierre'),default='trofeu_cert_jornada_browser')
+    parser.add_argument('--database',choices=('trofeu_cert_jornada_browser','trofeu_cert_jornada_browser_final','trofeu_cert_jornada_browser_capturas','trofeu_cert_jornada_browser_cierre','trofeu_cert_jornada_browser_auditoria','trofeu_cert_jornada_browser_visual'),default='trofeu_cert_jornada_browser')
     args=parser.parse_args()
     run(args.images,args.database)

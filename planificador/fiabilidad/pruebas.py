@@ -19,6 +19,18 @@ def score(payload):
 
 
 class IndependentChecks(unittest.TestCase):
+    def test_knockout_validates_sources_and_preserves_fixed_participants(self):
+        rows,_=matches_with_results(None,{},{})
+        final=next(mid for mid,row in rows.items() if row['phase']=='final')
+        fixed=next(row for row in rows.values() if row['phase']=='group' and row['category_id']==rows[final]['category_id'])
+        variants={mid:dict(row) for mid,row in rows.items()}
+        variants[final].update(home_source=None,home_team_id=fixed['home_team_id'])
+        self.assertEqual(matches_with_results(None,{},{},variants)[0][final]['home_team_id'],fixed['home_team_id'])
+        for source in ('0A','W:inexistente','L:'+final):
+            variants[final]['home_source']=source
+            with self.subTest(source=source),self.assertRaisesRegex(ValueError,'Origen|circular'):
+                matches_with_results(None,{},{},variants)
+
     def test_schedule_and_mutation_sensitivity(self):
         book=ref.CANDIDATE['partidos']
         self.assertEqual(len(ref.FIXTURES),146)

@@ -48,6 +48,8 @@ def standings(c,g,scores,official,fixtures=None):
     ids=official.get(c+'-'+g)
     if complete and ids:
         order={t:n for n,t in enumerate(ids)}
+        if len(ids)!=len(rows) or order.keys()!=set(members):
+            raise ValueError(f'Confirmación de clasificación incoherente: {c}/{g}')
         rows.sort(key=lambda r:order[r['team']])
         for r in rows:
             r['unresolved']=False
@@ -58,14 +60,31 @@ def matches_with_results(book,scores,official,fixtures=None):
         fixtures={r['id']:r for r in rest_rows('matches',book)}
     rows={mid:{**row,**scores.get(mid,{})} for mid,row in fixtures.items()}
     groups={key:standings(*key,rows,official,fixtures) for key in GROUPS}
+    visiting=set()
+    completed=set()
+
+    def assign(mid):
+        if mid in completed:
+            return
+        if mid in visiting:
+            raise ValueError(f'Dependencia eliminatoria circular: {mid}')
+        visiting.add(mid)
+        row=rows[mid]
+        if row['phase']!='group':
+            for side in ('home','away'):
+                source=row[side+'_source']
+                if source:
+                    row[side+'_team_id']=resolved(row['category_id'],source)
+        visiting.remove(mid)
+        completed.add(mid)
+
     def resolved(c,source):
-        if not source:
-            return None
         if ':' in source:
             kind,mid=source.split(':',1)
             match=rows.get(mid)
             if kind not in ('W','L') or not match or match['category_id']!=c:
                 raise ValueError(f'Origen eliminatorio incoherente: {c}/{source}')
+            assign(mid)
             if match['status']!='finished':
                 return None
             a,b=match['home_score'],match['away_score']
@@ -76,16 +95,16 @@ def matches_with_results(book,scores,official,fixtures=None):
             win='home' if a>b else 'away'
             side=win if kind=='W' else ('away' if win=='home' else 'home')
             return match[side+'_team_id']
-        group=groups[c,source[-1]]
-        rank=int(source[:-1])-1
-        if group['complete'] and rank<len(group['rows']) and not group['rows'][rank]['unresolved']:
+        group=groups.get((c,source[-1:]))
+        digits=source[:-1]
+        if not group or not digits.isascii() or not digits.isdigit() or not 1<=int(digits)<=len(group['rows']):
+            raise ValueError(f'Origen de grupo incoherente: {c}/{source}')
+        rank=int(digits)-1
+        if group['complete'] and not group['rows'][rank]['unresolved']:
             return group['rows'][rank]['team']
         return None
-    for phases in (('semifinal','consolation'),('final','third_place')):
-        for m in rows.values():
-            if m['phase'] in phases:
-                for side in ('home','away'):
-                    m[side+'_team_id']=resolved(m['category_id'],m[side+'_source'])
+    for mid in rows:
+        assign(mid)
     return rows,groups
 
 def score_update(current,body):

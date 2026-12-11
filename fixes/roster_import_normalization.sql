@@ -21,12 +21,15 @@ BEGIN
   IF jsonb_typeof(r->'full_name') IS DISTINCT FROM 'string' OR r->>'team_id' IS DISTINCT FROM p_team OR r->>'category_id' IS DISTINCT FROM p_category OR nm IS NULL OR length(nm) NOT BETWEEN 1 AND 150 OR left(nm,1)='=' OR n IS NULL OR n NOT BETWEEN 1 AND 99 THEN RAISE EXCEPTION 'Jugador inválido'; END IF;
   INSERT INTO public.players(id,team_id,full_name,shirt_number,published) VALUES(gen_random_uuid(),p_team,nm,n,false) ON CONFLICT(team_id,shirt_number) DO NOTHING;
   GET DIAGNOSTICS affected=ROW_COUNT; np:=np+affected;
-  IF affected=0 AND NOT EXISTS(SELECT 1 FROM public.players WHERE team_id=p_team AND shirt_number=n AND full_name=nm) THEN RAISE EXCEPTION 'Dorsal ocupado'; END IF;
+  IF affected=0 AND NOT EXISTS(SELECT 1 FROM public.players WHERE team_id=p_team AND shirt_number=n AND btrim(regexp_replace(full_name,'[[:space:]]+',' ','g'))=nm) THEN RAISE EXCEPTION 'Dorsal ocupado'; END IF;
  END LOOP;
  IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_coaches) x GROUP BY lower(regexp_replace(btrim(x->>'full_name'),'[[:space:]]+',' ','g')),lower(regexp_replace(btrim(x->>'role'),'[[:space:]]+',' ','g')) HAVING count(*)>1) THEN RAISE EXCEPTION 'Técnico duplicado'; END IF;
  FOR r IN SELECT value FROM jsonb_array_elements(p_coaches) LOOP
   nm:=btrim(regexp_replace(r->>'full_name','[[:space:]]+',' ','g')); fn:=btrim(regexp_replace(r->>'role','[[:space:]]+',' ','g'));
   IF jsonb_typeof(r->'full_name') IS DISTINCT FROM 'string' OR r->>'team_id' IS DISTINCT FROM p_team OR r->>'category_id' IS DISTINCT FROM p_category OR nm IS NULL OR jsonb_typeof(r->'role') IS DISTINCT FROM 'string' OR fn IS NULL OR length(nm) NOT BETWEEN 1 AND 150 OR length(fn) NOT BETWEEN 1 AND 80 OR left(nm,1)='=' OR left(fn,1)='=' THEN RAISE EXCEPTION 'Técnico inválido'; END IF;
+  IF EXISTS(SELECT 1 FROM public.coaches WHERE team_id=p_team
+       AND lower(btrim(regexp_replace(full_name,'[[:space:]]+',' ','g')))=lower(nm)
+       AND lower(btrim(regexp_replace(role,'[[:space:]]+',' ','g')))=lower(fn)) THEN CONTINUE; END IF;
   INSERT INTO public.coaches(team_id,full_name,role,published) VALUES(p_team,nm,fn,false) ON CONFLICT DO NOTHING;
   GET DIAGNOSTICS affected=ROW_COUNT; nc:=nc+affected;
  END LOOP;

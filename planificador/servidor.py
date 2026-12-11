@@ -760,7 +760,7 @@ class Handler(BaseHTTPRequestHandler):
             user,_=self.authenticate()
             if user['role'] not in EDITORS:
                 raise ApiError(403,'Solo dirección puede editar equipaciones.')
-            if set(body)!={'team','home_kit_url','away_kit_url'}:
+            if set(body)!={'team','home_kit_url','away_kit_url','revision'} or (body['revision'] is not None and not isinstance(body['revision'],str)):
                 raise ApiError(400,'Formato de equipaciones inválido.')
             from equipaciones import normalize_kit
             try:
@@ -773,12 +773,18 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(404,'Equipo desconocido.')
             if user:
                 self.recheck_role(db,user)
+                current=db.execute('select updated_at from public.team_kits where team_id=?',(team,)).fetchone()
+                revision=current['updated_at'].isoformat() if current else None
+                if body['revision']!=revision:
+                    raise ApiError(409,'Hay una edición más reciente. Revisa las equipaciones antes de guardar.')
                 db.execute("""insert into public.team_kits(team_id,home_kit_url,away_kit_url) values (?,?,?)
                     on conflict(team_id) do update set home_kit_url=excluded.home_kit_url,
                         away_kit_url=excluded.away_kit_url, updated_at=clock_timestamp()""",(team,home,away))
                 self.audit(db,user,'Equipaciones · '+team)
-            row=db.execute('select home_kit_url,away_kit_url from public.team_kits where team_id=?',(team,)).fetchone()
-            return dict(row) if row else {'home_kit_url':None,'away_kit_url':None}
+            row=db.execute('select home_kit_url,away_kit_url,updated_at from public.team_kits where team_id=?',(team,)).fetchone()
+            return {'home_kit_url':row['home_kit_url'],'away_kit_url':row['away_kit_url'],
+                    'revision':row['updated_at'].isoformat()} if row else {
+                        'home_kit_url':None,'away_kit_url':None,'revision':None}
 
     def roster_existing(self,team):
         token=self.authorize_roster()

@@ -34,6 +34,8 @@ BEGIN
       ON t.team=p.team_id AND t.id=p.team_id||'-'||p.shirt_number
       WHERE p.team_id=team.id AND NOT p.published AND p.full_name='Persona ficticia Uno'
       AND t.payload::jsonb->>'public_id'=p.id::text) THEN RAISE EXCEPTION 'Falta dorsal de acta'; END IF;
+ UPDATE public.players SET full_name='  Persona   ficticia   Uno  ' WHERE team_id=team.id AND shirt_number=9;
+ UPDATE public.coaches SET full_name='  Técnico   ficticio  ' WHERE team_id=team.id;
  SELECT public.import_roster(team.id,team.category_id,players,coaches) INTO result;
  IF result <> '{"players_inserted":0,"coaches_inserted":0}'::jsonb THEN RAISE EXCEPTION 'Reimportación: %',result; END IF;
  SELECT count(*) INTO before_audit FROM public.roster_import_audit WHERE team_id=team.id

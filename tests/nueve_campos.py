@@ -1,8 +1,8 @@
-"""Nine simultaneous pitches using a fresh, disposable PostgreSQL fixture."""
+"""Nine operators and two administrators using a disposable loopback PostgreSQL fixture."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-from itertools import chain
 import json
+import re
 from pathlib import Path
 import secrets
 import sys
@@ -25,9 +25,15 @@ RPC='/sandbox/rest/v1/rpc/'
 
 
 def run(database):
+    if not re.fullmatch(r'trofeu_cert_nueve_campos(?:_[a-z0-9_]+)?',database):
+        raise ValueError('Usa una base desechable local de certificación.')
     local=LOCAL_PREFIX+database
     lanes=[(site,pitch) for site in ('putxet','rafel','josep','canto') for pitch in (1,2)]+[('antoni',0)]
-    actors={}; games=[]; selected=set()
+    games=[]; selected=set()
+    accounts={}
+    tokens={}
+    admins=[]
+    test_password=secrets.token_urlsafe(27)
     login='trofeu_campos_'+secrets.token_hex(5)
     password=secrets.token_urlsafe(27)
     with psycopg.connect('postgresql://postgres@'+local) as db:
@@ -42,20 +48,32 @@ def run(database):
             selected.update((match['home_team_id'],match['away_team_id']))
             field=alojado.hosted_pitch(f'{venue}-{pitch}')
             actor=str(uuid4())
-            actors[actor]=actor
+            accounts[actor+'@ensayo.test']=actor
             db.execute('insert into auth.users(id) values (%s)',(actor,))
             db.execute("insert into public.user_roles(user_id,role) values (%s,'field_operator')",(actor,))
             db.execute('insert into public.field_assignments(user_id,pitch_id) values (%s,%s)',(actor,field))
             db.execute("""update public.matches set kickoff_at='2026-12-28T10:00:00+01:00',
                           pitch_id=%s,venue=%s where id=%s""",(field,field_label(venue,pitch),match['id']))
             games.append((actor,match['id'],match['home_team_id']))
+        for _ in range(2):
+            actor=str(uuid4())
+            admins.append(actor)
+            accounts[actor+'@ensayo.test']=actor
+            db.execute('insert into auth.users(id) values (%s)',(actor,))
+            db.execute("insert into public.user_roles(user_id,role) values (%s,'admin')",(actor,))
         db.execute('update trofeu_private.workspace set published=%s where id=1',(json.dumps(BASE['partidos']),))
 
     class LocalAuth(Handler):
         def supabase_auth(self,path,body=None,token=None):
-            if path!='/user' or token not in actors:
-                raise ApiError(401,'Sesión de ensayo no válida.')
-            return {'id':actors[token]}
+            if path.startswith('/token') and body and body.get('password')==test_password:
+                actor=accounts.get(body.get('email'))
+                if actor:
+                    token=secrets.token_urlsafe(32)
+                    tokens[token]=actor
+                    return {'access_token':token,'token_type':'bearer','expires_in':900,'user':{'id':actor}}
+            if path=='/user' and token in tokens:
+                return {'id':tokens[token]}
+            raise ApiError(401,'Sesión de ensayo no válida.')
 
         def log_message(self,*args):
             pass
@@ -66,6 +84,11 @@ def run(database):
         thread=threading.Thread(target=server.serve_forever,daemon=True)
         thread.start()
         origin=f'http://127.0.0.1:{server.server_port}'
+
+        class UnexpectedStatus(AssertionError):
+            def __init__(self,path,actual,expected,raw):
+                super().__init__(path,actual,expected,raw[:200])
+                self.actual=actual
 
         def call(path,actor=None,body=None,expect=200):
             headers={'Authorization':'Bearer '+actor} if actor else {}
@@ -78,42 +101,137 @@ def run(database):
                 reply=exc
             with reply:
                 raw=reply.read()
-                assert reply.status==expect,(path,reply.status,raw[:200])
+                if reply.status!=expect:
+                    raise UnexpectedStatus(path,reply.status,expect,raw)
                 return json.loads(raw)
 
-        def status(game,value,actor=None,expected=200):
-            own,mid,_=game
-            current=call('/sandbox/rest/v1/matches?id=eq.'+mid,own)[0]
-            return call(RPC+'operator_match_status',actor or own,
-                        {'p_match_id':mid,'p_status':value,'p_updated_at':current['updated_at']},expected)
+        def sign_in(actor):
+            session=call('/sandbox/auth/v1/token',body={'email':actor+'@ensayo.test','password':test_password})
+            assert session['user']['id']==actor
+            return session['access_token']
 
-        def event(game,kind):
-            actor,mid,team=game
-            return call(RPC+'operator_add_event',actor,{'p_match_id':mid,'p_team_id':team,
-                        'p_event_type':kind,'p_minute':4,'p_request_id':kind+'-'+mid})
+        def match_revision(mid,token):
+            return call('/sandbox/rest/v1/matches?id=eq.'+mid,token)[0]['updated_at']
+
+        def status(mid,value,token,revision,expected=200):
+            return call(RPC+'operator_match_status',token,{
+                'p_match_id':mid,'p_status':value,'p_updated_at':revision},expected)
+
+        def event(body,token,expected=200):
+            return call(RPC+'operator_add_event',token,body,expected)
+
+        def event_body(mid,team,kind,key):
+            return {'p_match_id':mid,'p_team_id':team,'p_event_type':kind,
+                    'p_minute':4,'p_request_id':key}
+
+        def supervise(token):
+            return {r['id']:r for r in call('/api/planificador/competition',token)['matches']}
 
         try:
-            status(games[0],'live',games[1][0],403)
+            operators=[actor for actor,_,_ in games]
+            all_actors=operators+admins
+            sessions={actor:sign_in(actor) for actor in all_actors}
+            assert len(set(sessions.values()))==11
             began=time.monotonic()
+            revisions={mid:match_revision(mid,sessions[actor]) for actor,mid,_ in games}
+            foreign=[(actor,mid) for actor in operators for owner,mid,_ in games if actor!=owner]
+
             with ThreadPoolExecutor(18) as pool:
-                list(pool.map(lambda game:status(game,'live'),games))
-                snapshot=call('/api/publico')
-                assert len([r for r in snapshot['matches'] if r['status']=='live'])==9
-                replay=list(pool.map(lambda game:event(game,'goal'),chain(games,games)))
-                assert replay[:9]==replay[9:]
-                cards=list(pool.map(lambda game:event(game,'yellow_card'),chain(games,games)))
+                def assert_isolation(pair):
+                    actor,mid=pair
+                    status(mid,'live',sessions[actor],revisions[mid],403)
+                    call('/sandbox/rest/v1/match_events?match_id=eq.'+mid,sessions[actor],expect=403)
+
+                list(pool.map(assert_isolation,foreign))
+                for (actor,_,_),(site,pitch) in zip(games,lanes):
+                    assert call('/sandbox/rest/v1/field_assignments',sessions[actor])==[
+                        {'user_id':actor,'pitch_id':f'{site}-{pitch}'}]
+                for admin in admins:
+                    assert revisions.keys()<=supervise(sessions[admin]).keys()
+                    for _,mid,_ in games:
+                        assert call(RPC+'can_manage_match',sessions[admin],{'p_match_id':mid}) is True
+                list(pool.map(lambda game:status(game[1],'live',sessions[game[0]],revisions[game[1]]),games))
+                assert sum(r['status']=='live' for r in call('/api/publico')['matches'])==9
+
+                requests={actor:event_body(mid,team,'goal','goal-'+mid) for actor,mid,team in games}
+                for admin,(_,mid,team) in zip(admins,games):
+                    requests[admin]=event_body(mid,team,'goal','admin-'+admin)
+                barrier=threading.Barrier(11)
+
+                def simultaneous_goal(actor):
+                    barrier.wait(timeout=10)
+                    return event(requests[actor],sessions[actor])
+
+                submitted=dict(zip(all_actors,pool.map(simultaneous_goal,all_actors)))
+                assert all(item['actor']==actor for actor,item in submitted.items())
+                tokens.clear()
+                list(pool.map(lambda actor:event(requests[actor],sessions[actor],401),all_actors))
+                new_sessions=dict(zip(all_actors,pool.map(sign_in,all_actors)))
+                assert not set(sessions.values()) & set(new_sessions.values())
+                replayed=dict(zip(all_actors,pool.map(lambda actor:event(requests[actor],new_sessions[actor]),all_actors)))
+                assert replayed==submitted
+                sessions=new_sessions
+
+                def card(game):
+                    actor,mid,team=game
+                    return event(event_body(mid,team,'yellow_card','card-'+mid),sessions[actor])
+
+                cards=list(pool.map(card,games+games))
                 assert cards[:9]==cards[9:]
-                list(pool.map(lambda game:status(game,'halftime'),games))
-                assert len([r for r in call('/api/publico')['matches'] if r['status']=='halftime'])==9
-                list(pool.map(lambda game:status(game,'live'),games))
-                list(pool.map(lambda game:status(game,'finished'),games))
+
+                mid=games[0][1]
+                revision=match_revision(mid,sessions[admins[0]])
+                # Both administrators submit from the same acta revision at the same time.
+                race=threading.Barrier(2)
+                def halftime(admin):
+                    race.wait(timeout=10)
+                    try:
+                        status(mid,'halftime',sessions[admin],revision)
+                    except UnexpectedStatus as exc:
+                        assert exc.actual==409
+                        return admin,409
+                    return admin,200
+                decisions=dict(pool.map(halftime,admins))
+                assert sorted(decisions.values())==[200,409]
+                winner=next(admin for admin,code in decisions.items() if code==200)
+                snapshot=supervise(sessions[admins[1]])
+                assert snapshot[mid]['status']=='halftime'
+                status(mid,'live',sessions[admins[1]],snapshot[mid]['updated_at'])
+
+                def finish(game):
+                    actor,mid,_=game
+                    token=sessions[actor]
+                    return status(mid,'finished',token,match_revision(mid,token))
+                list(pool.map(finish,games))
+
             finished=[r for r in call('/api/publico')['matches'] if r['status']=='finished']
-            assert len(finished)==9 and all(r['home_score']==1 and r['away_score']==0 and r['home_fair_play']==1 for r in finished)
+            assert len(finished)==9
+            extra_goals={game[1] for game in games[:2]}
+            assert all(r['home_score']==1+(r['id'] in extra_goals) and
+                       r['away_score']==0 and r['home_fair_play']==1 for r in finished)
+
             with psycopg.connect(dsn) as db:
-                assert db.execute("select count(*) from public.match_events where event_type='goal'").fetchone()[0]==9
-                assert db.execute("select count(*) from public.match_events where event_type='yellow_card'").fetchone()[0]==9
-            print(json.dumps({'campos':9,'operadores':9,'envios_gol':18,'goles':9,'envios_tarjeta':18,'tarjetas':9,'cierres':9,
-                              'rechazo_campo_ajeno':True,'segundos':round(time.monotonic()-began,2)}))
+                persisted=db.execute('select match_id,event_type,created_by::text from public.match_events').fetchall()
+                expected={(mid,'goal',actor) for actor,mid,_ in games}
+                expected.update((mid,'goal',admin) for admin,(_,mid,_) in zip(admins,games))
+                expected.update((mid,'yellow_card',actor) for actor,mid,_ in games)
+                assert len(persisted)==len(expected)==20 and set(persisted)==expected
+                audit=db.execute('select actor,action,count(*) from trofeu_private.history group by actor,action').fetchall()
+                audited={(actor,action):count for actor,action,count in audit}
+                for actor,match,_ in games:
+                    assert audited[actor,'Acta · '+match]==2
+                    assert audited[actor,'Marcador · '+match]==2
+                for admin,(_,match,_) in zip(admins,games):
+                    assert audited[admin,'Acta · '+match]==1
+                assert audited[winner,'Marcador · '+mid]==1+(winner==admins[1])
+                assert sum(n for (_,action),n in audited.items() if action.startswith('Marcador · '))==20
+            print(json.dumps({'campos':9,'operadores':9,'administradores':2,'cuentas':11,
+                              'rechazos_escritura_campo_ajeno':len(foreign),'rechazos_lectura_acta_ajena':len(foreign),
+                              'accesos_admin_a_campo':18,
+                              'solicitudes_concurrentes_iniciales':11,'sesiones_caducadas_401':11,
+                              'reenvios_tras_reautenticacion':11,'goles_persistidos':11,'tarjetas_persistidas':9,
+                              'actas_cerradas':9,'conflictos_revision_admin_409':1,
+                              'autoria_y_auditoria_verificadas':True,'segundos':round(time.monotonic()-began,2)}))
         finally:
             server.shutdown()
             thread.join()
@@ -121,5 +239,5 @@ def run(database):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--database',choices=('trofeu_cert_nueve_campos','trofeu_cert_nueve_campos_final','trofeu_cert_nueve_campos_cierre'),default='trofeu_cert_nueve_campos')
+    parser.add_argument('--database',default='trofeu_cert_nueve_campos')
     run(parser.parse_args().database)

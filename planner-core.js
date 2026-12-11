@@ -49,14 +49,20 @@ function filterSlots(book,meta,filter){
   (!filter.field||site+'-'+pitch===filter.field)&&
   (!filter.category||meta[id].category===filter.category));
 }
+function validShootout(home,away){
+ return [home,away].every(score=>Number.isInteger(score)&&score>=0&&score<=99)
+  &&home!==away&&(Math.max(home,away)<=5||Math.abs(home-away)===1);
+}
 function competitionSummary(rows){
  return {total:rows.length,finished:rows.filter(m=>m.status==='finished').length,
   live:rows.filter(m=>['live','halftime'].includes(m.status)).length,
   pending:rows.filter(m=>m.phase!=='group'&&(!m.home_team_id||!m.away_team_id)).length,
-  winners:rows.filter(m=>m.phase==='final'&&m.status==='finished').map(m=>{
+  winners:rows.filter(m=>m.phase==='final'&&m.status==='finished').flatMap(m=>{
+   if(!Number.isInteger(m.home_score)||!Number.isInteger(m.away_score)
+     ||(m.home_score===m.away_score&&!validShootout(m.home_penalties,m.away_penalties)))return [];
    const home=m.home_score===m.away_score?m.home_penalties>m.away_penalties:m.home_score>m.away_score;
-   return {category:m.category_id,team:home?m.home_team_id:m.away_team_id};
+   return [{category:m.category_id,team:home?m.home_team_id:m.away_team_id}];
   })};
 }
-root.TrofeuPlanner={draft,validate,duration,format,filterSlots,competitionSummary};
+root.TrofeuPlanner={draft,validate,duration,format,filterSlots,competitionSummary,validShootout};
 })(typeof globalThis!=="undefined"?globalThis:this);

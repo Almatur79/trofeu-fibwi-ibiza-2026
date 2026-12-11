@@ -1,0 +1,17 @@
+test_cautions_require_the_correct_sequence_after_cancellation (__main__.IndependentChecks.test_cautions_require_the_correct_sequence_after_cancellation) ... ok
+test_full_tournaments_with_multiple_classifications_and_winners (__main__.IndependentChecks.test_full_tournaments_with_multiple_classifications_and_winners) ... ok
+test_knockout_validates_sources_and_preserves_fixed_participants (__main__.IndependentChecks.test_knockout_validates_sources_and_preserves_fixed_participants) ... ok
+test_local_time_and_windows (__main__.IndependentChecks.test_local_time_and_windows) ... ok
+test_persisted_penalties_cannot_assign_invalid_knockout (__main__.IndependentChecks.test_persisted_penalties_cannot_assign_invalid_knockout) ... ok
+test_random_and_corner_case_group_tables (__main__.IndependentChecks.test_random_and_corner_case_group_tables) ... ok
+test_regulated_time_is_separate_from_operational_slot (__main__.IndependentChecks.test_regulated_time_is_separate_from_operational_slot) ... ok
+test_rejects_conflicting_status_and_score_without_mutating_current (__main__.IndependentChecks.test_rejects_conflicting_status_and_score_without_mutating_current) ... ok
+test_schedule_and_mutation_sensitivity (__main__.IndependentChecks.test_schedule_and_mutation_sensitivity) ... ok
+test_three_team_tie_uses_fair_play_goals_against_and_committee (__main__.IndependentChecks.test_three_team_tie_uses_fair_play_goals_against_and_committee) ... ok
+test_tied_knockout_needs_a_valid_penalty_result (__main__.IndependentChecks.test_tied_knockout_needs_a_valid_penalty_result) ... ok
+test_two_team_tie_checks_goal_difference_before_head_to_head (__main__.IndependentChecks.test_two_team_tie_checks_goal_difference_before_head_to_head) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.751s
+
+OK

@@ -30,3 +30,12 @@ test('el filtro combina día, sede, campo y categoría',()=>{
  const meta={a:{category:'u9'},b:{category:'u11'},c:{category:'u9'}};
  assert.deepEqual(TrofeuPlanner.filterSlots(book,meta,{day:'0',site:'putxet',field:'putxet-1',category:'u9'}).map(x=>x[0]),['a']);
 });
+test('una tanda imposible no proclama campeón',()=>{
+ const {competitionSummary,validShootout}=TrofeuPlanner;
+ for(const [a,b] of [[7,4],[5,5],[null,2],[100,99],[5,7]]){
+  assert.equal(validShootout(a,b),false);
+  assert.deepEqual(competitionSummary([match('1','16:00',{phase:'final',status:'finished',
+   home_score:2,away_score:2,home_penalties:a,away_penalties:b})]).winners,[]);
+ }
+ for(const [a,b] of [[5,4],[5,6],[9,8]])assert.equal(validShootout(a,b),true);
+});

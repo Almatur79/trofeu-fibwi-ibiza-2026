@@ -168,6 +168,54 @@ class IndependentChecks(unittest.TestCase):
                 score_update(row,{'status':'finished','home_score':1,'away_score':1,
                                   'home_penalties':a,'away_penalties':b})
 
+    def test_two_team_tie_checks_goal_difference_before_head_to_head(self):
+        games={'AB':(1,0,9,0),'AC':(0,1,0,0),'AD':(1,0,0,0),
+               'BC':(1,0,0,0),'BD':(1,0,0,0),'CD':(0,0,0,0)}
+        rows=self.group_table(games)
+        self.assertEqual([row['team'] for row in rows],['A','B','C','D'])
+        self.assertEqual([row['points'] for row in rows],[6,6,4,1])
+        games['BD']=(20,0,0,0)
+        rows=self.group_table(games)
+        self.assertEqual([row['team'] for row in rows][:2],['B','A'])
+        self.assertEqual({row['team']:row['against'] for row in rows}['D'],10)
+
+    def test_three_team_tie_uses_fair_play_goals_against_and_committee(self):
+        games={'AB':(0,0,1,0),'AC':(0,0,0,0),'BC':(2,2,0,0)}
+        rows=self.group_table(games)
+        self.assertEqual([row['team'] for row in rows],['B','C','A'])
+        self.assertEqual([row['unresolved'] for row in rows],[True,True,False])
+        games['AB']=(0,0,0,0)
+        rows=self.group_table(games)
+        self.assertEqual([row['team'] for row in rows],['A','B','C'])
+        self.assertEqual([row['unresolved'] for row in rows],[False,True,True])
+
+    @staticmethod
+    def group_table(games):
+        fixtures={mid:{'id':mid,'phase':'group','category_id':'u9','group_name':'A',
+                       'home_team_id':mid[0],'away_team_id':mid[1]} for mid in games}
+        return standings('u9','A',{mid:score(value) for mid,value in games.items()},{},fixtures)['rows']
+
+    def test_persisted_penalties_cannot_assign_invalid_knockout(self):
+        semi={'id':'s','category_id':'u9','phase':'semifinal','status':'scheduled',
+              'home_source':None,'away_source':None,'home_team_id':'X','away_team_id':'Y'}
+        final={**semi,'id':'f','phase':'final','home_source':'W:s','away_team_id':'Z'}
+        third={**final,'id':'t','phase':'third_place','home_source':'L:s'}
+        fixtures={'s':semi,'f':final,'t':third}
+        result={**score((1,1,0,0)),'home_penalties':7,'away_penalties':4}
+        with self.assertRaisesRegex(ValueError,'sin resultado resoluble'):
+            matches_with_results(None,{'s':result},{},fixtures)
+        for home,away,winner,loser in [(5,4,'X','Y'),(5,6,'Y','X')]:
+            result.update(home_penalties=home,away_penalties=away)
+            rows,_=matches_with_results(None,{'s':result},{},fixtures)
+            self.assertEqual((rows['f']['home_team_id'],rows['t']['home_team_id']),(winner,loser))
+
+    def test_regulated_time_is_separate_from_operational_slot(self):
+        from modelo import metadata
+        lengths={row['category']:(row['regulated'],row['minutes'])
+                 for row in metadata()['matches'].values() if row['phase']=='Grupos'}
+        self.assertEqual(lengths,{**dict.fromkeys(('u9','u10','u11','u12'),(39,45)),
+                                  **dict.fromkeys(('infantil','cadete'),(43,50))})
+
 
 if __name__=='__main__':
     unittest.main(verbosity=2)

@@ -36,6 +36,11 @@ def source_options(source):
 
 SCORE_KEYS={'home_score','away_score','home_fair_play','away_fair_play','home_penalties','away_penalties','status','scoring_mode','updated_at'}
 
+def valid_shootout(home,away):
+    return (all(type(score) is int and 0<=score<=99 for score in (home,away))
+            and home!=away and (max(home,away)<=5 or abs(home-away)==1))
+
+
 def standings(c,g,scores,official,fixtures=None):
     fixtures=MATCHES if fixtures is None else fixtures
     games=[m for m in fixtures.values() if m['phase']=='group' and (m['category_id'],m['group_name'])==(c,g)]
@@ -148,7 +153,9 @@ def matches_with_results(book,scores,official,fixtures=None):
                 return None
             a,b=match['home_score'],match['away_score']
             if type(a) is int and type(b) is int and a==b:
-                a,b=match['home_penalties'],match['away_penalties']
+                a,b=match.get('home_penalties'),match.get('away_penalties')
+                if not valid_shootout(a,b):
+                    raise ValueError(f'Eliminatoria finalizada sin resultado resoluble: {mid}')
             if type(a) is not int or type(b) is not int or a==b:
                 raise ValueError(f'Eliminatoria finalizada sin resultado resoluble: {mid}')
             win='home' if a>b else 'away'
@@ -248,7 +255,7 @@ def score_update(current,body):
     x,y=values['home_penalties'],values['away_penalties']
     if current['phase']=='group' or a!=b:
         values['home_penalties']=values['away_penalties']=None
-    elif state=='finished' and (x is None or y is None or x==y or (max(x,y)>5 and abs(x-y)!=1)):
+    elif state=='finished' and not valid_shootout(x,y):
         raise ValueError('La eliminatoria empatada requiere una tanda válida.')
     values['updated_at']=datetime.now(timezone.utc).isoformat()
     return values

@@ -1,0 +1,13 @@
+BEGIN
+DO
+COMMIT
+BEGIN
+DO
+COMMIT
+BEGIN
+NOTICE:  Invalid inputs, atomic rejection, initial series, sudden death and stored invalid result verified
+DO
+ROLLBACK
+BEGIN
+DO
+ROLLBACK

@@ -1,5 +1,7 @@
 """Loopback-only PostgreSQL/HTTP confirmation for a completely synthetic 140-fixture inventory."""
+import argparse
 import json
+import re
 from pathlib import Path
 import sys
 import threading
@@ -13,11 +15,14 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'planificador'))
 from servidor import ApiError, App, Handler
 from test_sub11_condicional import rehearsal
 
-DSN='postgresql://postgres@127.0.0.1:55432/trofeu_cert_sub11_coeficientes_torneo'
+DB_NAME='trofeu_cert_sub11_coeficientes_torneo'
 ROUTE='/api/planificador/confirm-u11-second'
 
 
-def run():
+def run(database=DB_NAME):
+    if not re.fullmatch(r'trofeu_cert_sub11_[a-z0-9_]+',database):
+        raise ValueError('Usa exclusivamente una base local desechable de certificación Sub-11.')
+    DSN=f'postgresql://postgres@127.0.0.1:55432/{database}'
     fixtures,scores=rehearsal()
     people={role:str(uuid4()) for role in ('admin','competition')}
     with psycopg.connect(DSN) as db:
@@ -149,4 +154,6 @@ def run():
 
 
 if __name__=='__main__':
-    run()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--database',default=DB_NAME)
+    run(parser.parse_args().database)

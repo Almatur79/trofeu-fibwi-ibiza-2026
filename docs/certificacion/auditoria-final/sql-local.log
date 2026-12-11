@@ -1,22 +1,22 @@
 BEGIN
 CREATE TABLE
 INSERT 0 1
- project_ref  
+ project_ref
 --------------
  ensayo-local
 (1 row)
 
- partidos |              huella              
+ partidos |              huella
 ----------+----------------------------------
       146 | dfe2e00e54be7907ff514cbffb4a00ed
 (1 row)
 
- esquema_equipaciones | dorsal_en_acta | reimportacion_normalizada | insercion_directa_tecnicos | lectura_directa_anonima | escritura_interna_equipaciones 
+ esquema_equipaciones | dorsal_en_acta | reimportacion_normalizada | insercion_directa_tecnicos | lectura_directa_anonima | escritura_interna_equipaciones
 ----------------------+----------------+---------------------------+----------------------------+-------------------------+--------------------------------
  team_kits            | t              | t                         | f                          | f                       | t
 (1 row)
 
-           proname           | disponible_por_api 
+           proname           | disponible_por_api
 -----------------------------+--------------------
  assign_knockout_teams       | f
  confirm_group_qualification | f

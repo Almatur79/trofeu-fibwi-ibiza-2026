@@ -1,0 +1,7 @@
+BEGIN
+Dotacion de once cuentas y nueve campos verificada.
+ROLLBACK
+BEGIN
+Dotacion rechazada. Revisar UUID, roles, campos y asignaciones.
+psql:<stdin>:37: ERROR:  Dotacion operativa invalida
+CONTEXT:  PL/pgSQL function inline_code_block line 1 at RAISE

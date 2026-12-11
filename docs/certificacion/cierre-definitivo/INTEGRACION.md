@@ -13,6 +13,16 @@ Este procedimiento queda preparado para una ventana autorizada en la preproducci
 
 En la ventana autorizada, configura nueve cuentas individuales con rol `field_operator`, una por cada ID de campo del calendario validado. Comprueba que cada cuenta tenga una sola asignación y que los nueve campos queden cubiertos una sola vez. Configura dos cuentas individuales con rol `admin`, con acceso a todos los campos por su rol. Conserva los seis perfiles funcionales y sus cuentas separadas de verificación. Utiliza exclusivamente identidades de prueba en preproducción y entrega sus credenciales por un canal privado.
 
+Antes de iniciar sesión, ejecuta el control de dotación con una conexión verificada al proyecto de pruebas. Guarda localmente `fields.json` como lista JSON de los nueve IDs de campo aprobados y `accounts.json` como lista de 11 objetos con `user_id`, `role` y `pitch_id`. Para administración usa `null` en `pitch_id`. Usa UUID de Supabase Auth y conserva estos archivos fuera de Git. La conexión de `psql` debe estar configurada de antemano mediante un servicio local protegido con TLS verificado.
+
+```bash
+PGSERVICE=trofeu_preprod psql -X \
+  -v fields="$(cat fields.json)" -v accounts="$(cat accounts.json)" \
+  -f docs/certificacion/cierre-definitivo/comprobar-cuentas.psql
+```
+
+El control de solo lectura rechaza una asignación incorrecta, un campo omitido o duplicado, y cualquier rol adicional en una de las once identidades. Ejecútalo también después de una restauración. [Control SQL](comprobar-cuentas.psql)
+
 Antes de certificar, inicia las 11 sesiones en paralelo. Comprueba que cada operador pueda leer y editar su propia acta y reciba un rechazo al intentar leer un acta privada de otro campo o modificar su partido. Comprueba que ambos administradores vean los nueve campos y que, si editan el mismo partido desde una revisión idéntica, una operación se guarde y la otra se rechace por conflicto de revisión. Coteja la autoría individual en eventos e historial. Tras caducidad y nueva autenticación, reenvía con la misma clave y comprueba que quede un único evento. Ejecuta las escrituras sobre datos de ensayo autorizados.
 
 Los controles de inventario se ejecutan en lectura. Esta secuencia carece de pasos de importación, siembra o publicación del calendario.

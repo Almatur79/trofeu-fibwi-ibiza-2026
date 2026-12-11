@@ -20,3 +20,7 @@
 | Hosting real | Pendientes de autorización y ejecución la conexión TLS con Supabase, el acceso HTTPS de Render, los seis perfiles alojados y la dotación de 11 cuentas operativas, los dispositivos físicos y la reversión de Render. | [Integración](INTEGRACION.md) |
 
 Hasta recibir el archivo, se conserva el calendario existente. Una incidencia hallada al contrastar el archivo oficial se elevará a la organización con los identificadores, la regla, la hora local y el campo afectados.
+
+## Estado de congelación
+
+La candidata conserva las evidencias del commit `aba45e3b540731b1331da1f9564b2fb5d2e1d9c3`. La revisión añade un control de dotación de solo lectura, verificado sobre las 11 cuentas del ensayo local con una asignación correcta y otra incorrecta. El HTML oficial sigue pendiente. Los archivos de importación y correspondencia de identificadores, la simulación del inventario real y la autorización del despliegue permanecen bloqueados. [Ejecución del control de dotación](comprobar-cuentas.log)

@@ -1,0 +1,23 @@
+BEGIN
+ERROR:  Proyecto de preproducción incorrecto
+CONTEXT:  PL/pgSQL function inline_code_block line 5 at RAISE
+BEGIN
+DO
+COMMIT
+BEGIN
+DO
+COMMIT
+kiko|{11}|f
+kiko1|{7,8}|t
+kiko2|{7,8}|t
+0
+BEGIN
+ERROR:  Las pistas tienen referencias. Reconciliar antes de revertir
+CONTEXT:  PL/pgSQL function inline_code_block line 11 at RAISE
+BEGIN
+DO
+COMMIT
+BEGIN
+DO
+COMMIT
+kiko|{11}|t

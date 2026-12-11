@@ -218,6 +218,7 @@ class Handler(BaseHTTPRequestHandler):
                 catalogue[kind]=[json.loads(row['payload']) for row in
                     db.execute('select payload from catalog where kind=? order by id',(kind,))]
             if self.server.integrated:
+                catalogue['pitches']=alojado.pitch_catalog(db)
                 catalogue['teams']=[dict(row) for row in db.execute(
                     'select id,name,category_id,group_name,crest_url,photo_url from public.teams order by id')]
             report={**catalogue,'matchCount':len(matches),'matches':list(matches.values()),
@@ -351,7 +352,7 @@ class Handler(BaseHTTPRequestHandler):
                 rows=db.execute("""select id,pitch,starts,ends,description from incidents order by id desc limit 200""")
                 return [dict(r) for r in rows if user['role'] in SPORT or r['pitch'] in fields]
             pitch,start,end,description=(body.get(k) for k in ('pitch','start','end','description'))
-            if not isinstance(pitch,str) or pitch not in FIELD_IDS or type(start) is not int or type(end) is not int or not 0<=start<end<=4320 or start//1440!=(end-1)//1440 or not isinstance(description,str) or not 5<=len(description.strip())<=300:
+            if not isinstance(pitch,str) or not (alojado.active_pitch(db,pitch) if self.server.integrated else pitch in FIELD_IDS) or type(start) is not int or type(end) is not int or not 0<=start<end<=4320 or start//1440!=(end-1)//1440 or not isinstance(description,str) or not 5<=len(description.strip())<=300:
                 raise ApiError(422,'Incidencia inválida.')
             if user['role'] not in SPORT and pitch not in fields:
                 raise ApiError(403,'Ese terreno no está asignado a tu cuenta.')
@@ -475,12 +476,14 @@ class Handler(BaseHTTPRequestHandler):
         if user['role']!='superadmin':
             raise ApiError(403,'Solo superadministración puede cambiar las asignaciones.')
         target,pitch,grant=(body.get(k) for k in ('user_id','pitch_id','grant'))
-        if not isinstance(target,str) or (not self.server.integrated and TEST_ACCOUNTS.get(target)!='field_operator') or not isinstance(pitch,str) or pitch not in FIELD_IDS or type(grant) is not bool:
+        if not isinstance(target,str) or (not self.server.integrated and TEST_ACCOUNTS.get(target)!='field_operator') or not isinstance(pitch,str) or type(grant) is not bool:
             raise ApiError(422,'Responsable o campo inválido.')
         with connect(self.server.db_path) as db:
             db.execute('begin immediate')
             self.recheck_role(db,user)
             if self.server.integrated:
+                if pitch not in alojado.PITCHES.values() or grant and not alojado.active_pitch(db,pitch):
+                    raise ApiError(422,'Campo inválido o inactivo.')
                 if not db.execute("select 1 from public.user_roles where user_id::text=? and role='field_operator'",(target,)).fetchone():
                     raise ApiError(422,'La cuenta no tiene rol de campo.')
                 hosted=alojado.hosted_pitch(pitch)
@@ -1261,7 +1264,9 @@ class Handler(BaseHTTPRequestHandler):
                     matches=self.competition_rows(db,public,scores,official)[0]
                     if self.server.integrated:
                         alojado.add_revisions(db,matches)
-                if table in ('categories','teams','venues','pitches'):
+                if table=='pitches' and self.server.integrated:
+                    catalog=alojado.pitch_catalog(db)
+                elif table in ('categories','teams','venues','pitches'):
                     catalog=[json.loads(r['payload']) for r in
                              db.execute('select payload from catalog where kind=? order by id',(table,))]
             if table=='matches':

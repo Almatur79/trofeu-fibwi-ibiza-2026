@@ -2,6 +2,8 @@
 
 **Dictamen NO APTO para publicar.** La simulación deportiva terminó los 140 partidos en las tres ramas de Sub-11. El horario facilitado contiene conflictos con las restricciones operativas acordadas. La organización debe resolverlos y confirmar las equivalencias de catálogo antes de aplicar cambios.
 
+**Actualización.** La preparación técnica para preproducción privada y las observaciones organizativas se documentan por separado. [Paquete actualizado](PREPRODUCCION.md)
+
 ## Inventario y cruces
 
 Se transcribieron los literales `rows` y `groups` del HTML facilitado en el mensaje. La numeración de evidencia es la posición de cada entrada de `rows` empezando por 1. Se conservaron horas, campos, orden y cruces. Los equipos se cuentan por categoría.

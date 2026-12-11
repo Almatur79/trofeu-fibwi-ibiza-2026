@@ -17,6 +17,19 @@ def hosted_pitch(key):
 
 PITCHES = {hosted_pitch(p['id']):p['id'] for p in rest_rows('pitches',None)}
 
+PITCHES.update({'kiko1':'kiko-1','kiko2':'kiko-2'})
+
+
+def pitch_catalog(db):
+    return [{**row,'id':PITCHES[row['id']]} for row in db.execute(
+        'select id,venue_id,name,formats,active from public.pitches order by id')
+        if row['id'] in PITCHES]
+
+
+def active_pitch(db,key):
+    return key in PITCHES.values() and bool(db.execute(
+        'select 1 from public.pitches where id=? and active', (hosted_pitch(key),)).fetchone())
+
 
 def mapped_id(kind,key):
     return str(uuid5(NAMESPACE,kind+':'+key))

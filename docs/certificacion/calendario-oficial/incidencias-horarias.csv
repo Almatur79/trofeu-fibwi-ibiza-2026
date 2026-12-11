@@ -1,0 +1,160 @@
+﻿Clase,Control,Filas HTML,Partidos (hora local),Detalle
+Dependiente de la reserva,calentamiento_campo,"94, 99",29 11:30 · Sant Rafel 1 · u10 · 2A / 3A | 29 12:20 · Sant Rafel 1 · u10 · 1A / 4A,3 min libres
+Dependiente de la reserva,calentamiento_campo,"97, 102",29 12:10 · Putxet 1 · u12 · 1A / 2B | 29 13:00 · Putxet 1 · u12 · 3A / 5B,3 min libres
+Dependiente de la reserva,calentamiento_campo,"98, 103",29 12:10 · Putxet 2 · u12 · 2A / 1B | 29 13:00 · Putxet 2 · u12 · 4A / 4B,3 min libres
+Dependiente de la reserva,calentamiento_campo,"113, 116",29 15:00 · Sant Rafel 1 · u10 · 5A / 4A | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A,3 min libres
+Dependiente de la reserva,calentamiento_campo,"121, 123",29 16:00 · Putxet 1 · u12 · 3A / 3B | 29 16:50 · Putxet 1 · u12 · L1 / L2,3 min libres
+Dependiente de la reserva,calentamiento_campo,"129, 136",29 17:30 · Sant Rafel 1 · u9 · L1 / L2 | 29 18:20 · Sant Rafel 1 · u10 · L1 / L2,3 min libres
+Dependiente de la reserva,calentamiento_campo,"136, 140",29 18:20 · Sant Rafel 1 · u10 · L1 / L2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,3 min libres
+Dependiente de la reserva,campo_solapado,"130, 137",29 17:30 · Sant Rafel 2 · u9 · W1 / W2 | 29 18:20 · Sant Rafel 2 · u10 · W1 / W2,-1 min libres
+Referencia anterior,categoria_o_grupo_en_varias_sedes,"1, 12",27 14:00 · Can Cantó · infantil · UE Sant Josep / SD Portmany B | 27 16:30 · Sant Josep · infantil · Sherdor FC Academy / UE Sant Josep,"('infantil', 'B', 27)"
+Referencia anterior,categoria_o_grupo_en_varias_sedes,"2, 6, 17",27 15:00 · Can Cantó · infantil · CD San Cayetano / UD Ibiza | 27 16:00 · Can Cantó · infantil · CE Constància / SD Portmany A | 27 17:30 · Sant Josep · infantil · Sporting de Braga / UD Ibiza,"('infantil', 'A', 27)"
+Referencia anterior,categoria_o_grupo_en_varias_sedes,"19, 33, 47, 58, 63, 70",28 09:00 · Portmany · infantil · Sherdor FC Academy / SD Portmany Atlético | 28 11:00 · Can Cantó · infantil · UD Collerense / UE Sant Josep | 28 13:00 · Can Cantó · infantil · SD Portmany Atlético / UE Sant Josep | 28 16:00 · Portmany · infantil · UD Collerense / SD Portmany B | 28 17:00 · Portmany · infantil · SD Portmany Atlético / SD Portmany B | 28 18:00 · Portmany · infantil · UD Collerense / Sherdor FC Academy,"('infantil', 'B', 28)"
+Referencia anterior,categoria_o_grupo_en_varias_sedes,"27, 34, 40, 48, 57, 62, 69",28 10:00 · Portmany · infantil · CD San Cayetano / SD Portmany A | 28 11:00 · Portmany · infantil · Sporting de Braga / CE Constància | 28 12:00 · Portmany · infantil · UD Ibiza / SD Portmany A | 28 13:00 · Portmany · infantil · CD San Cayetano / CE Constància | 28 16:00 · Can Cantó · infantil · Sporting de Braga / SD Portmany A | 28 17:00 · Can Cantó · infantil · CE Constància / UD Ibiza | 28 18:00 · Can Cantó · infantil · Sporting de Braga / CD San Cayetano,"('infantil', 'A', 28)"
+Referencia anterior,categoria_o_grupo_en_varias_sedes,"93, 96, 104, 108, 124, 131, 134",29 11:00 · Sant Josep · infantil · 3A / 3B | 29 12:00 · Sant Josep · infantil · 2A / 1B | 29 13:00 · Sant Josep · infantil · 1A / 2B | 29 15:00 · Can Cantó · infantil · 4A / 4B | 29 17:00 · Can Cantó · infantil · L1 / L2 | 29 18:00 · Can Cantó · infantil · 5A / 5B | 29 18:00 · Portmany · infantil · W1 / W2,"('infantil', None, 29)"
+Referencia anterior,categoria_o_grupo_en_varias_sedes,"111, 112, 117, 120, 122, 127, 135, 139",29 15:00 · Portmany · cadete · 4A / 4B | 29 15:00 · Sant Josep · cadete · 2A / 1B | 29 16:00 · Can Cantó · cadete · 3A / 3B | 29 16:00 · Portmany · cadete · 5A / 4B | 29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Sant Josep · cadete · L1 / L2 | 29 18:00 · Sant Josep · cadete · W1 / W2 | 29 19:00 · Portmany · cadete · 5A / 3B,"('cadete', None, 29)"
+Confirmado,descanso_confirmado,"58, 63",28 16:00 · Portmany · infantil · UD Collerense / SD Portmany B | 28 17:00 · Portmany · infantil · SD Portmany Atlético / SD Portmany B,SD Portmany B: 10 min
+Potencial por clasificación o traslado,descanso_posible,"87, 93",29 10:00 · Sant Josep · infantil · UD Collerense / SD Portmany Atlético | 29 11:00 · Sant Josep · infantil · 3A / 3B,UD Collerense: 10 min
+Potencial por clasificación o traslado,descanso_posible,"87, 93",29 10:00 · Sant Josep · infantil · UD Collerense / SD Portmany Atlético | 29 11:00 · Sant Josep · infantil · 3A / 3B,SD Portmany Atlético: 10 min
+Potencial por clasificación o traslado,descanso_posible,"88, 97",29 10:40 · Putxet 1 · u12 · SD Ibiza / CF Sant Rafel | 29 12:10 · Putxet 1 · u12 · 1A / 2B,CF Sant Rafel: 45 min
+Potencial por clasificación o traslado,descanso_posible,"88, 97",29 10:40 · Putxet 1 · u12 · SD Ibiza / CF Sant Rafel | 29 12:10 · Putxet 1 · u12 · 1A / 2B,SD Ibiza: 45 min
+Potencial por clasificación o traslado,descanso_posible,"88, 98",29 10:40 · Putxet 1 · u12 · SD Ibiza / CF Sant Rafel | 29 12:10 · Putxet 2 · u12 · 2A / 1B,CF Sant Rafel: 45 min
+Potencial por clasificación o traslado,descanso_posible,"88, 98",29 10:40 · Putxet 1 · u12 · SD Ibiza / CF Sant Rafel | 29 12:10 · Putxet 2 · u12 · 2A / 1B,SD Ibiza: 45 min
+Potencial por clasificación o traslado,descanso_posible,"91, 97",29 10:50 · Putxet 2 · u12 · Club Calcio Oldenburg / UD Ibiza | 29 12:10 · Putxet 1 · u12 · 1A / 2B,Club Calcio Oldenburg: 35 min
+Potencial por clasificación o traslado,descanso_posible,"91, 97",29 10:50 · Putxet 2 · u12 · Club Calcio Oldenburg / UD Ibiza | 29 12:10 · Putxet 1 · u12 · 1A / 2B,UD Ibiza: 35 min
+Potencial por clasificación o traslado,descanso_posible,"91, 98",29 10:50 · Putxet 2 · u12 · Club Calcio Oldenburg / UD Ibiza | 29 12:10 · Putxet 2 · u12 · 2A / 1B,Club Calcio Oldenburg: 35 min
+Potencial por clasificación o traslado,descanso_posible,"91, 98",29 10:50 · Putxet 2 · u12 · Club Calcio Oldenburg / UD Ibiza | 29 12:10 · Putxet 2 · u12 · 2A / 1B,UD Ibiza: 35 min
+Potencial por clasificación o traslado,descanso_posible,"111, 120",29 15:00 · Portmany · cadete · 4A / 4B | 29 16:00 · Portmany · cadete · 5A / 4B,Lokomotiv FC Academy: 9 min
+Potencial por clasificación o traslado,descanso_posible,"111, 120",29 15:00 · Portmany · cadete · 4A / 4B | 29 16:00 · Portmany · cadete · 5A / 4B,CD Madre Alberta: 9 min
+Potencial por clasificación o traslado,descanso_posible,"111, 120",29 15:00 · Portmany · cadete · 4A / 4B | 29 16:00 · Portmany · cadete · 5A / 4B,SD Portmany B: 9 min
+Potencial por clasificación o traslado,descanso_posible,"111, 120",29 15:00 · Portmany · cadete · 4A / 4B | 29 16:00 · Portmany · cadete · 5A / 4B,SD Ibiza: 9 min
+Potencial por clasificación o traslado,descanso_posible,"122, 127",29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Sant Josep · cadete · L1 / L2,Blackburn Rovers FC: 9 min
+Potencial por clasificación o traslado,descanso_posible,"122, 127",29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Sant Josep · cadete · L1 / L2,CD Génova: 9 min
+Potencial por clasificación o traslado,descanso_posible,"122, 127",29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Sant Josep · cadete · L1 / L2,Lokomotiv FC Academy: 9 min
+Potencial por clasificación o traslado,descanso_posible,"122, 127",29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Sant Josep · cadete · L1 / L2,CD Madre Alberta: 9 min
+Potencial por clasificación o traslado,descanso_posible,"122, 127",29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Sant Josep · cadete · L1 / L2,SD Portmany A: 9 min
+Potencial por clasificación o traslado,descanso_posible,"122, 127",29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Sant Josep · cadete · L1 / L2,SD Portmany B: 9 min
+Potencial por clasificación o traslado,descanso_posible,"122, 127",29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Sant Josep · cadete · L1 / L2,Sherdor FC Academy: 9 min
+Potencial por clasificación o traslado,descanso_posible,"122, 127",29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Sant Josep · cadete · L1 / L2,SD Ibiza: 9 min
+Potencial por clasificación o traslado,descanso_posible,"122, 127",29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Sant Josep · cadete · L1 / L2,UD Ibiza: 9 min
+Potencial por clasificación o traslado,descanso_posible,"130, 140",29 17:30 · Sant Rafel 2 · u9 · W1 / W2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,AD Penya Independent: 49 min
+Potencial por clasificación o traslado,descanso_posible,"130, 140",29 17:30 · Sant Rafel 2 · u9 · W1 / W2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,SD Portmany: 49 min
+Potencial por clasificación o traslado,descanso_posible,"130, 140",29 17:30 · Sant Rafel 2 · u9 · W1 / W2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,PE Sant Jordi: 49 min
+Potencial por clasificación o traslado,descanso_posible,"130, 140",29 17:30 · Sant Rafel 2 · u9 · W1 / W2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,AD Colegio San Pedro: 49 min
+Potencial por clasificación o traslado,descanso_posible,"130, 140",29 17:30 · Sant Rafel 2 · u9 · W1 / W2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,UD Ibiza: 49 min
+Referencia anterior,fuera_franja,1,27 14:00 · Can Cantó · infantil · UE Sant Josep / SD Portmany B,2026-12-27T14:00:00+01:00 + 50 min
+Referencia anterior,fuera_franja,15,27 17:20 · Kiko Serra 1 · u10 · SCR Peña Deportiva B / SD Portmany,2026-12-27T17:20:00+01:00 + 45 min
+Referencia anterior,fuera_franja,16,27 17:30 · Portmany · cadete · CD Génova / Sherdor FC Academy,2026-12-27T17:30:00+01:00 + 50 min
+Referencia anterior,fuera_franja,17,27 17:30 · Sant Josep · infantil · Sporting de Braga / UD Ibiza,2026-12-27T17:30:00+01:00 + 50 min
+Referencia anterior,fuera_franja,47,28 13:00 · Can Cantó · infantil · SD Portmany Atlético / UE Sant Josep,2026-12-28T13:00:00+01:00 + 50 min
+Referencia anterior,fuera_franja,48,28 13:00 · Portmany · infantil · CD San Cayetano / CE Constància,2026-12-28T13:00:00+01:00 + 50 min
+Referencia anterior,fuera_franja,49,28 13:00 · Sant Josep · cadete · CD Madre Alberta / SD Portmany B,2026-12-28T13:00:00+01:00 + 50 min
+Referencia anterior,fuera_franja,50,28 13:10 · Kiko Serra 2 · u12 · SD Ibiza / PE Sant Jordi,2026-12-28T13:10:00+01:00 + 45 min
+Referencia anterior,fuera_franja,51,28 13:10 · Putxet 1 · u10 · Vitoria SC / SCR Peña Deportiva B,2026-12-28T13:10:00+01:00 + 45 min
+Referencia anterior,fuera_franja,52,28 13:10 · Sant Rafel 2 · u11 · At. Baleares / CD Puig d'en Valls,2026-12-28T13:10:00+01:00 + 45 min
+Referencia anterior,fuera_franja,53,28 15:00 · Sant Josep · cadete · Blackburn Rovers FC / UD Ibiza,2026-12-28T15:00:00+01:00 + 50 min
+Referencia anterior,fuera_franja,100,29 13:00 · Kiko Serra 1 · u11 · 3A|2A|2A / 3B|3B|2B,2026-12-29T13:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,101,29 13:00 · Kiko Serra 2 · u11 · 4A|3A|3A / 4B|4B|3B,2026-12-29T13:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,102,29 13:00 · Putxet 1 · u12 · 3A / 5B,2026-12-29T13:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,103,29 13:00 · Putxet 2 · u12 · 4A / 4B,2026-12-29T13:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,104,29 13:00 · Sant Josep · infantil · 1A / 2B,2026-12-29T13:00:00+01:00 + 51 min
+Referencia anterior,fuera_franja,105,29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza,2026-12-29T13:10:00+01:00 + 45 min
+Referencia anterior,fuera_franja,106,29 14:00 · Kiko Serra 1 · u11 · 3C|3C|3C / 5A|4A|4A,2026-12-29T14:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,107,29 14:00 · Kiko Serra 2 · u11 · 2C|2C|4B / 2B|5A|5A,2026-12-29T14:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,108,29 15:00 · Can Cantó · infantil · 4A / 4B,2026-12-29T15:00:00+01:00 + 51 min
+Referencia anterior,fuera_franja,109,29 15:00 · Kiko Serra 1 · u11 · 3B|3B|2B / 4A|3A|3A,2026-12-29T15:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,110,29 15:00 · Kiko Serra 2 · u11 · 4C|4C|4C / 3A|2A|2A,2026-12-29T15:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,111,29 15:00 · Portmany · cadete · 4A / 4B,2026-12-29T15:00:00+01:00 + 51 min
+Referencia anterior,fuera_franja,112,29 15:00 · Sant Josep · cadete · 2A / 1B,2026-12-29T15:00:00+01:00 + 51 min
+Referencia anterior,fuera_franja,113,29 15:00 · Sant Rafel 1 · u10 · 5A / 4A,2026-12-29T15:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,114,29 15:00 · Sant Rafel 2 · u9 · 2A / 3A,2026-12-29T15:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,131,29 18:00 · Can Cantó · infantil · 5A / 5B,2026-12-29T18:00:00+01:00 + 51 min
+Referencia anterior,fuera_franja,132,29 18:00 · Kiko Serra 1 · u11 · L1 / L2,2026-12-29T18:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,133,29 18:00 · Kiko Serra 2 · u11 · W1 / W2,2026-12-29T18:00:00+01:00 + 51 min
+Referencia anterior,fuera_franja,134,29 18:00 · Portmany · infantil · W1 / W2,2026-12-29T18:00:00+01:00 + 55 min
+Referencia anterior,fuera_franja,135,29 18:00 · Sant Josep · cadete · W1 / W2,2026-12-29T18:00:00+01:00 + 55 min
+Referencia anterior,fuera_franja,136,29 18:20 · Sant Rafel 1 · u10 · L1 / L2,2026-12-29T18:20:00+01:00 + 47 min
+Referencia anterior,fuera_franja,137,29 18:20 · Sant Rafel 2 · u10 · W1 / W2,2026-12-29T18:20:00+01:00 + 51 min
+Referencia anterior,fuera_franja,138,29 19:00 · Kiko Serra 1 · u11 · 2B|5A|5A / 4C|4C|4C,2026-12-29T19:00:00+01:00 + 47 min
+Referencia anterior,fuera_franja,139,29 19:00 · Portmany · cadete · 5A / 3B,2026-12-29T19:00:00+01:00 + 51 min
+Referencia anterior,fuera_franja,140,29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,2026-12-29T19:10:00+01:00 + 47 min
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"31, 41",28 10:40 · Sant Rafel 1 · u11 · CD Génova / UD Ibiza | 28 12:00 · Sant Josep · cadete · CD Génova / SD Portmany A,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"106, 111",29 14:00 · Kiko Serra 1 · u11 · 3C|3C|3C / 5A|4A|4A | 29 15:00 · Portmany · cadete · 4A / 4B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"106, 112",29 14:00 · Kiko Serra 1 · u11 · 3C|3C|3C / 5A|4A|4A | 29 15:00 · Sant Josep · cadete · 2A / 1B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"107, 111",29 14:00 · Kiko Serra 2 · u11 · 2C|2C|4B / 2B|5A|5A | 29 15:00 · Portmany · cadete · 4A / 4B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"107, 112",29 14:00 · Kiko Serra 2 · u11 · 2C|2C|4B / 2B|5A|5A | 29 15:00 · Sant Josep · cadete · 2A / 1B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"109, 111",29 15:00 · Kiko Serra 1 · u11 · 3B|3B|2B / 4A|3A|3A | 29 15:00 · Portmany · cadete · 4A / 4B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"109, 112",29 15:00 · Kiko Serra 1 · u11 · 3B|3B|2B / 4A|3A|3A | 29 15:00 · Sant Josep · cadete · 2A / 1B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"109, 117",29 15:00 · Kiko Serra 1 · u11 · 3B|3B|2B / 4A|3A|3A | 29 16:00 · Can Cantó · cadete · 3A / 3B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"109, 120",29 15:00 · Kiko Serra 1 · u11 · 3B|3B|2B / 4A|3A|3A | 29 16:00 · Portmany · cadete · 5A / 4B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"109, 122",29 15:00 · Kiko Serra 1 · u11 · 3B|3B|2B / 4A|3A|3A | 29 16:00 · Sant Josep · cadete · 1A / 2B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"110, 111",29 15:00 · Kiko Serra 2 · u11 · 4C|4C|4C / 3A|2A|2A | 29 15:00 · Portmany · cadete · 4A / 4B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"110, 112",29 15:00 · Kiko Serra 2 · u11 · 4C|4C|4C / 3A|2A|2A | 29 15:00 · Sant Josep · cadete · 2A / 1B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"110, 117",29 15:00 · Kiko Serra 2 · u11 · 4C|4C|4C / 3A|2A|2A | 29 16:00 · Can Cantó · cadete · 3A / 3B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"110, 120",29 15:00 · Kiko Serra 2 · u11 · 4C|4C|4C / 3A|2A|2A | 29 16:00 · Portmany · cadete · 5A / 4B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"110, 122",29 15:00 · Kiko Serra 2 · u11 · 4C|4C|4C / 3A|2A|2A | 29 16:00 · Sant Josep · cadete · 1A / 2B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"111, 118",29 15:00 · Portmany · cadete · 4A / 4B | 29 16:00 · Kiko Serra 1 · u11 · 1A|1A|1A / 1B|2B|2C,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"111, 119",29 15:00 · Portmany · cadete · 4A / 4B | 29 16:00 · Kiko Serra 2 · u11 · 2A|1B|1B / 1C|1C|1C,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"112, 118",29 15:00 · Sant Josep · cadete · 2A / 1B | 29 16:00 · Kiko Serra 1 · u11 · 1A|1A|1A / 1B|2B|2C,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"112, 119",29 15:00 · Sant Josep · cadete · 2A / 1B | 29 16:00 · Kiko Serra 2 · u11 · 2A|1B|1B / 1C|1C|1C,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"117, 118",29 16:00 · Can Cantó · cadete · 3A / 3B | 29 16:00 · Kiko Serra 1 · u11 · 1A|1A|1A / 1B|2B|2C,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"117, 119",29 16:00 · Can Cantó · cadete · 3A / 3B | 29 16:00 · Kiko Serra 2 · u11 · 2A|1B|1B / 1C|1C|1C,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"117, 126",29 16:00 · Can Cantó · cadete · 3A / 3B | 29 17:00 · Kiko Serra 2 · u11 · 5A|4A|4A / 2C|2C|4B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"118, 120",29 16:00 · Kiko Serra 1 · u11 · 1A|1A|1A / 1B|2B|2C | 29 16:00 · Portmany · cadete · 5A / 4B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"118, 122",29 16:00 · Kiko Serra 1 · u11 · 1A|1A|1A / 1B|2B|2C | 29 16:00 · Sant Josep · cadete · 1A / 2B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"118, 127",29 16:00 · Kiko Serra 1 · u11 · 1A|1A|1A / 1B|2B|2C | 29 17:00 · Sant Josep · cadete · L1 / L2,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"119, 120",29 16:00 · Kiko Serra 2 · u11 · 2A|1B|1B / 1C|1C|1C | 29 16:00 · Portmany · cadete · 5A / 4B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"119, 122",29 16:00 · Kiko Serra 2 · u11 · 2A|1B|1B / 1C|1C|1C | 29 16:00 · Sant Josep · cadete · 1A / 2B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"119, 127",29 16:00 · Kiko Serra 2 · u11 · 2A|1B|1B / 1C|1C|1C | 29 17:00 · Sant Josep · cadete · L1 / L2,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"120, 126",29 16:00 · Portmany · cadete · 5A / 4B | 29 17:00 · Kiko Serra 2 · u11 · 5A|4A|4A / 2C|2C|4B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"122, 126",29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Kiko Serra 2 · u11 · 5A|4A|4A / 2C|2C|4B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"126, 127",29 17:00 · Kiko Serra 2 · u11 · 5A|4A|4A / 2C|2C|4B | 29 17:00 · Sant Josep · cadete · L1 / L2,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"126, 135",29 17:00 · Kiko Serra 2 · u11 · 5A|4A|4A / 2C|2C|4B | 29 18:00 · Sant Josep · cadete · W1 / W2,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"127, 132",29 17:00 · Sant Josep · cadete · L1 / L2 | 29 18:00 · Kiko Serra 1 · u11 · L1 / L2,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"127, 133",29 17:00 · Sant Josep · cadete · L1 / L2 | 29 18:00 · Kiko Serra 2 · u11 · W1 / W2,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"132, 135",29 18:00 · Kiko Serra 1 · u11 · L1 / L2 | 29 18:00 · Sant Josep · cadete · W1 / W2,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"132, 139",29 18:00 · Kiko Serra 1 · u11 · L1 / L2 | 29 19:00 · Portmany · cadete · 5A / 3B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"133, 135",29 18:00 · Kiko Serra 2 · u11 · W1 / W2 | 29 18:00 · Sant Josep · cadete · W1 / W2,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"133, 139",29 18:00 · Kiko Serra 2 · u11 · W1 / W2 | 29 19:00 · Portmany · cadete · 5A / 3B,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"135, 138",29 18:00 · Sant Josep · cadete · W1 / W2 | 29 19:00 · Kiko Serra 1 · u11 · 2B|5A|5A / 4C|4C|4C,
+Potencial por clasificación o traslado,genova_solapamiento_o_sin_margen,"138, 139",29 19:00 · Kiko Serra 1 · u11 · 2B|5A|5A / 4C|4C|4C | 29 19:00 · Portmany · cadete · 5A / 3B,
+Potencial por clasificación o traslado,maximo_diario_posible,"77, 95, 111, 120",29 09:00 · Can Cantó · cadete · CD Madre Alberta / SD Ibiza | 29 12:00 · Can Cantó · cadete · SD Ibiza / SD Portmany B | 29 15:00 · Portmany · cadete · 4A / 4B | 29 16:00 · Portmany · cadete · 5A / 4B,cadete-si
+Potencial por clasificación o traslado,maximo_diario_posible,"77, 95, 112, 127",29 09:00 · Can Cantó · cadete · CD Madre Alberta / SD Ibiza | 29 12:00 · Can Cantó · cadete · SD Ibiza / SD Portmany B | 29 15:00 · Sant Josep · cadete · 2A / 1B | 29 17:00 · Sant Josep · cadete · L1 / L2,cadete-si
+Potencial por clasificación o traslado,maximo_diario_posible,"77, 95, 112, 135",29 09:00 · Can Cantó · cadete · CD Madre Alberta / SD Ibiza | 29 12:00 · Can Cantó · cadete · SD Ibiza / SD Portmany B | 29 15:00 · Sant Josep · cadete · 2A / 1B | 29 18:00 · Sant Josep · cadete · W1 / W2,cadete-si
+Potencial por clasificación o traslado,maximo_diario_posible,"77, 95, 117, 139",29 09:00 · Can Cantó · cadete · CD Madre Alberta / SD Ibiza | 29 12:00 · Can Cantó · cadete · SD Ibiza / SD Portmany B | 29 16:00 · Can Cantó · cadete · 3A / 3B | 29 19:00 · Portmany · cadete · 5A / 3B,cadete-si
+Potencial por clasificación o traslado,maximo_diario_posible,"77, 95, 122, 127",29 09:00 · Can Cantó · cadete · CD Madre Alberta / SD Ibiza | 29 12:00 · Can Cantó · cadete · SD Ibiza / SD Portmany B | 29 16:00 · Sant Josep · cadete · 1A / 2B | 29 17:00 · Sant Josep · cadete · L1 / L2,cadete-si
+Potencial por clasificación o traslado,maximo_diario_posible,"77, 95, 122, 135",29 09:00 · Can Cantó · cadete · CD Madre Alberta / SD Ibiza | 29 12:00 · Can Cantó · cadete · SD Ibiza / SD Portmany B | 29 16:00 · Sant Josep · cadete · 1A / 2B | 29 18:00 · Sant Josep · cadete · W1 / W2,cadete-si
+Potencial por clasificación o traslado,maximo_diario_posible,"79, 88, 97, 123",29 09:00 · Putxet 1 · u12 · Sherdor FC Academy / CF Sant Rafel | 29 10:40 · Putxet 1 · u12 · SD Ibiza / CF Sant Rafel | 29 12:10 · Putxet 1 · u12 · 1A / 2B | 29 16:50 · Putxet 1 · u12 · L1 / L2,u12-rf
+Potencial por clasificación o traslado,maximo_diario_posible,"79, 88, 97, 128",29 09:00 · Putxet 1 · u12 · Sherdor FC Academy / CF Sant Rafel | 29 10:40 · Putxet 1 · u12 · SD Ibiza / CF Sant Rafel | 29 12:10 · Putxet 1 · u12 · 1A / 2B | 29 17:10 · Putxet 2 · u12 · W1 / W2,u12-rf
+Potencial por clasificación o traslado,maximo_diario_posible,"79, 88, 98, 123",29 09:00 · Putxet 1 · u12 · Sherdor FC Academy / CF Sant Rafel | 29 10:40 · Putxet 1 · u12 · SD Ibiza / CF Sant Rafel | 29 12:10 · Putxet 2 · u12 · 2A / 1B | 29 16:50 · Putxet 1 · u12 · L1 / L2,u12-rf
+Potencial por clasificación o traslado,maximo_diario_posible,"79, 88, 98, 128",29 09:00 · Putxet 1 · u12 · Sherdor FC Academy / CF Sant Rafel | 29 10:40 · Putxet 1 · u12 · SD Ibiza / CF Sant Rafel | 29 12:10 · Putxet 2 · u12 · 2A / 1B | 29 17:10 · Putxet 2 · u12 · W1 / W2,u12-rf
+Potencial por clasificación o traslado,maximo_diario_posible,"79, 88, 102, 115",29 09:00 · Putxet 1 · u12 · Sherdor FC Academy / CF Sant Rafel | 29 10:40 · Putxet 1 · u12 · SD Ibiza / CF Sant Rafel | 29 13:00 · Putxet 1 · u12 · 3A / 5B | 29 15:30 · Putxet 2 · u12 · 4A / 5B,u12-rf
+Potencial por clasificación o traslado,maximo_diario_posible,"81, 99, 113, 136",29 09:00 · Sant Rafel 1 · u10 · Club Calcio Oldenburg / SD Portmany | 29 12:20 · Sant Rafel 1 · u10 · 1A / 4A | 29 15:00 · Sant Rafel 1 · u10 · 5A / 4A | 29 18:20 · Sant Rafel 1 · u10 · L1 / L2,u10-ol
+Potencial por clasificación o traslado,maximo_diario_posible,"81, 99, 113, 136",29 09:00 · Sant Rafel 1 · u10 · Club Calcio Oldenburg / SD Portmany | 29 12:20 · Sant Rafel 1 · u10 · 1A / 4A | 29 15:00 · Sant Rafel 1 · u10 · 5A / 4A | 29 18:20 · Sant Rafel 1 · u10 · L1 / L2,u10-po
+Potencial por clasificación o traslado,maximo_diario_posible,"81, 99, 113, 137",29 09:00 · Sant Rafel 1 · u10 · Club Calcio Oldenburg / SD Portmany | 29 12:20 · Sant Rafel 1 · u10 · 1A / 4A | 29 15:00 · Sant Rafel 1 · u10 · 5A / 4A | 29 18:20 · Sant Rafel 2 · u10 · W1 / W2,u10-ol
+Potencial por clasificación o traslado,maximo_diario_posible,"81, 99, 113, 137",29 09:00 · Sant Rafel 1 · u10 · Club Calcio Oldenburg / SD Portmany | 29 12:20 · Sant Rafel 1 · u10 · 1A / 4A | 29 15:00 · Sant Rafel 1 · u10 · 5A / 4A | 29 18:20 · Sant Rafel 2 · u10 · W1 / W2,u10-po
+Potencial por clasificación o traslado,maximo_diario_posible,"84, 99, 113, 136",29 09:50 · Sant Rafel 1 · u10 · Vitoria SC / SCR Peña Deportiva A | 29 12:20 · Sant Rafel 1 · u10 · 1A / 4A | 29 15:00 · Sant Rafel 1 · u10 · 5A / 4A | 29 18:20 · Sant Rafel 1 · u10 · L1 / L2,u10-pea
+Potencial por clasificación o traslado,maximo_diario_posible,"84, 99, 113, 136",29 09:50 · Sant Rafel 1 · u10 · Vitoria SC / SCR Peña Deportiva A | 29 12:20 · Sant Rafel 1 · u10 · 1A / 4A | 29 15:00 · Sant Rafel 1 · u10 · 5A / 4A | 29 18:20 · Sant Rafel 1 · u10 · L1 / L2,u10-vi
+Potencial por clasificación o traslado,maximo_diario_posible,"84, 99, 113, 137",29 09:50 · Sant Rafel 1 · u10 · Vitoria SC / SCR Peña Deportiva A | 29 12:20 · Sant Rafel 1 · u10 · 1A / 4A | 29 15:00 · Sant Rafel 1 · u10 · 5A / 4A | 29 18:20 · Sant Rafel 2 · u10 · W1 / W2,u10-pea
+Potencial por clasificación o traslado,maximo_diario_posible,"84, 99, 113, 137",29 09:50 · Sant Rafel 1 · u10 · Vitoria SC / SCR Peña Deportiva A | 29 12:20 · Sant Rafel 1 · u10 · 1A / 4A | 29 15:00 · Sant Rafel 1 · u10 · 5A / 4A | 29 18:20 · Sant Rafel 2 · u10 · W1 / W2,u10-vi
+Potencial por clasificación o traslado,maximo_diario_posible,"89, 105, 114, 129",29 10:40 · Sant Rafel 1 · u9 · AD Colegio San Pedro / UD Ibiza | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:00 · Sant Rafel 2 · u9 · 2A / 3A | 29 17:30 · Sant Rafel 1 · u9 · L1 / L2,u9-ui
+Potencial por clasificación o traslado,maximo_diario_posible,"89, 105, 114, 130",29 10:40 · Sant Rafel 1 · u9 · AD Colegio San Pedro / UD Ibiza | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:00 · Sant Rafel 2 · u9 · 2A / 3A | 29 17:30 · Sant Rafel 2 · u9 · W1 / W2,u9-ui
+Potencial por clasificación o traslado,maximo_diario_posible,"89, 105, 116, 129",29 10:40 · Sant Rafel 1 · u9 · AD Colegio San Pedro / UD Ibiza | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 1 · u9 · L1 / L2,u9-ui
+Potencial por clasificación o traslado,maximo_diario_posible,"89, 105, 116, 129, 140",29 10:40 · Sant Rafel 1 · u9 · AD Colegio San Pedro / UD Ibiza | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 1 · u9 · L1 / L2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,u9-ui
+Potencial por clasificación o traslado,maximo_diario_posible,"89, 105, 116, 130",29 10:40 · Sant Rafel 1 · u9 · AD Colegio San Pedro / UD Ibiza | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 2 · u9 · W1 / W2,u9-ui
+Potencial por clasificación o traslado,maximo_diario_posible,"89, 105, 116, 130, 140",29 10:40 · Sant Rafel 1 · u9 · AD Colegio San Pedro / UD Ibiza | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 2 · u9 · W1 / W2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,u9-ui
+Potencial por clasificación o traslado,maximo_diario_posible,"89, 116, 129, 140",29 10:40 · Sant Rafel 1 · u9 · AD Colegio San Pedro / UD Ibiza | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 1 · u9 · L1 / L2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,u9-sp
+Potencial por clasificación o traslado,maximo_diario_posible,"89, 116, 130, 140",29 10:40 · Sant Rafel 1 · u9 · AD Colegio San Pedro / UD Ibiza | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 2 · u9 · W1 / W2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,u9-sp
+Potencial por clasificación o traslado,maximo_diario_posible,"90, 105, 114, 129",29 10:40 · Sant Rafel 2 · u9 · PE Sant Jordi / AD Penya Independent | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:00 · Sant Rafel 2 · u9 · 2A / 3A | 29 17:30 · Sant Rafel 1 · u9 · L1 / L2,u9-sj
+Potencial por clasificación o traslado,maximo_diario_posible,"90, 105, 114, 130",29 10:40 · Sant Rafel 2 · u9 · PE Sant Jordi / AD Penya Independent | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:00 · Sant Rafel 2 · u9 · 2A / 3A | 29 17:30 · Sant Rafel 2 · u9 · W1 / W2,u9-sj
+Potencial por clasificación o traslado,maximo_diario_posible,"90, 105, 116, 129",29 10:40 · Sant Rafel 2 · u9 · PE Sant Jordi / AD Penya Independent | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 1 · u9 · L1 / L2,u9-sj
+Potencial por clasificación o traslado,maximo_diario_posible,"90, 105, 116, 129, 140",29 10:40 · Sant Rafel 2 · u9 · PE Sant Jordi / AD Penya Independent | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 1 · u9 · L1 / L2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,u9-sj
+Potencial por clasificación o traslado,maximo_diario_posible,"90, 105, 116, 130",29 10:40 · Sant Rafel 2 · u9 · PE Sant Jordi / AD Penya Independent | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 2 · u9 · W1 / W2,u9-sj
+Potencial por clasificación o traslado,maximo_diario_posible,"90, 105, 116, 130, 140",29 10:40 · Sant Rafel 2 · u9 · PE Sant Jordi / AD Penya Independent | 29 13:10 · Sant Rafel 2 · u9 · PE Sant Jordi / UD Ibiza | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 2 · u9 · W1 / W2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,u9-sj
+Potencial por clasificación o traslado,maximo_diario_posible,"90, 116, 129, 140",29 10:40 · Sant Rafel 2 · u9 · PE Sant Jordi / AD Penya Independent | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 1 · u9 · L1 / L2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,u9-pi
+Potencial por clasificación o traslado,maximo_diario_posible,"90, 116, 130, 140",29 10:40 · Sant Rafel 2 · u9 · PE Sant Jordi / AD Penya Independent | 29 15:50 · Sant Rafel 1 · u9 · 1A / 4A | 29 17:30 · Sant Rafel 2 · u9 · W1 / W2 | 29 19:10 · Sant Rafel 1 · u9 · 5A / 4A,u9-pi
+Referencia anterior,sede_final,130,29 17:30 · Sant Rafel 2 · u9 · W1 / W2,Sant Rafel 2
+Referencia anterior,sede_final,133,29 18:00 · Kiko Serra 2 · u11 · W1 / W2,Kiko Serra 2
+Referencia anterior,sede_final,137,29 18:20 · Sant Rafel 2 · u10 · W1 / W2,Sant Rafel 2
+Referencia anterior,sede_repetida_dias_consecutivos,"1, 33, 47",27 14:00 · Can Cantó · infantil · UE Sant Josep / SD Portmany B | 28 11:00 · Can Cantó · infantil · UD Collerense / UE Sant Josep | 28 13:00 · Can Cantó · infantil · SD Portmany Atlético / UE Sant Josep,"('infantil', 'B', 'canto')"
+Referencia anterior,sede_repetida_dias_consecutivos,"2, 6, 57, 62, 69",27 15:00 · Can Cantó · infantil · CD San Cayetano / UD Ibiza | 27 16:00 · Can Cantó · infantil · CE Constància / SD Portmany A | 28 16:00 · Can Cantó · infantil · Sporting de Braga / SD Portmany A | 28 17:00 · Can Cantó · infantil · CE Constància / UD Ibiza | 28 18:00 · Can Cantó · infantil · Sporting de Braga / CD San Cayetano,"('infantil', 'A', 'canto')"

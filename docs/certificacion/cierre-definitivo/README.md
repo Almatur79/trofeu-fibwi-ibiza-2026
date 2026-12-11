@@ -24,3 +24,5 @@ Hasta recibir el archivo, se conserva el calendario existente. Una incidencia ha
 ## Estado de congelación
 
 La candidata conserva las evidencias del commit `aba45e3b540731b1331da1f9564b2fb5d2e1d9c3`. La revisión añade un control de dotación de solo lectura, verificado sobre las 11 cuentas del ensayo local con una asignación correcta y otra incorrecta. El HTML oficial sigue pendiente. Los archivos de importación y correspondencia de identificadores, la simulación del inventario real y la autorización del despliegue permanecen bloqueados. [Ejecución del control de dotación](comprobar-cuentas.log)
+
+El HTML oficial se recibió posteriormente en el mensaje y ya se contrastó. Los tres ensayos PostgreSQL de 140 partidos terminaron. La publicación continúa bloqueada por incidencias del horario y correspondencias del catálogo pendientes de confirmar. [Validación oficial y archivos de integración](../calendario-oficial/README.md)

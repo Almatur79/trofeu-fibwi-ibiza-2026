@@ -1,0 +1,33 @@
+AB At. Baleares
+BR Blackburn Rovers FC
+CI CE Cide
+CL UD Collerense
+CO CE Constància
+EL Elche CF
+FB FC Barcelona
+GE CD Génova
+GU CD Guayarmina
+JS UE Sant Josep
+LK Lokomotiv FC Academy
+MA CD Madre Alberta
+OL Club Calcio Oldenburg
+PA SD Portmany A
+PB SD Portmany B
+PE SCR Peña Deportiva
+PEA SCR Peña Deportiva A
+PEB SCR Peña Deportiva B
+PI AD Penya Independent
+PO SD Portmany
+PT SD Portmany Atlético
+PV CD Puig d'en Valls
+PVB CD Puig d'en Valls B
+RF CF Sant Rafel
+SB Sporting de Braga
+SC CD San Cayetano
+SH Sherdor FC Academy
+SI SD Ibiza
+SJ PE Sant Jordi
+SP AD Colegio San Pedro
+UI UD Ibiza
+UM Ultimate Madrid
+VI Vitoria SC

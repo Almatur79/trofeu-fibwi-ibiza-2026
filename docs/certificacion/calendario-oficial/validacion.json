@@ -1,0 +1,1530 @@
+{
+  "partidos": 140,
+  "equipos": 51,
+  "categorias": 6,
+  "campos": 9,
+  "por_dia": {
+    "27": 17,
+    "28": 59,
+    "29": 64
+  },
+  "incidencias_por_tipo": {
+    "calentamiento_campo": 7,
+    "campo_solapado": 1,
+    "categoria_o_grupo_en_varias_sedes": 6,
+    "descanso_confirmado": 1,
+    "descanso_posible": 28,
+    "fuera_franja": 36,
+    "genova_solapamiento_o_sin_margen": 40,
+    "maximo_diario_posible": 35,
+    "sede_final": 3,
+    "sede_repetida_dias_consecutivos": 2
+  },
+  "incidencias": [
+    {
+      "codigo": "calentamiento_campo",
+      "filas": [
+        94,
+        99
+      ],
+      "detalle": "3 min libres"
+    },
+    {
+      "codigo": "calentamiento_campo",
+      "filas": [
+        97,
+        102
+      ],
+      "detalle": "3 min libres"
+    },
+    {
+      "codigo": "calentamiento_campo",
+      "filas": [
+        98,
+        103
+      ],
+      "detalle": "3 min libres"
+    },
+    {
+      "codigo": "calentamiento_campo",
+      "filas": [
+        113,
+        116
+      ],
+      "detalle": "3 min libres"
+    },
+    {
+      "codigo": "calentamiento_campo",
+      "filas": [
+        121,
+        123
+      ],
+      "detalle": "3 min libres"
+    },
+    {
+      "codigo": "calentamiento_campo",
+      "filas": [
+        129,
+        136
+      ],
+      "detalle": "3 min libres"
+    },
+    {
+      "codigo": "calentamiento_campo",
+      "filas": [
+        136,
+        140
+      ],
+      "detalle": "3 min libres"
+    },
+    {
+      "codigo": "campo_solapado",
+      "filas": [
+        130,
+        137
+      ],
+      "detalle": "-1 min libres"
+    },
+    {
+      "codigo": "categoria_o_grupo_en_varias_sedes",
+      "filas": [
+        1,
+        12
+      ],
+      "detalle": "('infantil', 'B', 27)"
+    },
+    {
+      "codigo": "categoria_o_grupo_en_varias_sedes",
+      "filas": [
+        2,
+        6,
+        17
+      ],
+      "detalle": "('infantil', 'A', 27)"
+    },
+    {
+      "codigo": "categoria_o_grupo_en_varias_sedes",
+      "filas": [
+        19,
+        33,
+        47,
+        58,
+        63,
+        70
+      ],
+      "detalle": "('infantil', 'B', 28)"
+    },
+    {
+      "codigo": "categoria_o_grupo_en_varias_sedes",
+      "filas": [
+        27,
+        34,
+        40,
+        48,
+        57,
+        62,
+        69
+      ],
+      "detalle": "('infantil', 'A', 28)"
+    },
+    {
+      "codigo": "categoria_o_grupo_en_varias_sedes",
+      "filas": [
+        93,
+        96,
+        104,
+        108,
+        124,
+        131,
+        134
+      ],
+      "detalle": "('infantil', None, 29)"
+    },
+    {
+      "codigo": "categoria_o_grupo_en_varias_sedes",
+      "filas": [
+        111,
+        112,
+        117,
+        120,
+        122,
+        127,
+        135,
+        139
+      ],
+      "detalle": "('cadete', None, 29)"
+    },
+    {
+      "codigo": "descanso_confirmado",
+      "filas": [
+        58,
+        63
+      ],
+      "detalle": "infantil-pb: 10 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        87,
+        93
+      ],
+      "detalle": "infantil-cl: 10 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        87,
+        93
+      ],
+      "detalle": "infantil-pt: 10 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        88,
+        97
+      ],
+      "detalle": "u12-rf: 45 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        88,
+        97
+      ],
+      "detalle": "u12-si: 45 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        88,
+        98
+      ],
+      "detalle": "u12-rf: 45 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        88,
+        98
+      ],
+      "detalle": "u12-si: 45 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        91,
+        97
+      ],
+      "detalle": "u12-ol: 35 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        91,
+        97
+      ],
+      "detalle": "u12-ui: 35 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        91,
+        98
+      ],
+      "detalle": "u12-ol: 35 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        91,
+        98
+      ],
+      "detalle": "u12-ui: 35 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        111,
+        120
+      ],
+      "detalle": "cadete-lk: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        111,
+        120
+      ],
+      "detalle": "cadete-ma: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        111,
+        120
+      ],
+      "detalle": "cadete-pb: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        111,
+        120
+      ],
+      "detalle": "cadete-si: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        122,
+        127
+      ],
+      "detalle": "cadete-br: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        122,
+        127
+      ],
+      "detalle": "cadete-ge: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        122,
+        127
+      ],
+      "detalle": "cadete-lk: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        122,
+        127
+      ],
+      "detalle": "cadete-ma: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        122,
+        127
+      ],
+      "detalle": "cadete-pa: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        122,
+        127
+      ],
+      "detalle": "cadete-pb: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        122,
+        127
+      ],
+      "detalle": "cadete-sh: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        122,
+        127
+      ],
+      "detalle": "cadete-si: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        122,
+        127
+      ],
+      "detalle": "cadete-ui: 9 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        130,
+        140
+      ],
+      "detalle": "u9-pi: 49 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        130,
+        140
+      ],
+      "detalle": "u9-po: 49 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        130,
+        140
+      ],
+      "detalle": "u9-sj: 49 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        130,
+        140
+      ],
+      "detalle": "u9-sp: 49 min"
+    },
+    {
+      "codigo": "descanso_posible",
+      "filas": [
+        130,
+        140
+      ],
+      "detalle": "u9-ui: 49 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        1
+      ],
+      "detalle": "2026-12-27T14:00:00+01:00 + 50 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        15
+      ],
+      "detalle": "2026-12-27T17:20:00+01:00 + 45 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        16
+      ],
+      "detalle": "2026-12-27T17:30:00+01:00 + 50 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        17
+      ],
+      "detalle": "2026-12-27T17:30:00+01:00 + 50 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        47
+      ],
+      "detalle": "2026-12-28T13:00:00+01:00 + 50 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        48
+      ],
+      "detalle": "2026-12-28T13:00:00+01:00 + 50 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        49
+      ],
+      "detalle": "2026-12-28T13:00:00+01:00 + 50 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        50
+      ],
+      "detalle": "2026-12-28T13:10:00+01:00 + 45 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        51
+      ],
+      "detalle": "2026-12-28T13:10:00+01:00 + 45 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        52
+      ],
+      "detalle": "2026-12-28T13:10:00+01:00 + 45 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        53
+      ],
+      "detalle": "2026-12-28T15:00:00+01:00 + 50 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        100
+      ],
+      "detalle": "2026-12-29T13:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        101
+      ],
+      "detalle": "2026-12-29T13:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        102
+      ],
+      "detalle": "2026-12-29T13:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        103
+      ],
+      "detalle": "2026-12-29T13:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        104
+      ],
+      "detalle": "2026-12-29T13:00:00+01:00 + 51 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        105
+      ],
+      "detalle": "2026-12-29T13:10:00+01:00 + 45 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        106
+      ],
+      "detalle": "2026-12-29T14:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        107
+      ],
+      "detalle": "2026-12-29T14:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        108
+      ],
+      "detalle": "2026-12-29T15:00:00+01:00 + 51 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        109
+      ],
+      "detalle": "2026-12-29T15:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        110
+      ],
+      "detalle": "2026-12-29T15:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        111
+      ],
+      "detalle": "2026-12-29T15:00:00+01:00 + 51 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        112
+      ],
+      "detalle": "2026-12-29T15:00:00+01:00 + 51 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        113
+      ],
+      "detalle": "2026-12-29T15:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        114
+      ],
+      "detalle": "2026-12-29T15:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        131
+      ],
+      "detalle": "2026-12-29T18:00:00+01:00 + 51 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        132
+      ],
+      "detalle": "2026-12-29T18:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        133
+      ],
+      "detalle": "2026-12-29T18:00:00+01:00 + 51 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        134
+      ],
+      "detalle": "2026-12-29T18:00:00+01:00 + 55 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        135
+      ],
+      "detalle": "2026-12-29T18:00:00+01:00 + 55 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        136
+      ],
+      "detalle": "2026-12-29T18:20:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        137
+      ],
+      "detalle": "2026-12-29T18:20:00+01:00 + 51 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        138
+      ],
+      "detalle": "2026-12-29T19:00:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        139
+      ],
+      "detalle": "2026-12-29T19:00:00+01:00 + 51 min"
+    },
+    {
+      "codigo": "fuera_franja",
+      "filas": [
+        140
+      ],
+      "detalle": "2026-12-29T19:10:00+01:00 + 47 min"
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        31,
+        41
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        106,
+        111
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        106,
+        112
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        107,
+        111
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        107,
+        112
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        109,
+        111
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        109,
+        112
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        109,
+        117
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        109,
+        120
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        109,
+        122
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        110,
+        111
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        110,
+        112
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        110,
+        117
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        110,
+        120
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        110,
+        122
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        111,
+        118
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        111,
+        119
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        112,
+        118
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        112,
+        119
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        117,
+        118
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        117,
+        119
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        117,
+        126
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        118,
+        120
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        118,
+        122
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        118,
+        127
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        119,
+        120
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        119,
+        122
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        119,
+        127
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        120,
+        126
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        122,
+        126
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        126,
+        127
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        126,
+        135
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        127,
+        132
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        127,
+        133
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        132,
+        135
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        132,
+        139
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        133,
+        135
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        133,
+        139
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        135,
+        138
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "genova_solapamiento_o_sin_margen",
+      "filas": [
+        138,
+        139
+      ],
+      "detalle": ""
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        77,
+        95,
+        111,
+        120
+      ],
+      "detalle": "cadete-si"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        77,
+        95,
+        112,
+        127
+      ],
+      "detalle": "cadete-si"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        77,
+        95,
+        112,
+        135
+      ],
+      "detalle": "cadete-si"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        77,
+        95,
+        117,
+        139
+      ],
+      "detalle": "cadete-si"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        77,
+        95,
+        122,
+        127
+      ],
+      "detalle": "cadete-si"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        77,
+        95,
+        122,
+        135
+      ],
+      "detalle": "cadete-si"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        79,
+        88,
+        97,
+        123
+      ],
+      "detalle": "u12-rf"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        79,
+        88,
+        97,
+        128
+      ],
+      "detalle": "u12-rf"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        79,
+        88,
+        98,
+        123
+      ],
+      "detalle": "u12-rf"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        79,
+        88,
+        98,
+        128
+      ],
+      "detalle": "u12-rf"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        79,
+        88,
+        102,
+        115
+      ],
+      "detalle": "u12-rf"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        81,
+        99,
+        113,
+        136
+      ],
+      "detalle": "u10-ol"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        81,
+        99,
+        113,
+        136
+      ],
+      "detalle": "u10-po"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        81,
+        99,
+        113,
+        137
+      ],
+      "detalle": "u10-ol"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        81,
+        99,
+        113,
+        137
+      ],
+      "detalle": "u10-po"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        84,
+        99,
+        113,
+        136
+      ],
+      "detalle": "u10-pea"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        84,
+        99,
+        113,
+        136
+      ],
+      "detalle": "u10-vi"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        84,
+        99,
+        113,
+        137
+      ],
+      "detalle": "u10-pea"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        84,
+        99,
+        113,
+        137
+      ],
+      "detalle": "u10-vi"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        89,
+        105,
+        114,
+        129
+      ],
+      "detalle": "u9-ui"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        89,
+        105,
+        114,
+        130
+      ],
+      "detalle": "u9-ui"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        89,
+        105,
+        116,
+        129
+      ],
+      "detalle": "u9-ui"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        89,
+        105,
+        116,
+        129,
+        140
+      ],
+      "detalle": "u9-ui"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        89,
+        105,
+        116,
+        130
+      ],
+      "detalle": "u9-ui"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        89,
+        105,
+        116,
+        130,
+        140
+      ],
+      "detalle": "u9-ui"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        89,
+        116,
+        129,
+        140
+      ],
+      "detalle": "u9-sp"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        89,
+        116,
+        130,
+        140
+      ],
+      "detalle": "u9-sp"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        90,
+        105,
+        114,
+        129
+      ],
+      "detalle": "u9-sj"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        90,
+        105,
+        114,
+        130
+      ],
+      "detalle": "u9-sj"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        90,
+        105,
+        116,
+        129
+      ],
+      "detalle": "u9-sj"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        90,
+        105,
+        116,
+        129,
+        140
+      ],
+      "detalle": "u9-sj"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        90,
+        105,
+        116,
+        130
+      ],
+      "detalle": "u9-sj"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        90,
+        105,
+        116,
+        130,
+        140
+      ],
+      "detalle": "u9-sj"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        90,
+        116,
+        129,
+        140
+      ],
+      "detalle": "u9-pi"
+    },
+    {
+      "codigo": "maximo_diario_posible",
+      "filas": [
+        90,
+        116,
+        130,
+        140
+      ],
+      "detalle": "u9-pi"
+    },
+    {
+      "codigo": "sede_final",
+      "filas": [
+        130
+      ],
+      "detalle": "Sant Rafel 2"
+    },
+    {
+      "codigo": "sede_final",
+      "filas": [
+        133
+      ],
+      "detalle": "Kiko Serra 2"
+    },
+    {
+      "codigo": "sede_final",
+      "filas": [
+        137
+      ],
+      "detalle": "Sant Rafel 2"
+    },
+    {
+      "codigo": "sede_repetida_dias_consecutivos",
+      "filas": [
+        1,
+        33,
+        47
+      ],
+      "detalle": "('infantil', 'B', 'canto')"
+    },
+    {
+      "codigo": "sede_repetida_dias_consecutivos",
+      "filas": [
+        2,
+        6,
+        57,
+        62,
+        69
+      ],
+      "detalle": "('infantil', 'A', 'canto')"
+    }
+  ],
+  "sub11": {
+    "A": [
+      {
+        "fila": 100,
+        "local": "3A",
+        "visitante": "3B"
+      },
+      {
+        "fila": 101,
+        "local": "4A",
+        "visitante": "4B"
+      },
+      {
+        "fila": 106,
+        "local": "3C",
+        "visitante": "5A"
+      },
+      {
+        "fila": 107,
+        "local": "2C",
+        "visitante": "2B"
+      },
+      {
+        "fila": 109,
+        "local": "3B",
+        "visitante": "4A"
+      },
+      {
+        "fila": 110,
+        "local": "4C",
+        "visitante": "3A"
+      },
+      {
+        "fila": 118,
+        "local": "1A",
+        "visitante": "1B"
+      },
+      {
+        "fila": 119,
+        "local": "2A",
+        "visitante": "1C"
+      },
+      {
+        "fila": 125,
+        "local": "4B",
+        "visitante": "3C"
+      },
+      {
+        "fila": 126,
+        "local": "5A",
+        "visitante": "2C"
+      },
+      {
+        "fila": 138,
+        "local": "2B",
+        "visitante": "4C"
+      }
+    ],
+    "B": [
+      {
+        "fila": 100,
+        "local": "2A",
+        "visitante": "3B"
+      },
+      {
+        "fila": 101,
+        "local": "3A",
+        "visitante": "4B"
+      },
+      {
+        "fila": 106,
+        "local": "3C",
+        "visitante": "4A"
+      },
+      {
+        "fila": 107,
+        "local": "2C",
+        "visitante": "5A"
+      },
+      {
+        "fila": 109,
+        "local": "3B",
+        "visitante": "3A"
+      },
+      {
+        "fila": 110,
+        "local": "4C",
+        "visitante": "2A"
+      },
+      {
+        "fila": 118,
+        "local": "1A",
+        "visitante": "2B"
+      },
+      {
+        "fila": 119,
+        "local": "1B",
+        "visitante": "1C"
+      },
+      {
+        "fila": 125,
+        "local": "4B",
+        "visitante": "3C"
+      },
+      {
+        "fila": 126,
+        "local": "4A",
+        "visitante": "2C"
+      },
+      {
+        "fila": 138,
+        "local": "5A",
+        "visitante": "4C"
+      }
+    ],
+    "C": [
+      {
+        "fila": 100,
+        "local": "2A",
+        "visitante": "2B"
+      },
+      {
+        "fila": 101,
+        "local": "3A",
+        "visitante": "3B"
+      },
+      {
+        "fila": 106,
+        "local": "3C",
+        "visitante": "4A"
+      },
+      {
+        "fila": 107,
+        "local": "4B",
+        "visitante": "5A"
+      },
+      {
+        "fila": 109,
+        "local": "2B",
+        "visitante": "3A"
+      },
+      {
+        "fila": 110,
+        "local": "4C",
+        "visitante": "2A"
+      },
+      {
+        "fila": 118,
+        "local": "1A",
+        "visitante": "2C"
+      },
+      {
+        "fila": 119,
+        "local": "1B",
+        "visitante": "1C"
+      },
+      {
+        "fila": 125,
+        "local": "3B",
+        "visitante": "3C"
+      },
+      {
+        "fila": 126,
+        "local": "4A",
+        "visitante": "4B"
+      },
+      {
+        "fila": 138,
+        "local": "5A",
+        "visitante": "4C"
+      }
+    ]
+  }
+}

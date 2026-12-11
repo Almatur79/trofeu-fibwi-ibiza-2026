@@ -50,21 +50,25 @@ def field_label(v,p):
 def field_id(v,p):
     return f'{v}-{p}'
 
-def label(m,k):
+def label(m,k,teams=None):
+    teams=TEAMS if teams is None else teams
     t=m[f'{k}_team_id']
     if t:
-        return TEAMS[t]['name']
+        return teams[t]['name']
     s=m[f'{k}_source']
+    if s and s.startswith(('SF:','BR:')):
+        return 'Pendiente del mejor segundo'
     if ':' in s:
         kind,i=s.split(':',1)
         return ('Ganador de ' if kind=='W' else 'Perdedor de ')+i
     return s[:-1]+'.º grupo '+s[-1]
 
-def metadata(fixtures=None):
+def metadata(fixtures=None,teams=None):
     fixtures=MATCHES if fixtures is None else fixtures
+    teams=TEAMS if teams is None else teams
     return {'fields':[{'id':field_id(v,p),'label':field_label(v,p),'site':v,'pitch':p} for v,p in ZONES],
-            'sites':VENUES,'categories':DATA['categories'],'teams':{i:t['name'] for i,t in TEAMS.items()},'windows':SPANS,
-            'matches':{i:{'home':label(m,'home'),'away':label(m,'away'),'category':m['category_id'],
+            'sites':VENUES,'categories':DATA['categories'],'teams':{i:t['name'] for i,t in teams.items()},'windows':SPANS,
+            'matches':{i:{'home':label(m,'home',teams),'away':label(m,'away',teams),'category':m['category_id'],
                           'phase':PHASE[m['phase']],'minutes':block(m,BASE['ajustes']),
                           'regulated':43 if m['category_id'] in F11 else 39} for i,m in fixtures.items()}}
 

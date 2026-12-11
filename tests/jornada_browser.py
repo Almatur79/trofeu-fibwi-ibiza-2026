@@ -30,6 +30,7 @@ def run(out,database):
         teams={mid:f'Equipo de ensayo {i:02}' for i,mid in enumerate(sorted(modelo.TEAMS),1)}
         for mid,label in teams.items():
             modelo.TEAMS[mid]['name']=label
+            db.execute('update public.teams set name=%s,crest_url=null,photo_url=null where id=%s',(label,mid))
             db.execute("update trofeu_private.catalog set payload=(payload::jsonb||jsonb_build_object('name',%s::text,'crest_url',null,'photo_url',null))::text where kind='teams' and id=%s",(label,mid))
         users={r['role']:r['user_id'] for r in db.execute("""select distinct on (u.role) u.role,u.user_id::text
              from public.user_roles u

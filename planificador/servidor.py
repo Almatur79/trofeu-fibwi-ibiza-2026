@@ -24,7 +24,8 @@ from urllib.parse import urlsplit, parse_qs
 from modelo import BASE, MATCHES, ROOT, conflict_report, excel, field_id, metadata, mutate, rest_rows, solve_weather
 import alojado
 from acta import EVENT_TYPES, totals
-from competicion import SCORE_KEYS, matches_with_results, score_update, standings
+from competicion import (SCORE_KEYS, U11_BEST_SECOND, confirmed_u11_branch, matches_with_results,
+                         score_update, source_options, standings, u11_groups)
 
 LOG=logging.getLogger(__name__)
 EDITORS={'admin','superadmin'}
@@ -216,6 +217,9 @@ class Handler(BaseHTTPRequestHandler):
             for kind in ('categories','teams','venues','pitches'):
                 catalogue[kind]=[json.loads(row['payload']) for row in
                     db.execute('select payload from catalog where kind=? order by id',(kind,))]
+            if self.server.integrated:
+                catalogue['teams']=[dict(row) for row in db.execute(
+                    'select id,name,category_id,group_name,crest_url,photo_url from public.teams order by id')]
             report={**catalogue,'matchCount':len(matches),'matches':list(matches.values()),
                     'groups':[{'category':g['category'],'group':g['group'],'complete':g['complete'],
                        'order':[r['team'] for r in g['rows']],
@@ -620,7 +624,7 @@ class Handler(BaseHTTPRequestHandler):
             result=scores.get(other,target)
             if target['category_id']!=fixture['category_id'] or other==mid:
                 continue
-            sources=(target['home_source'],target['away_source'])
+            sources=source_options(target['home_source'])+source_options(target['away_source'])
             depends=(fixture['phase']=='group' and target['phase']!='group') or (
                 'W:'+mid in sources or 'L:'+mid in sources)
             if depends and (result.get('status','scheduled')!='scheduled' or result.get('home_score') is not None):
@@ -629,6 +633,8 @@ class Handler(BaseHTTPRequestHandler):
             key=fixture['category_id']+'-'+fixture['group_name']
             db.execute('delete from official where id=?',(key,))
             previous_order=official.pop(key,None)
+            if fixture['category_id']=='u11':
+                self.invalidate_u11_selection(db,official)
             if self.server.integrated:
                 alojado.clear_group(db,fixture['category_id'],fixture['group_name'])
         else:
@@ -717,7 +723,7 @@ class Handler(BaseHTTPRequestHandler):
         if user['role'] not in SPORT and not (self.server.integrated and field):
             raise ApiError(403,'La gestión de dorsales requiere un rol deportivo.')
         team,number,name=(body.get(k) for k in ('team_id','shirt_number','full_name'))
-        if not isinstance(team,str) or team not in metadata()['teams'] or type(number) is not int or not 1<=number<=99:
+        if not isinstance(team,str) or (not self.server.integrated and team not in metadata()['teams']) or type(number) is not int or not 1<=number<=99:
             raise ApiError(422,'Equipo o dorsal inválido.')
         if field and name is not None:
             raise ApiError(403,'El responsable de campo solo puede preparar dorsales anónimos.')
@@ -729,6 +735,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.server.integrated:
                 db.execute('begin immediate')
                 self.recheck_role(db,user)
+                if not db.execute('select 1 from public.teams where id=?',(team,)).fetchone():
+                    raise ApiError(422,'Equipo inválido.')
                 if field:
                     mid=body.get('match')
                     book,scores,official=self.competition(db)
@@ -846,6 +854,44 @@ class Handler(BaseHTTPRequestHandler):
         except (URLError,TimeoutError) as exc:
             raise ApiError(503,'No se pudo confirmar la importación. Puedes reintentar la misma plantilla.') from exc
 
+    @staticmethod
+    def invalidate_u11_selection(db,official):
+        if official.pop(U11_BEST_SECOND,None) is not None:
+            db.execute('delete from official where id=?',(U11_BEST_SECOND,))
+
+    def confirm_best_second(self,body):
+        user,_=self.authenticate(admin=True)
+        if user['role'] not in EDITORS or not self.server.integrated:
+            raise ApiError(403,'La confirmación del mejor segundo requiere dirección.')
+        choice={key:body.get(key) for key in ('group','team','reference')}
+        with connect(self.server.db_path) as db:
+            db.execute('begin immediate')
+            self.recheck_role(db,user)
+            revision=db.execute('select revision from workspace where id=1').fetchone()['revision']
+            if type(body.get('revision')) is not int or body['revision']!=revision:
+                raise ApiError(409,'Hay una revisión más reciente, actualiza antes de confirmar.')
+            book,scores,official=self.competition(db)
+            fixtures=alojado.match_inventory(db)
+            if u11_groups(fixtures) is None:
+                raise ApiError(422,'Este inventario no tiene tres grupos Sub-11.')
+            if any(row['category_id']=='u11' and row['phase']!='group'
+                   and (scores.get(mid,row)['status']!='scheduled' or scores.get(mid,row).get('home_score') is not None)
+                   for mid,row in fixtures.items()):
+                raise ApiError(422,'Hay cruces Sub-11 iniciados.')
+            try:
+                _,tables=matches_with_results(book,scores,{k:v for k,v in official.items() if k!=U11_BEST_SECOND},fixtures)
+                confirmed_u11_branch(tables,choice)
+                choice['reference']=choice['reference'].strip()
+                official[U11_BEST_SECOND]=choice
+                rows,_=matches_with_results(book,scores,official,fixtures)
+            except ValueError as exc:
+                raise ApiError(422,str(exc)) from exc
+            db.execute('insert into official values (?,?) on conflict(id) do update set payload=excluded.payload',
+                       (U11_BEST_SECOND,json.dumps(choice)))
+            alojado.store_bracket(db,rows)
+            self.audit(db,user,'Mejor segundo Sub-11 · '+choice['team']+' · '+choice['reference'])
+        return {'group':choice['group'],'team':choice['team']}
+
     def qualification_rpc(self,action,body):
         user,_=self.authenticate(admin=True)
         if user['role'] not in EDITORS:
@@ -885,6 +931,8 @@ class Handler(BaseHTTPRequestHandler):
             rev=db.execute('select revision from workspace where id=1').fetchone()['revision']
             if self.server.integrated:
                 alojado.store_group(db,c,g,ids,user['id'])
+                if c=='u11' and official.get(c+'-'+g)!=ids:
+                    self.invalidate_u11_selection(db,official)
                 official[c+'-'+g]=ids
                 alojado.store_bracket(db,self.competition_rows(db,book,scores,official)[0])
             db.execute('insert into official values (?,?) on conflict(id) do update set payload=excluded.payload',(c+'-'+g,json.dumps(ids)))
@@ -1073,7 +1121,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(403,'El calendario interno requiere un rol deportivo.')
             if self.server.integrated:
                 with connect(self.server.db_path) as db:
-                    return self.json(metadata(alojado.match_inventory(db)))
+                    return self.json(metadata(alojado.match_inventory(db),{row['id']:row for row in
+                        db.execute('select id,name from public.teams')}))
             return self.json(metadata())
         if method=='POST' and path=='/api/planificador/change':
             return self.change()
@@ -1126,6 +1175,8 @@ class Handler(BaseHTTPRequestHandler):
             if not mid.startswith('eq.') or not updated.startswith('eq.'):
                 raise ApiError(400,'Especifica partido y revisión del marcador.')
             return self.json([self.update_score(mid[3:],self.body(),updated[3:])])
+        if method=='POST' and path=='/api/planificador/confirm-u11-second':
+            return self.json(self.confirm_best_second(self.body()))
         if method=='POST' and path in ('/sandbox/rest/v1/rpc/confirm_group_qualification','/sandbox/rest/v1/rpc/assign_knockout_teams'):
             self.authenticate(admin=True)
             return self.json(self.qualification_rpc(path.rsplit('/',1)[1],self.body()))
@@ -1212,7 +1263,7 @@ class Handler(BaseHTTPRequestHandler):
             elif table=='group_qualifications':
                 self.authenticate(admin=True)
                 rows=[{'category_id':key.rsplit('-',1)[0],'group_name':key[-1],'position':i,'team_id':team}
-                      for key,ids in official.items() for i,team in enumerate(ids,1)]
+                      for key,ids in official.items() if key!=U11_BEST_SECOND for i,team in enumerate(ids,1)]
             else:
                 rows=catalog if table in ('categories','teams','venues','pitches') else None
             if rows is not None:

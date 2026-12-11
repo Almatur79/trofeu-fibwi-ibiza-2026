@@ -25,7 +25,7 @@ func TestSnapshotInventoryContract(t *testing.T) {
 		body string
 		want int
 	}{
-		{snapshotJSON(143), 200}, {snapshotJSON(146), 200},
+		{snapshotJSON(140), 200}, {snapshotJSON(143), 200}, {snapshotJSON(146), 200},
 		{`{"matchCount":143,"matches":[{"id":"a"}]}`, 503},
 		{`{"matchCount":2,"matches":[{"id":"a"},{"id":"a"}]}`, 503},
 	} {

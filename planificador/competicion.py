@@ -2,14 +2,44 @@
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from modelo import GROUPS, MATCHES, rest_rows
+from modelo import MATCHES, rest_rows
+
+# Indexed by the group of the second-place team confirmed by the Committee.
+U11_BEST_SECOND = 'u11-best-second'
+U11_SEMIFINAL_SOURCES = {
+    '1H': ('1A','1A','1A'),
+    '1V': ('1B','2B','2C'),
+    '2H': ('2A','1B','1B'),
+    '2V': ('1C','1C','1C'),
+}
+
+
+def u11_groups(fixtures):
+    groups=defaultdict(set)
+    for row in fixtures.values():
+        if row['category_id']=='u11' and row['phase']=='group':
+            groups[row['group_name']].update((row['home_team_id'],row['away_team_id']))
+    if 'C' not in groups:
+        return None
+    if ({key:len(teams) for key,teams in groups.items()}!={'A':5,'B':4,'C':4}
+            or any(None in teams for teams in groups.values())
+            or len(set().union(*groups.values()))!=13):
+        raise ValueError('Inventario de grupos Sub-11 incoherente.')
+    return groups
+
+
+def source_options(source):
+    if source and source.startswith('BR:'):
+        return tuple(source[3:].split('|'))
+    return (source,)
+
 
 SCORE_KEYS={'home_score','away_score','home_fair_play','away_fair_play','home_penalties','away_penalties','status','scoring_mode','updated_at'}
 
 def standings(c,g,scores,official,fixtures=None):
-    members=sorted(GROUPS.get((c,g),()))
     fixtures=MATCHES if fixtures is None else fixtures
     games=[m for m in fixtures.values() if m['phase']=='group' and (m['category_id'],m['group_name'])==(c,g)]
+    members=sorted({m[side] for m in games for side in ('home_team_id','away_team_id')})
     finished=[m for m in games if scores.get(m['id'],{}).get('status')=='finished']
     complete=bool(games) and len(finished)==len(games)
     def stats(team,subset):
@@ -59,7 +89,23 @@ def matches_with_results(book,scores,official,fixtures=None):
     if fixtures is None:
         fixtures={r['id']:r for r in rest_rows('matches',book)}
     rows={mid:{**row,**scores.get(mid,{})} for mid,row in fixtures.items()}
-    groups={key:standings(*key,rows,official,fixtures) for key in GROUPS}
+    layout=u11_groups(fixtures)
+    group_keys=sorted({(row['category_id'],row['group_name']) for row in fixtures.values() if row['phase']=='group'})
+    groups={key:standings(*key,rows,official,fixtures) for key in group_keys}
+    branch=None
+    if layout is not None:
+        semifinals=[(r['home_source'],r['away_source']) for r in rows.values()
+                    if r['category_id']=='u11' and r['phase']=='semifinal']
+        if sorted(semifinals,key=repr)!=[('SF:1H','SF:1V'),('SF:2H','SF:2V')]:
+            raise ValueError('Las semifinales Sub-11 requieren las dos parejas de orígenes oficiales.')
+        for row in rows.values():
+            if row['category_id']=='u11' and row['phase']=='consolation':
+                sources=(row['home_source'],row['away_source'])
+                if not all(sources) or not any(source.startswith('BR:') for source in sources):
+                    raise ValueError('La consolación Sub-11 requiere orígenes explícitos y su rama A/B/C.')
+        choice=official.get(U11_BEST_SECOND)
+        if choice is not None:
+            branch=confirmed_u11_branch(groups,choice)
     visiting=set()
     completed=set()
 
@@ -75,10 +121,23 @@ def matches_with_results(book,scores,official,fixtures=None):
                 source=row[side+'_source']
                 if source:
                     row[side+'_team_id']=resolved(row['category_id'],source)
+            if row['home_team_id'] and row['home_team_id']==row['away_team_id']:
+                raise ValueError(f'El mismo equipo ocupa ambos lados del cruce: {mid}')
         visiting.remove(mid)
         completed.add(mid)
 
     def resolved(c,source):
+        if source.startswith(('SF:','BR:')):
+            if c!='u11' or layout is None:
+                raise ValueError('Origen condicional fuera del cuadro oficial Sub-11.')
+            if source.startswith('SF:'):
+                options=U11_SEMIFINAL_SOURCES.get(source[3:],())
+            else:
+                options=source_options(source)
+            if len(options)!=3 or any(not item or item.startswith(('SF:','BR:')) for item in options):
+                raise ValueError(f'Tres orígenes condicionales explícitos requeridos: {source}')
+            alternatives=[resolved(c,item) for item in options]
+            return alternatives[branch] if branch is not None else None
         if ':' in source:
             kind,mid=source.split(':',1)
             match=rows.get(mid)
@@ -106,6 +165,21 @@ def matches_with_results(book,scores,official,fixtures=None):
     for mid in rows:
         assign(mid)
     return rows,groups
+
+
+def confirmed_u11_branch(groups,choice):
+    if not isinstance(choice,dict) or choice.get('group') not in ('A','B','C'):
+        raise ValueError('Selecciona el grupo del segundo confirmado oficialmente.')
+    if not isinstance(choice.get('reference'),str) or not 5<=len(choice['reference'].strip())<=200:
+        raise ValueError('Se requiere la referencia de la resolución oficial del mejor segundo.')
+    for group in ('A','B','C'):
+        table=groups.get(('u11',group))
+        if not table or not table['complete'] or any(row['unresolved'] for row in table['rows'][:2]):
+            raise ValueError('Los tres grupos Sub-11 deben tener primero y segundo resueltos.')
+    if groups['u11',choice['group']]['rows'][1]['team']!=choice.get('team'):
+        raise ValueError('El equipo confirmado debe ocupar el segundo puesto de su grupo.')
+    return ('A','B','C').index(choice['group'])
+
 
 def score_update(current,body):
     if current['status']=='finished':

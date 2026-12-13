@@ -13,3 +13,8 @@ test('no publica',()=>assert.equal(previewRoster([row()],team).valid[0].publishe
 test('repetición sin cambios',()=>assert.equal(previewRoster([row()],team,[row()]).valid[0].action,'unchanged'));
 test('rechaza dorsal duplicado',()=>assert.equal(previewRoster([row(),row('Otro Ficticio')],team).canConfirm,false));
 test('acepta guion interior',()=>assert.equal(previewRoster([row('Jugador-Ficticio')],team).canConfirm,true));
+for (const prefix of ['＝','＋','－','＠','\u200b=','\u202e+','\u0000@','\u2060-']) {
+  test(`rechaza fórmula Unicode nueva ${JSON.stringify(prefix)}`,()=>assert.equal(previewRoster([row(prefix+'FICTICIO')],team).canConfirm,false));
+  test(`rechaza fórmula Unicode existente ${JSON.stringify(prefix)}`,()=>assert.equal(previewRoster([row()],team,[row(prefix+'FICTICIO')]).canConfirm,false));
+}
+test('conserva nombre acentuado',()=>assert.equal(previewRoster([row('Álex Fictício')],team).valid[0].full_name,'Álex Fictício'));

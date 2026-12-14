@@ -1,0 +1,70 @@
+{
+  "operadores": [
+    {
+      "perfil": "field_operator",
+      "campo": "Can Cantó",
+      "pitch_id": "canto-0",
+      "presente_en_catalogo_alojado": true
+    },
+    {
+      "perfil": "field_operator",
+      "campo": "Portmany",
+      "pitch_id": "antoni",
+      "presente_en_catalogo_alojado": true
+    },
+    {
+      "perfil": "field_operator",
+      "campo": "Putxet 1",
+      "pitch_id": "putxet1",
+      "presente_en_catalogo_alojado": true
+    },
+    {
+      "perfil": "field_operator",
+      "campo": "Putxet 2",
+      "pitch_id": "putxet2",
+      "presente_en_catalogo_alojado": true
+    },
+    {
+      "perfil": "field_operator",
+      "campo": "Sant Josep",
+      "pitch_id": "josep-0",
+      "presente_en_catalogo_alojado": true
+    },
+    {
+      "perfil": "field_operator",
+      "campo": "Sant Rafel 1",
+      "pitch_id": "rafel1",
+      "presente_en_catalogo_alojado": true
+    },
+    {
+      "perfil": "field_operator",
+      "campo": "Sant Rafel 2",
+      "pitch_id": "rafel2",
+      "presente_en_catalogo_alojado": true
+    },
+    {
+      "perfil": "field_operator",
+      "campo": "Kiko Serra 1",
+      "pitch_id": "kiko1",
+      "presente_en_catalogo_alojado": false
+    },
+    {
+      "perfil": "field_operator",
+      "campo": "Kiko Serra 2",
+      "pitch_id": "kiko2",
+      "presente_en_catalogo_alojado": false
+    }
+  ],
+  "administracion": [
+    {
+      "perfil": "admin",
+      "cuenta_independiente": 1,
+      "pitch_id": null
+    },
+    {
+      "perfil": "admin",
+      "cuenta_independiente": 2,
+      "pitch_id": null
+    }
+  ]
+}

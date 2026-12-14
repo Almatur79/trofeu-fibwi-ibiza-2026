@@ -1,0 +1,21 @@
+name: Comprobar HTTPS de Render preproducción
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/workflows/comprobar-render-preproduccion.yml]
+permissions: {}
+jobs:
+  comprobar:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Comprobar disponibilidad HTTPS y acceso anónimo
+        run: |
+          set -euo pipefail
+          origin=https://trofeu-ibiza-preproduccion.onrender.com
+          health=$(curl --silent --show-error --max-time 100 --output /dev/null --write-out '%{http_code}' "$origin/healthz")
+          home=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "$origin/")
+          api=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "$origin/api/publico")
+          printf 'HTTPS /healthz=%s /=%s /api/publico=%s\n' "$health" "$home" "$api"
+          [[ $health == 200 && $home == 401 && $api == 401 ]]

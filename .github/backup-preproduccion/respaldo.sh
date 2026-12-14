@@ -6,7 +6,8 @@ scripts=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 image=postgres:17
 
 src() {
-    docker run --rm -i -e PGPASSWORD -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE \
+    docker run --rm -i --mount "type=bind,source=$ca_bundle,target=/run/supabase-ca.pem,readonly" \
+        -e PGPASSWORD -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE \
         -e PGSSLMODE -e PGSSLROOTCERT -e PGCONNECT_TIMEOUT -e PGOPTIONS "$image" "$@"
 }
 
@@ -94,7 +95,12 @@ main() {
     unset values
     export PGHOST=aws-0-eu-central-1.pooler.supabase.com PGPORT=5432
     export PGUSER=postgres.xlazediodcplxnkusakb PGDATABASE=postgres
-    export PGSSLMODE=verify-full PGSSLROOTCERT=system PGCONNECT_TIMEOUT=8
+    ca_bundle="$scripts/supabase-preproduccion-ca.pem"
+    if [[ ! -s $ca_bundle ]] || ! openssl x509 -in "$ca_bundle" -noout -checkend 0 >/dev/null 2>&1; then
+        echo 'Falta el certificado CA público vigente descargado del panel de Supabase de preproducción.' >&2
+        exit 1
+    fi
+    export PGSSLMODE=verify-full PGSSLROOTCERT=/run/supabase-ca.pem PGCONNECT_TIMEOUT=8
     export PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=90000 -c timezone=UTC'
     work=$(mktemp -d "$RUNNER_TEMP/trofeu-respaldo.XXXXXX")
     container="trofeu-restore-${GITHUB_RUN_ID:-$$}-${GITHUB_RUN_ATTEMPT:-1}"

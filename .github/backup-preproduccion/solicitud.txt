@@ -1,2 +1,3 @@
 Solicitud confirmada de respaldo de preproducción.
 Reintento con diagnóstico de formato del secreto.
+Reintento con clasificación segura del fallo de conexión.

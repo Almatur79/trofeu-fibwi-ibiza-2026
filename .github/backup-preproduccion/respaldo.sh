@@ -53,6 +53,23 @@ encrypt() {
         3<<<"$passphrase" | tar -C "$work" --compare -f -
 }
 
+connection_failure() {
+    local diagnostic=$1
+    if grep -Eqi 'certificate verify failed|root certificate|certificate.*(hostname|match)|SSL error' "$diagnostic"; then
+        echo 'Diagnóstico: falló la verificación TLS del pooler.' >&2
+    elif grep -Eqi 'password authentication failed|invalid password|authentication failed|Wrong password' "$diagnostic"; then
+        echo 'Diagnóstico: el pooler rechazó la contraseña PostgreSQL.' >&2
+    elif grep -Eqi 'Tenant or user not found|tenant.*not found' "$diagnostic"; then
+        echo 'Diagnóstico: el pooler no reconoce el proyecto o usuario.' >&2
+    elif grep -Eqi 'could not translate host|timeout expired|connection refused|network is unreachable|operation timed out' "$diagnostic"; then
+        echo 'Diagnóstico: el runner no alcanzó el pooler.' >&2
+    elif grep -Eqi 'permission denied|does not exist' "$diagnostic"; then
+        echo 'Diagnóstico: no se pudo leer la marca de identidad en PostgreSQL.' >&2
+    else
+        echo 'Diagnóstico: el pooler cerró o rechazó la conexión. Se omitió el diagnóstico privado.' >&2
+    fi
+}
+
 main() {
     : "${RUNNER_TEMP:?Falta el directorio privado del runner}"
     if [[ -z ${BACKUP_INPUT:-} ]]; then
@@ -91,7 +108,7 @@ main() {
                (SELECT count(*) FROM public.players),
                (SELECT count(*) FROM public.coaches),
                (SELECT count(*) FROM storage.objects)
-        FROM trofeu_private.preprod_identity WHERE id=1" 2>"$work/diagnostico") || { echo 'Falló la conexión de respaldo o la lectura de identidad.' >&2; exit 1; }
+        FROM trofeu_private.preprod_identity WHERE id=1" 2>"$work/diagnostico") || { connection_failure "$work/diagnostico"; exit 1; }
     if [[ $probe != 'xlazediodcplxnkusakb|17|0|0|0' ]]; then
         echo 'Identidad, versión o alcance de datos incompatibles con este respaldo.' >&2
         exit 1

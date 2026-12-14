@@ -1,0 +1,41 @@
+name: Verificar privacidad HTTPS y acciones Node.js 24
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/workflows/verificar-privacidad-preproduccion.yml]
+permissions:
+  contents: read
+jobs:
+  comprobar:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Comprobar HTTPS sin sesión
+        run: |
+          set -euo pipefail
+          render=https://trofeu-ibiza-preproduccion.onrender.com
+          supabase=https://xlazediodcplxnkusakb.supabase.co
+          status() { curl --silent --show-error --max-time 100 --output /dev/null --write-out '%{http_code}' "$@"; }
+          health=$(status "$render/healthz")
+          web=$(status "$render/")
+          api=$(status "$render/api/publico")
+          printf 'Render HTTPS health=%s raíz=%s API=%s\n' "$health" "$web" "$api"
+          [[ $health == 200 && $web == 401 && $api == 401 ]]
+          for route in matches teams players coaches match_events user_roles field_assignments; do
+            code=$(status "$supabase/rest/v1/$route?limit=1")
+            printf 'Supabase REST sin credenciales %s=%s\n' "$route" "$code"
+            [[ $code == 401 || $code == 403 || $code == 404 ]]
+          done
+          code=$(status -H 'Content-Type: application/json' --data '{}' "$supabase/rest/v1/rpc/resolve_match_outcome")
+          printf 'Supabase RPC sin credenciales=%s\n' "$code"
+          [[ $code == 401 || $code == 403 || $code == 404 ]]
+          printf 'Prueba sintética, sin datos ni credenciales.\n' > "$RUNNER_TEMP/node24-smoke.txt"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: node24-prueba-sintetica
+          path: ${{ runner.temp }}/node24-smoke.txt
+          retention-days: 1

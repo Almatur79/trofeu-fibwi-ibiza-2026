@@ -1,1 +1,2 @@
 Solicitud confirmada de respaldo de preproducción.
+Reintento con diagnóstico de formato del secreto.

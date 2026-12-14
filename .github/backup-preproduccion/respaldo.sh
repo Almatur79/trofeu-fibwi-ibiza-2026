@@ -55,10 +55,21 @@ encrypt() {
 
 main() {
     : "${RUNNER_TEMP:?Falta el directorio privado del runner}"
-    mapfile -t values <<< "${BACKUP_INPUT:-}"
+    if [[ -z ${BACKUP_INPUT:-} ]]; then
+        echo 'El job no recibió TROFEU_PREPROD_BACKUP. Comprueba el secreto del entorno respaldo-preproduccion.' >&2
+        exit 1
+    fi
+    mapfile -t values <<< "${BACKUP_INPUT//$'\r'/}"
     unset BACKUP_INPUT
-    if [[ ${#values[@]} != 2 || -z ${values[0]} || ${#values[1]} -lt 32 || ${values[0]} == "${values[1]}" ]]; then
-        echo 'Se requiere una contraseña de base de datos y una frase de cifrado independiente de 32 caracteres o más.' >&2
+    while (( ${#values[@]} > 2 )) && [[ -z ${values[-1]} ]]; do
+        unset 'values[-1]'
+    done
+    if [[ ${#values[@]} != 2 || -z ${values[0]} || -z ${values[1]} ]]; then
+        echo 'El secreto debe contener dos líneas no vacías: contraseña de la base y frase de cifrado.' >&2
+        exit 1
+    fi
+    if [[ ${#values[1]} -lt 32 || ${values[0]} == "${values[1]}" ]]; then
+        echo 'La frase de cifrado debe ser independiente y tener al menos 32 caracteres.' >&2
         exit 1
     fi
     export PGPASSWORD=${values[0]}

@@ -832,8 +832,9 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             raise ApiError(422,'Excel inválido o no admitido.') from None
 
-    def roster_rpc(self,body,token):
-        origin=self.server.auth_url
+    def roster_rpc(self,body,user):
+        from psycopg import errors
+
         if set(body)!={'p_team','p_category','p_players','p_coaches'}:
             raise ApiError(400,'Formato de importación incorrecto.')
         for key in ('p_players','p_coaches'):
@@ -842,16 +843,18 @@ class Handler(BaseHTTPRequestHandler):
         for player in body['p_players']:
             if not isinstance(player,dict) or type(player.get('shirt_number')) is not int or not 1<=player['shirt_number']<=99:
                 raise ApiError(422,'Dorsal fuera del rango 1–99.')
-        req=Request(origin.removesuffix('/auth/v1')+'/rest/v1/rpc/import_roster',
-                    headers={'Content-Type':'application/json','apikey':self.server.publishable_key,'Authorization':'Bearer '+token},
-                    data=json.dumps(body).encode(),method='POST')
         try:
-            with urlopen(req,timeout=20) as response:
-                return json.loads(response.read())
-        except HTTPError as exc:
-            raise ApiError(422 if exc.code in (400,409,422) else 403 if exc.code in (401,403) else 503,'Importación rechazada; revisa la plantilla y la sesión.') from exc
-        except (URLError,TimeoutError) as exc:
-            raise ApiError(503,'No se pudo confirmar la importación. Puedes reintentar la misma plantilla.') from exc
+            with connect(self.server.db_path) as db:
+                db.execute('begin')
+                self.recheck_role(db,user)
+                row=db.execute('select public.import_roster(?, ?, ?::jsonb, ?::jsonb) as result', (
+                    body['p_team'], body['p_category'], json.dumps(body['p_players']), json.dumps(body['p_coaches']),
+                )).fetchone()
+                return row['result']
+        except errors.InsufficientPrivilege as exc:
+            raise ApiError(403,'Importación no autorizada.') from exc
+        except (errors.RaiseException,errors.DataException,errors.IntegrityError) as exc:
+            raise ApiError(422,'Importación rechazada; revisa la plantilla.') from exc
 
     @staticmethod
     def invalidate_u11_selection(db,official):
@@ -1144,8 +1147,8 @@ class Handler(BaseHTTPRequestHandler):
         if method=='POST' and path.startswith('/sandbox/rest/v1/rpc/'):
             action=path.rsplit('/',1)[1]
             if action=='import_roster':
-                _,token=self.authorize_roster()
-                return self.json(self.roster_rpc(self.body(max_bytes=1_048_576),token))
+                user,_=self.authorize_roster()
+                return self.json(self.roster_rpc(self.body(max_bytes=1_048_576),user))
             if action=='update_test_field_assignment':
                 return self.json(self.update_assignment(self.body()))
             if self.server.integrated and action=='adjudicate_match':

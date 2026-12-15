@@ -13,11 +13,9 @@ from codigo_acceso import encode
 
 
 def config():
-    dedicated = os.environ.pop('TROFEU_PREPROD_CODE_INPUT', '').splitlines()
-    historical = os.environ.pop('TROFEU_PREPROD_AUTH_INPUT', '').splitlines()
-    for line in dedicated + historical:
+    values = os.environ.pop('TROFEU_PREPROD_CODE_INPUT', '').splitlines()
+    for line in values:
         mask(line)
-    values = dedicated or historical[1:]
     require(len(values)==2 and all(values) and len(values[1])>=32,
             'Falta el secreto de dos líneas: invitación y frase de cifrado. No se requiere clave administrativa.')
     return values
@@ -26,8 +24,8 @@ def config():
 def code_login(opener, account):
     result = http(opener, RENDER, '/sandbox/auth/v1/token', headers={'Origin':RENDER},
                   value={'code':account['code']}, stage='Inicio con código personal')
-    require(result['user']['id']==account['user_id'], 'El código autenticó otra cuenta.')
     mask(result['access_token'])
+    require(result['user']['id']==account['user_id'], 'El código autenticó otra cuenta.')
     return {'Authorization':'Bearer '+result['access_token'],'Origin':RENDER}
 
 
@@ -37,6 +35,7 @@ def main():
     require(sum(a['role']=='field_operator' for a in accounts)==9
             and sum(a['role']=='admin' for a in accounts)==2,'Dotación inesperada.')
     for account in accounts:
+        mask(account['email'])
         account['code'] = encode(account['email'],account['password'])
         mask(account['code'])
 
@@ -46,8 +45,17 @@ def main():
     before, picks = inventory(private)
     http(private, RENDER, '/sandbox/auth/v1/token', headers={'Origin':RENDER},
          value={'code':'incorrecto'},status=401,stage='Rechazar código malformado')
+    def verify(account):
+        def sign_in(opener, row):
+            headers = code_login(opener, row)
+            http(opener, RENDER, '/api/escudos', headers=headers, value={}, status=403,
+                 stage='Denegar edición de escudos a perfiles operativos')
+            return headers
+
+        check_account(account, picks, invitation, sign_in)
+
     with ThreadPoolExecutor(max_workers=11) as pool:
-        list(pool.map(lambda a:check_account(a,picks,invitation,code_login),accounts))
+        list(pool.map(verify, accounts))
     require(inventory(private)[0]==before,'Cambió el inventario deportivo.')
     print('Once accesos por código, permisos por campo, revocación y recuperación HTTPS comprobados.',flush=True)
     records = [{field: a[field] for field in ('label','role','pitch_id','code')} for a in accounts]

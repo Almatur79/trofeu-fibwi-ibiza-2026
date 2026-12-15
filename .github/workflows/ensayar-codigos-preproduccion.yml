@@ -25,7 +25,6 @@ jobs:
           path: ${{ runner.temp }}/credencial-cifrada
       - name: Verificar códigos, permisos y cierre de sesiones
         env:
-          TROFEU_PREPROD_AUTH_INPUT: ${{ secrets.TROFEU_PREPROD_AUTH_INPUT }}
           TROFEU_PREPROD_CODE_INPUT: ${{ secrets.TROFEU_PREPROD_CODE_INPUT }}
         run: python3 .github/cuentas-preproduccion/codigos.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

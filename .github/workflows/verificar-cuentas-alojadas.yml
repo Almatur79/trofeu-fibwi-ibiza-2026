@@ -1,0 +1,52 @@
+name: Verificar archivo, permisos y caducidad en preproducción
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/cuentas-preproduccion/certificar.txt]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: trofeu-pruebas-alojadas
+  cancel-in-progress: false
+
+jobs:
+  comprobar:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    environment: cuentas-preproduccion
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          artifact-ids: '16849243349'
+          run-id: '49477138449'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/credencial-cifrada
+      - name: Verificar descifrado y autorización con sesiones válidas
+        env:
+          TROFEU_PREPROD_AUTH_INPUT: ${{ secrets.TROFEU_PREPROD_AUTH_INPUT }}
+        run: python3 .github/cuentas-preproduccion/certificar.py perfiles
+
+  caducidad:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    environment: cuentas-preproduccion
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          artifact-ids: '16849243349'
+          run-id: '49477138449'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/credencial-cifrada
+      - name: Comprobar caducidad natural y nueva autenticación sin alterar el TTL
+        env:
+          TROFEU_PREPROD_AUTH_INPUT: ${{ secrets.TROFEU_PREPROD_AUTH_INPUT }}
+        run: python3 .github/cuentas-preproduccion/certificar.py caducidad

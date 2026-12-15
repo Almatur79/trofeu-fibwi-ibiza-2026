@@ -1,0 +1,1 @@
+Ejecutar comprobación alojada solicitada con artefacto custodiado.

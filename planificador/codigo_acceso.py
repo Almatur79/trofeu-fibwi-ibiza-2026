@@ -1,4 +1,5 @@
 """Operational login codes carry an identity and its high-entropy Auth password."""
+from collections import deque
 import base64
 import binascii
 import re
@@ -36,10 +37,15 @@ class LoginAttempts:
     def __init__(self):
         self.lock = threading.Lock()
         self.windows = {}
+        self.admitted = deque()
 
     def admit(self, account, now=None):
         now = time.monotonic() if now is None else now
         with self.lock:
+            while self.admitted and self.admitted[0] <= now - 60:
+                self.admitted.popleft()
+            if len(self.admitted) >= 90:
+                return False
             self.windows = {key: value for key, value in self.windows.items() if value[0] > now}
             if account not in self.windows and len(self.windows) >= 1024:
                 return False
@@ -47,6 +53,7 @@ class LoginAttempts:
             if count >= 5:
                 return False
             self.windows[account] = until, count + 1
+            self.admitted.append(now)
             return True
 
     def success(self, account):

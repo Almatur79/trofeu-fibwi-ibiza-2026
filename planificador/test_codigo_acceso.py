@@ -27,6 +27,38 @@ class PersonalCodeTests(unittest.TestCase):
         limits.success('two')
         self.assertTrue(limits.admit('two', 60))
 
+    def test_global_window_caps_rotating_selectors(self):
+        limits = LoginAttempts()
+        self.assertTrue(all(limits.admit(str(i), 0) for i in range(90)))
+        self.assertFalse(limits.admit('fresh', 59))
+        self.assertTrue(limits.admit('fresh', 60))
+
+    def test_rotation_invalidates_old_code_in_login_flow(self):
+        current = self.password
+        def provider(path, body):
+            if body['password'] != current:
+                raise ApiError(401, 'Credenciales inválidas.')
+            return {'user':{'id':'same-user'},'access_token':'fixture',
+                    'token_type':'bearer','expires_in':3600}
+
+        body = {'code':self.code}
+        fake = SimpleNamespace(
+            body=lambda: body,
+            server=SimpleNamespace(auth_url='test',integrated=True,personal_login=True,
+                                   db_path='test',login_attempts=LoginAttempts()),
+            supabase_auth=provider,
+            json=lambda value: value,
+        )
+        with patch('servidor.connect') as connect:
+            connect.return_value.__enter__.return_value.execute.return_value=[{'role':'field_operator'}]
+            self.assertEqual(Handler.login(fake)['user']['id'],'same-user')
+            current = 'B' * 40
+            with self.assertRaises(ApiError) as error:
+                Handler.login(fake)
+            self.assertEqual(error.exception.status,401)
+            body['code'] = encode(self.email,current)
+            self.assertEqual(Handler.login(fake)['user']['id'],'same-user')
+
     def test_only_operational_roles_use_code(self):
         identity = 'fixture-id'
         for role in ('admin', 'field_operator', 'superadmin', 'competition', 'communication', 'advertising', None):

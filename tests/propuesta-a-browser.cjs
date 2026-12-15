@@ -86,6 +86,16 @@ async function verify(browser, width, height, output) {
   assert(await page.locator('.standings-scroll table').count() > 0);
   const crest = page.locator('.standings-scroll .team-crest').first();
   assert(await crest.isVisible());
+  if (width < 720) {
+    const points = page.locator('.standings-scroll th').last();
+    assert.equal(await points.evaluate(node => getComputedStyle(node).position), 'sticky');
+    const standings = page.locator('.standings-scroll').last();
+    await standings.evaluate(node => { node.scrollLeft = node.scrollWidth; });
+    const bounds = await standings.boundingBox();
+    const cell = await points.boundingBox();
+    assert(cell.x >= bounds.x && cell.x + cell.width <= bounds.x + bounds.width + 2);
+    await standings.evaluate(node => { node.scrollLeft = 0; });
+  }
   await screenshot('clasificacion');
   await nav.getByRole('button', {name:'Más',exact:true}).click();
   await nav.getByRole('button', {name:'Eliminatorias',exact:true}).click();

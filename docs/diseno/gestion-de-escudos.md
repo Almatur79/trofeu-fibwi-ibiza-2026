@@ -1,0 +1,9 @@
+# Gestión privada de escudos
+
+En **Acceso organización → Superadministración → Editar escudos**, selecciona el equipo y verifica la categoría. Elige un PNG, JPEG o WebP de hasta 2 MB. Al guardar se genera un WebP de hasta 192 px en su lado mayor, con las proporciones y la transparencia del original. Puedes sustituirlo desde el mismo control. Para repetir un escudo en otra categoría, selecciona el equipo de destino, el equipo de origen que ya tenga la imagen y confirma que pertenecen al mismo club. Una edición concurrente exige actualizar el catálogo antes de guardar.
+
+Consulta la [lista inicial de escudos pendientes](escudos-pendientes.md). Los equipos sin imagen y las imágenes que no se carguen muestran iniciales. Los cruces que todavía no tienen equipo muestran la referencia de clasificación. Los escudos se solicitan por separado y el navegador puede reutilizarlos mientras la versión del archivo sea la misma.
+
+El despliegue añade una tabla privada de recursos visuales. Los datos originales del catálogo y los partidos quedan separados de esa tabla. Solo el trabajador interno con identidad de superadministración puede escribir. El portal sigue protegido por invitación. La reversión del código puede hacerse con el punto de restauración existente. Las imágenes cargadas se conservan en su tabla privada para volver a la versión que las reconoce.
+
+Verificación local: migración ejecutada en PostgreSQL WASM desechable. Se comprobó el rechazo a los roles anónimo y autenticado, así como a un trabajador sin identidad de superadministración. Se verificaron alta, sustitución y copia con identidad de superadministración y rechazo de SVG. Python verifica WebP, escala proporcional y transparencia. Chromium recorrió móvil, tableta y escritorio y verificó la presencia de las iniciales en partidos, clasificación, favoritos y ficha.

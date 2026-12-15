@@ -1,5 +1,6 @@
 """Loopback server for the planner, with isolated storage and test publication."""
 import argparse
+import base64
 from datetime import datetime, timezone
 import hmac
 import hashlib
@@ -228,6 +229,13 @@ class Handler(BaseHTTPRequestHandler):
                 catalogue['pitches']=alojado.pitch_catalog(db)
                 catalogue['teams']=[dict(row) for row in db.execute(
                     'select id,name,category_id,group_name,crest_url,photo_url from public.teams order by id')]
+                if db.execute("select to_regclass('trofeu_private.team_crests') as installed").fetchone()['installed']:
+                    revisions={row['team_id']:row['revision'] for row in
+                               db.execute('select team_id,revision from trofeu_private.team_crests')}
+                    for team in catalogue['teams']:
+                        if team['id'] in revisions:
+                            team['crest_url']=f"/api/escudos?id={team['id']}&v={revisions[team['id']]}"
+                            team['crest_revision']=str(revisions[team['id']])
             report={**catalogue,'matchCount':len(matches),'matches':list(matches.values()),
                     'groups':[{'category':g['category'],'group':g['group'],'complete':g['complete'],
                        'order':[r['team'] for r in g['rows']],
@@ -239,14 +247,14 @@ class Handler(BaseHTTPRequestHandler):
         self.server.snapshot=(time.monotonic()+2,body)
         return body
 
-    def send(self,status,data,mime='application/json; charset=utf-8',name=None,nonce=None):
+    def send(self,status,data,mime='application/json; charset=utf-8',name=None,nonce=None,cache='no-store'):
         if 200<=status<300 and self.command in ('POST','PATCH') and '/auth/v1/' not in self.path:
             with self.server.snapshot_lock:
                 self.server.snapshot=None
         self.send_response(status)
         self.send_header('Content-Type',mime)
         self.send_header('Content-Length',str(len(data)))
-        self.send_header('Cache-Control','no-store')
+        self.send_header('Cache-Control',cache)
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('X-Frame-Options','DENY')
         self.send_header('Referrer-Policy','no-referrer')
@@ -793,6 +801,53 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(403,'Solo superadministración de pruebas.')
         return user,token
 
+    def team_crest(self,team,revision):
+        if not team or not revision:
+            raise ApiError(404,'Escudo no disponible.')
+        with connect(self.server.db_path) as db:
+            row=db.execute('select image from trofeu_private.team_crests where team_id=? and revision::text=?',
+                           (team,revision)).fetchone()
+        if not row:
+            raise ApiError(404,'Escudo no disponible.')
+        return self.send(200,base64.b64decode(row['image'].split(',',1)[1]),'image/webp',
+                         cache='private, max-age=86400, immutable')
+
+    def save_crest(self):
+        user,_=self.authenticate()
+        if user['role']!='superadmin':
+            raise ApiError(403,'Solo superadministración puede actualizar escudos.')
+        body=self.body(max_bytes=185000)
+        if set(body)!={'team','revision','image','source'} or not isinstance(body['team'],str):
+            raise ApiError(422,'Identifica el equipo y el escudo.')
+        team,source,image=body['team'],body['source'],body['image']
+        if (image is None)==(source is None) or (source is not None and
+            (not isinstance(source,str) or source==team)):
+            raise ApiError(422,'Selecciona una imagen o un equipo de origen.')
+        if image is not None:
+            from equipaciones import normalize_crest
+            try:
+                image=normalize_crest(image)
+            except ValueError as exc:
+                raise ApiError(422,str(exc)) from exc
+        with connect(self.server.db_path) as db:
+            db.execute('begin immediate')
+            self.recheck_role(db,user)
+            if not db.execute('select 1 from public.teams where id=?',(team,)).fetchone():
+                raise ApiError(404,'Equipo desconocido.')
+            current=db.execute('select revision::text from trofeu_private.team_crests where team_id=?',(team,)).fetchone()
+            if body['revision']!=(current['revision'] if current else None):
+                raise ApiError(409,'Hay una edición más reciente. Actualiza el catálogo.')
+            if source is not None:
+                saved=db.execute('select image from trofeu_private.team_crests where team_id=?',(source,)).fetchone()
+                if not saved:
+                    raise ApiError(404,'El equipo de origen no tiene un escudo cargado.')
+                image=saved['image']
+            saved=db.execute("""insert into trofeu_private.team_crests(team_id,image) values (?,?)
+                on conflict(team_id) do update set image=excluded.image,revision=gen_random_uuid()
+                returning revision::text""",(team,image)).fetchone()
+            self.audit(db,user,'Escudo · '+team)
+        return {'revision':saved['revision']}
+
     def team_kits(self,team,body=None):
         if not self.server.integrated:
             raise ApiError(404,'Equipaciones no disponibles.')
@@ -1122,6 +1177,11 @@ class Handler(BaseHTTPRequestHandler):
                 data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN='+str(self.server.personal_login).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN_TRIAL='+str(self.server.personal_login_trial).lower().encode()+b'</script>'+tag,1)
             return self.send(200,data,mime,nonce=nonce)
         if self.server.integrated:
+            if method=='GET' and path=='/api/escudos':
+                query=parse_qs(url.query)
+                return self.team_crest(query.get('id',[None])[0],query.get('v',[None])[0])
+            if method=='POST' and path=='/api/escudos':
+                return self.json(self.save_crest())
             if method=='POST' and path=='/api/organizacion/roles':
                 return self.json(self.manage_role(self.body()))
             if method in ('GET','POST') and path=='/api/organizacion/incidencias':

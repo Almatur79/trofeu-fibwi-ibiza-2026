@@ -49,7 +49,16 @@ function control(title,field){
  return wrap;
 }
 
-export async function mountPlanner(host,token,language){
+export async function mountPlanner(host,token,language,fixtures=[],categories=[],crest){
+ const fixturesById=new Map(fixtures.map(match=>[match.id,match]));
+ const teamsById=new Map(categories.flatMap(category=>category.teams.map(team=>[team.id,team])));
+ function opponent(id,side,label){
+  const line=node('span','','planner-club');
+  const team=teamsById.get(fixturesById.get(id)?.[side+'_team_id']);
+  if(team?.name===label&&crest)line.append(crest(team));
+  line.append(document.createTextNode(label));
+  return line;
+ }
  if(!document.querySelector('#trofeu-planner-css')){
   const css=node('link');
   css.rel='stylesheet';css.href='./planificador/estilos.css';css.id='trofeu-planner-css';document.head.append(css);
@@ -128,7 +137,9 @@ export async function mountPlanner(host,token,language){
    for(const [id,[t]] of matches){
     const fixed=state.locks.includes(id);
     const card=button('',()=>{selection=id;render();},'planner-match'+(conflicts.has(id)?' conflict':'')+(selection===id?' chosen':''));
-    card.append(node('strong',clock(t)+' · '+name(id)),node('small',meta.categories.find(c=>c.id===meta.matches[id].category).name+' · '+meta.matches[id].phase+(fixed?' · '+tr(33):'')));
+    const heading=node('strong',clock(t)+' · ');
+    heading.append(opponent(id,'home',meta.matches[id].home),' – ',opponent(id,'away',meta.matches[id].away));
+    card.append(heading,node('small',meta.categories.find(c=>c.id===meta.matches[id].category).name+' · '+meta.matches[id].phase+(fixed?' · '+tr(33):'')));
     card.draggable=state.edit&&!fixed&&!busy;
     if(card.draggable){
      card.ondragstart=e=>{

@@ -4,7 +4,7 @@
 window.mountTrofeuPlanner=async function(host,rows,pitches,categories,environment){
 if(environment){
  const {mountPlanner}=await import("./planificador/interfaz.js");
- return mountPlanner(host,environment.token,environment.language);
+ return mountPlanner(host,environment.token,environment.language,rows,categories,environment.teamCrest);
 }
 const model=TrofeuPlanner.draft(rows,pitches), node=(tag,text)=>{const e=document.createElement(tag);e.textContent=text||"";return e;};
 const panel=node("section");panel.className="panel";host.append(panel);panel.append(node("h3","Centro de control · Calendario borrador"),node("p","Modo de pruebas: ningún cambio se publica. Al recargar se pierde el borrador."));

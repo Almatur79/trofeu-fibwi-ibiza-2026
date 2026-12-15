@@ -80,9 +80,12 @@ async function verify(browser, width, height, output) {
   await screenshot('portada');
   await nav.getByRole('button', {name:'Partidos',exact:true}).click();
   assert(await page.locator('.match-card').count() > 0);
+  assert(await page.locator('.match-card .team-crest').count() > 0);
   await screenshot('partidos');
   await nav.getByRole('button', {name:'Clasificación',exact:true}).click();
   assert(await page.locator('.standings-scroll table').count() > 0);
+  const crest = page.locator('.standings-scroll .team-crest').first();
+  assert(await crest.isVisible());
   await screenshot('clasificacion');
   await nav.getByRole('button', {name:'Más',exact:true}).click();
   await nav.getByRole('button', {name:'Eliminatorias',exact:true}).click();
@@ -91,7 +94,12 @@ async function verify(browser, width, height, output) {
   await nav.getByRole('button', {name:'Equipos',exact:true}).click();
   await page.locator('.team-directory button').first().click();
   await page.locator('.team-heading').waitFor();
+  assert(await page.locator('.team-heading .team-crest').isVisible());
   await screenshot('equipo');
+  await page.getByRole('button',{name:'Añadir a favoritos',exact:false}).click();
+  await nav.getByRole('button',{name:'Más',exact:true}).click();
+  await nav.getByRole('button',{name:'Favoritos',exact:true}).click();
+  assert(await page.locator('#content .match .team-crest').count() > 0);
   for (const [locale, word] of Object.entries({ca:'Inici',en:'Home',pt:'Início',uz:'Bosh sahifa',es:'Inicio'})) {
     await page.locator('#language').selectOption(locale);
     await nav.getByRole('button', {name:word,exact:true}).waitFor();

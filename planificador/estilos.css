@@ -34,3 +34,6 @@
  .schedule-tool .planner-actions>*{flex-grow:1}
  .schedule-tool .planner-actions>[type=button]{flex:1 1 130px}
 }
+
+.planner-club{display:inline-flex;align-items:center;gap:4px}
+.planner-club .team-crest{width:24px;height:24px}

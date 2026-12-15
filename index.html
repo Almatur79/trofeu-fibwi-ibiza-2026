@@ -42,16 +42,16 @@ header small{display:none}
 .standings-scroll td:nth-child(2) .teamlink{font-size:.9rem}
 .bracket-round{border-left:3px solid var(--accent);padding-left:12px;margin:20px 0}
 footer.sponsor-panel{margin:22px 0}
-#content .sponsor-panel,footer.sponsor-panel{padding:clamp(22px,6vw,42px) clamp(22px,7vw,68px);background:#131946;border:0;border-radius:20px}
-.sponsor-panel{display:grid;gap:clamp(32px,8vw,64px)}
+#content .sponsor-panel,footer.sponsor-panel{padding:calc(var(--sponsor-scale)*clamp(22px,6vw,42px)) clamp(22px,7vw,68px);background:#131946;border:0;border-radius:20px}
+.sponsor-panel{--sponsor-scale:.75;display:grid;gap:calc(var(--sponsor-scale)*clamp(32px,8vw,64px))}
 .sponsor-home{margin-top:14px}
-.sponsor-group{min-width:0;text-align:center;width:min(100%,630px);margin-inline:auto}
-.sponsor-group h3{margin:0 0 clamp(16px,4vw,27px);font:700 clamp(.875rem,2.9vw,1.125rem)/1.2 system-ui,sans-serif;color:#7dcaf5;text-transform:uppercase}
-.sponsor-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;column-gap:clamp(10px,4vw,30px);margin-inline:auto}
-.sponsor-row+.sponsor-row{margin-top:clamp(16px,4.7vw,32px)}
-.sponsor-row-1{grid-template-columns:minmax(0,1fr);width:min(47%,290px)}
+.sponsor-group{min-width:0;text-align:center;width:min(calc(var(--sponsor-scale)*100%),calc(var(--sponsor-scale)*630px));margin-inline:auto}
+.sponsor-group h3{margin:0 0 calc(var(--sponsor-scale)*clamp(16px,4vw,27px));font:700 calc(var(--sponsor-scale)*clamp(.875rem,2.9vw,1.125rem))/1.2 system-ui,sans-serif;color:#7dcaf5;text-transform:uppercase}
+.sponsor-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;column-gap:calc(var(--sponsor-scale)*clamp(10px,4vw,30px));margin-inline:auto}
+.sponsor-row+.sponsor-row{margin-top:calc(var(--sponsor-scale)*clamp(16px,4.7vw,32px))}
+.sponsor-row-1{grid-template-columns:minmax(0,1fr);width:min(47%,calc(var(--sponsor-scale)*290px))}
 .sponsor-row-2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.sponsor-media .sponsor-row-2,.sponsor-organisers .sponsor-row-2{width:min(85%,500px)}
+.sponsor-media .sponsor-row-2,.sponsor-organisers .sponsor-row-2{width:min(85%,calc(var(--sponsor-scale)*500px))}
 .sponsor-panel img{display:block;width:var(--logo-width);max-width:100%;height:auto;object-fit:contain}
 body[data-tournament-page="9"] footer{display:none}
 .teamlink .crest-placeholder{text-decoration:none}

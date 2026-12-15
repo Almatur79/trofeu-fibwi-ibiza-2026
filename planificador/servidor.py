@@ -763,7 +763,7 @@ class Handler(BaseHTTPRequestHandler):
         user,token=self.authenticate()
         if user['role']!='superadmin' or not self.server.integrated or self.server.auth_url!='https://xlazediodcplxnkusakb.supabase.co/auth/v1':
             raise ApiError(403,'Solo superadministración de pruebas.')
-        return token
+        return user,token
 
     def team_kits(self,team,body=None):
         if not self.server.integrated:
@@ -800,19 +800,13 @@ class Handler(BaseHTTPRequestHandler):
                         'home_kit_url':None,'away_kit_url':None,'revision':None}
 
     def roster_existing(self,team):
-        token=self.authorize_roster()
+        user=self.authorize_roster()[0]
         if not isinstance(team,str) or not __import__('re').fullmatch(r'[A-Za-z0-9_-]{1,100}',team):
             raise ApiError(400,'Equipo inválido.')
-        result={}
-        for table,fields in (('players','team_id,full_name,shirt_number'),('coaches','team_id,full_name,role')):
-            url=self.server.auth_url.removesuffix('/auth/v1')+'/rest/v1/'+table+'?team_id=eq.'+team+'&select='+fields
-            req=Request(url,headers={'apikey':self.server.publishable_key,'Authorization':'Bearer '+token})
-            try:
-                with urlopen(req,timeout=10) as response:
-                    result[table]=json.loads(response.read())
-            except (HTTPError,URLError,TimeoutError):
-                raise ApiError(503,'No se pudo consultar la plantilla existente.') from None
-        return result
+        with connect(self.server.db_path) as db:
+            db.execute('begin')
+            self.recheck_role(db,user)
+            return db.execute('select trofeu_private.roster_existing(?) as roster',(team,)).fetchone()['roster']
 
     def roster_preview(self):
         self.authorize_roster()
@@ -1150,7 +1144,7 @@ class Handler(BaseHTTPRequestHandler):
         if method=='POST' and path.startswith('/sandbox/rest/v1/rpc/'):
             action=path.rsplit('/',1)[1]
             if action=='import_roster':
-                token=self.authorize_roster()
+                _,token=self.authorize_roster()
                 return self.json(self.roster_rpc(self.body(max_bytes=1_048_576),token))
             if action=='update_test_field_assignment':
                 return self.json(self.update_assignment(self.body()))

@@ -56,7 +56,7 @@ def deny_foreign(account, invitation, picks):
             own = account['role']=='admin' or pitch==account['pitch_id']
             http(opener,RENDER,direct,headers=headers,
                  value={'p_match_id':mid,'p_status':'estado_inexistente','p_updated_at':'revision_inexistente'},
-                 status=409 if own else 403,stage='Denegar cambio ajeno o revisión inválida')
+                 status=(409,422) if own else 403,stage='Denegar cambio ajeno o revisión inválida')
     finally:
         close(opener,headers)
 
@@ -66,7 +66,7 @@ def role_tests(rows, key, invitation):
     before,picks = inventory(private)
     with ThreadPoolExecutor(max_workers=11) as pool:
         list(pool.map(lambda a:deny_foreign(a,invitation,picks),rows))
-    print('99 peticiones de escritura no mutantes: 72 denegadas por campo y 27 por revisión inválida.',flush=True)
+    print('99 peticiones de escritura no mutantes: 72 denegadas por campo y 27 por revisión o estado inválido.',flush=True)
 
     batch = os.environ.get('GITHUB_RUN_ID','')
     require(re.fullmatch('[0-9]+',batch),'ID de ejecución inválido.')

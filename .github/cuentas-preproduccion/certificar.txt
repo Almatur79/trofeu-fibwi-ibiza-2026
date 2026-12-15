@@ -1,1 +1,2 @@
 Ejecutar comprobación alojada solicitada con artefacto custodiado.
+Reintento de perfiles sin duplicar la espera de caducidad.

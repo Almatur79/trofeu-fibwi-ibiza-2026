@@ -185,7 +185,25 @@ async function verify(browser, width, height, output) {
 
   await nav.getByRole('button', {name:'Más',exact:true}).click();
   await nav.getByRole('button', {name:'Eliminatorias',exact:true}).click();
-  assert.equal(await page.locator('.bracket-round').count(), 5);
+  assert.equal(await page.locator('.knockout-semifinals article').count(),2);
+  assert.equal(await page.locator('.grand-final').count(),1);
+  assert(await page.getByText('Ganador semifinal 1',{exact:true}).isVisible());
+  assert(await page.getByText('Perdedor semifinal 2',{exact:true}).isVisible());
+  assert(await page.getByText('Tercer y cuarto puesto',{exact:true}).isVisible());
+  assert.equal(await page.locator('.champion').count(),0);
+  for(const [index,category] of snapshot.categories.entries()){
+    await page.locator('#cat').selectOption(String(index));
+    const matches=snapshot.matches.filter(m=>m.category_id===category.id);
+    assert.equal(await page.locator('.knockout-semifinals article').count(),matches.filter(m=>m.phase==='semifinal').length);
+    const consolation=matches.filter(m=>m.phase==='consolation');
+    assert.equal(await page.locator('.knockout details').count(),consolation.length?1:0);
+    if(consolation.length){
+      await page.getByText('Partidos de consolación',{exact:true}).click();
+      assert.equal(await page.locator('.knockout details article:visible').count(),consolation.length);
+    }
+  }
+  await page.locator('#cat').selectOption('0');
+  await page.evaluate(()=>window.scrollTo(0,0));
   await screenshot('eliminatorias');
   await nav.getByRole('button', {name:'Equipos',exact:true}).click();
   await page.locator('.team-directory button').first().click();
@@ -197,11 +215,11 @@ async function verify(browser, width, height, output) {
   await nav.getByRole('button',{name:'Favoritos',exact:true}).click();
   assert(await page.locator('#content .match .team-crest').count() > 0);
   for (const [locale, labels] of Object.entries({
-    ca:['Inici','Partits','Tots els dies','Mostra les estadístiques completes'],en:['Home','Matches','All days','View full statistics'],
-    pt:['Início','Jogos','Todos os dias','Ver estatísticas completas'],uz:['Bosh sahifa','O‘yinlar','Barcha kunlar','To‘liq statistikani ko‘rish'],
-    es:['Inicio','Partidos','Todos los días','Ver estadísticas completas']
+    ca:['Inici','Partits','Tots els dies','Mostra les estadístiques completes','Més','Eliminatòries','Gran final'],en:['Home','Matches','All days','View full statistics','More','Knockout stage','Grand final'],
+    pt:['Início','Jogos','Todos os dias','Ver estatísticas completas','Mais','Eliminatórias','Grande final'],uz:['Bosh sahifa','O‘yinlar','Barcha kunlar','To‘liq statistikani ko‘rish','Yana','Pley-off','Katta final'],
+    es:['Inicio','Partidos','Todos los días','Ver estadísticas completas','Más','Eliminatorias','Gran final']
   })) {
-    const [home,match,all,statistics]=labels;
+    const [home,match,all,statistics,more,bracket,final]=labels;
     await page.locator('#language').selectOption(locale);
     await nav.getByRole('button',{name:home,exact:true}).waitFor();
     await nav.getByRole('button',{name:match,exact:true}).click();
@@ -209,6 +227,9 @@ async function verify(browser, width, height, output) {
     assert.equal(await page.locator('html').getAttribute('lang'),locale);
     await nav.locator(':scope > button').nth(2).click();
     await page.getByText(statistics,{exact:true}).first().waitFor();
+    await nav.getByRole('button',{name:more,exact:true}).click();
+    await nav.getByRole('button',{name:bracket,exact:true}).click();
+    assert.equal(await page.locator('.grand-final h3').textContent(),final);
   }
   await nav.getByRole('button', {name:'Inicio',exact:true}).click();
   await nav.getByRole('button',{name:'Más',exact:true}).click();
@@ -235,6 +256,41 @@ async function verify(browser, width, height, output) {
   await page.close();
 }
 
+async function verifyResolved(browser, directory, output){
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await page.route('**/*', route => route.request().url().startsWith('http://127.0.0.1:') ? route.continue() : route.abort());
+  for(const branch of 'ABC'){
+    const simulation=JSON.parse(fs.readFileSync(path.join(directory,branch+'.json'),'utf8'));
+    await page.route('**/api/publico',route=>route.fulfill({json:{...snapshot,...simulation,groups:[]}}));
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='140');
+    const nav=page.locator('#nav');
+    await nav.getByRole('button',{name:'Más',exact:true}).click();
+    await nav.getByRole('button',{name:'Eliminatorias',exact:true}).click();
+    for(const [index,category] of snapshot.categories.entries()){
+      await page.locator('#cat').selectOption(String(index));
+      const final=simulation.matches.find(match=>match.category_id===category.id&&match.phase==='final');
+      const champion=snapshot.teams.find(team=>team.id===final.home_team_id);
+      assert.equal(await page.locator('.champion').textContent(),'Campeón · '+champion.name);
+      assert.match(await page.locator('.grand-final .match b').textContent(),/1 – 1.*6–5/);
+      assert.equal(await page.locator('.grand-final .team-crest').count(),2);
+      assert(await page.locator('.grand-final .match-location').isVisible());
+      if(category.id==='u11'){
+        await page.getByText('Partidos de consolación',{exact:true}).click();
+        assert.equal(await page.locator('.knockout details article:visible').count(),9);
+        assert.equal(await page.locator('.knockout details .teamlink:visible').count(),18);
+        if(output&&branch==='B'){
+          await page.getByText('Partidos de consolación',{exact:true}).click();
+          await page.evaluate(()=>window.scrollTo(0,0));
+          await page.screenshot({path:path.join(output,'390-eliminatorias-campeon.jpg'),quality:86});
+        }
+      }
+    }
+    await page.unroute('**/api/publico');
+  }
+  await page.close();
+}
+
 (async () => {
   const output = process.argv[2];
   if (output) fs.mkdirSync(output, {recursive:true});
@@ -245,6 +301,7 @@ async function verify(browser, width, height, output) {
     await verify(browser,390,844,output);
     await verify(browser,820,1180,output);
     await verify(browser,1440,1000,output);
+    if(process.env.TROFEU_BRACKET_SIMULATION)await verifyResolved(browser,process.env.TROFEU_BRACKET_SIMULATION,output);
     console.log('3 recorridos Chromium, 5 idiomas, sin desbordamiento ni errores de JavaScript.');
   } finally {
     if (browser) await browser.close();

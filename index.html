@@ -3,9 +3,9 @@
 body{background:radial-gradient(ellipse at top,#25366c 0,#101737 580px);color:#f7f9ff}
 main{width:min(1120px,100%);margin:auto;padding:20px}
 header{position:relative;text-align:left;background:linear-gradient(112deg,#253669,#141c42);border:1px solid var(--line);border-bottom:4px solid var(--accent);border-radius:24px;padding:clamp(20px,5vw,56px);display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(14px,4vw,36px);align-items:center}
-header img{grid-row:span 3;width:clamp(101.4px,22.1vw,239.2px);height:auto;max-height:166px;object-fit:contain}
+header img{grid-row:span 3;width:clamp(131.82px,28.73vw,310.96px);height:auto;max-height:166px;object-fit:contain}
 header h1{font-size:clamp(26px,5vw,60px);letter-spacing:-.045em;line-height:1;margin:0}
-@media(min-width:721px){body[data-tournament-page="9"] header h1{font-size:clamp(26px,4.4vw,51px)}}
+@media(min-width:721px){body[data-tournament-page="9"] header{padding-inline:clamp(20px,3.8vw,42px);column-gap:26px}body[data-tournament-page="9"] header h1{font-size:clamp(26px,4.4vw,51px)}}
 header small{display:none}
 .event-date{font-size:clamp(13px,2vw,18px);color:var(--muted);margin:8px 0}
 .hero-action{justify-self:start;background:var(--accent);color:#121935;font-weight:800;min-height:44px}
@@ -64,8 +64,8 @@ body[data-tournament-page="1"] .toolbar label[for="cat"],body[data-tournament-pa
 .team-directory .teamlink{width:100%;background:#202c53;padding:12px;border:1px solid var(--line);border-radius:12px}
 .team-heading{display:flex;align-items:center;gap:12px}
 .team-heading .team-crest{width:58px;height:58px}
-body:not([data-tournament-page="9"]) header{display:flex;align-items:center;gap:12px;padding:8px 14px;border:1px solid var(--line);border-radius:14px}
-body:not([data-tournament-page="9"]) header img{width:56px;max-height:40px;margin:0}
+body:not([data-tournament-page="9"]) header{display:flex;align-items:center;gap:12px;padding:6px 14px;border:1px solid var(--line);border-radius:14px}
+body:not([data-tournament-page="9"]) header img{width:72.8px;max-height:48px;margin:0}
 body:not([data-tournament-page="9"]) header h1{font-size:clamp(1rem,3vw,1.35rem);letter-spacing:normal;line-height:1.2}
 body:not([data-tournament-page="9"]) :is(.event-date,.hero-action){display:none}
 .standings-scroll{margin:8px 0 14px}
@@ -94,7 +94,30 @@ body:not([data-tournament-page="9"]) :is(.event-date,.hero-action){display:none}
  .standings-scroll :is(th,td):nth-child(n+3){width:clamp(24px,7vw,35px)}
  .standings-scroll .team-crest{width:21px;height:21px}
 }
-.bracket-round{border-left:3px solid var(--accent);padding-left:12px;margin:20px 0}
+.knockout{width:min(100%,760px);margin:auto}
+.knockout-semifinals{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:14px}
+.knockout-semifinals::after{content:"";position:absolute;inset:auto 25% 0;height:14px;border:solid #8492b8;border-width:0 1px 1px;pointer-events:none}
+.knockout-final{position:relative;padding-top:12px}
+.knockout-final::before{content:"";position:absolute;top:0;left:50%;height:12px;border-left:1px solid #8492b8}
+#content .knockout .grand-final{border:2px solid var(--accent);background:#222e55;padding:12px}
+.knockout article{min-width:0}
+.knockout-heading{display:flex;align-items:center;gap:6px;margin:0;font-size:.95rem;color:#ebf1ff}
+.grand-final .knockout-heading{justify-content:center;color:var(--accent);text-transform:uppercase;font-size:1.04rem}
+.grand-final .result-meta,.grand-final .match-location{justify-self:center}
+.knockout .match>span{text-align:center;overflow-wrap:anywhere}
+.knockout .champion{color:var(--accent);font-weight:750;margin:4px 0;text-align:center}
+.knockout details{margin-top:16px}
+.knockout summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
+@media(max-width:720px){
+ body[data-tournament-page="9"] header h1{font-size:clamp(21px,6vw,32px)}
+ .knockout-semifinals .result-card .match{grid-template-columns:minmax(0,1fr) auto}
+ .knockout-semifinals .match>:first-child{grid-row:1;grid-column:1}
+ .knockout-semifinals .match>:last-child{grid-row:2;grid-column:1}
+ .knockout-semifinals .match>b{grid-row:1/3;grid-column:2}
+ .knockout-semifinals .match b{min-width:0;font-size:.73rem;padding:4px}
+ .knockout-semifinals .match .teamlink{flex-direction:row;justify-content:flex-start;text-align:left}
+ .knockout-semifinals .team-crest{width:20px;height:20px}
+}
 footer.sponsor-panel{margin:22px 0}
 #content .sponsor-panel,footer.sponsor-panel{padding:calc(var(--sponsor-scale)*clamp(22px,6vw,42px)) clamp(22px,7vw,68px);background:#131946;border:0;border-radius:20px}
 .sponsor-panel{--sponsor-scale:.75;display:grid;gap:calc(var(--sponsor-scale)*clamp(32px,8vw,64px))}
@@ -217,7 +240,7 @@ let rows=names.map(n=>stats(n,names));function split(rs,f){let m=new Map();for(l
 function tie(rs){if(rs.length<2)return rs;let ns=rs.map(r=>r.name),mini=r=>stats(r.name,ns);let fs=rs.length===2?[r=>r.gd,r=>mini(r).pts,r=>-r.fp,r=>-r.capga]:[r=>mini(r).pts,r=>mini(r).gd,r=>-r.fp,r=>-mini(r).capga];function apply(part,i){if(part.length<2)return part;if(i===fs.length){part.forEach(r=>r.unresolved=true);return part}return split(part,fs[i]).flatMap(x=>apply(x,i+1))}return apply(rs,0)}
 let result=split(rows,r=>r.pts).flatMap(tie);const official=c.verifiedOrders?.[g];if(applyOfficial&&official){const teamIds=new Map(c.teams.map(t=>[t.name,t.id]));const positions=new Map(official.order.map((id,i)=>[id,i]));result.sort((a,b)=>positions.get(teamIds.get(a.name))-positions.get(teamIds.get(b.name)));for(const row of result)row.unresolved=official.unresolved.includes(teamIds.get(row.name));}return result}
 function resolved(c,v){if(c.serverRows)return v;if(/^[AB]\d$/.test(v)){let g=v[0],rs=standings(c,g);if(c.matches.some((m,i)=>m[0]===g&&!score(c,i)))return v;let r=rs[Number(v[1])-1];if(!r||r.unresolved)return v;return r.name}if(v.includes(':SF')){let i=c.matches.map(m=>m[0]).reduce((a,x,i)=>x==='Semifinal'?[...a,i]:a,[])[Number(v.slice(-1))-1],r=score(c,i);if(!r)return v;let m=c.matches[i],a=resolved(c,m[1]),b=resolved(c,m[2]);if(!c.teams.some(t=>t.name===a)||!c.teams.some(t=>t.name===b))return v;let win=r.a===r.b? !TrofeuPlanner.validShootout(r.pa,r.pb)?-1:r.pa>r.pb?0:1:r.a>r.b?0:1;if(win<0)return v;return [a,b][v.startsWith('winner')?win:1-win]}return v}
-function render(){let c=data.categories[cat.value];document.documentElement.lang=language.value;document.querySelector('header small').textContent=tr(25);document.querySelector('label[for=cat]').textContent=tr(27);document.querySelectorAll('.stats div').forEach((d,i)=>d.lastChild.textContent=tr(28+i));translateSponsorHeadings();nav.replaceChildren();for(let i=0;i<6;i++){let b=el('button',tr(i));b.className=i===page?'active':'';b.onclick=()=>{page=i;render()};nav.append(b)}content.replaceChildren();let p=el('div','');p.className='panel';content.append(p);if(page===4||page===5){p.append(el('h2',tr(page)),el('p',tr(page===4?21:22)));return}if(page===3){p.append(el('h2',tr(3)));const grid=el('div','');grid.className='team-directory';c.teams.forEach(t=>grid.append(teamLink(c,t.name)));p.append(grid);return}if(page===6||page===10){if(page===10)p.append(el('h2',layoutLabels()[3]));let lastRound=null;if(page===6){p.append(el('h2','Administración · demostración local'),el('p','Sin autenticación. No introducir datos reales. Fair Play: amarilla 1, doble amarilla 2, roja directa 3. Introducir el total por equipo.'));for(let g of [...new Set(c.teams.map(t=>t.group))].sort()){let rs=standings(c,g);if(!rs.some(r=>r.unresolved))continue;let btn=el('button','Registrar orden del Comité · '+g);btn.onclick=()=>{let order=prompt('Introduce los nombres exactos en orden, separados por |',rs.map(r=>r.name).join(' | '));if(!order)return;let ns=order.split('|').map(x=>x.trim());if(ns.length!==rs.length||new Set(ns).size!==rs.length||!rs.every(r=>ns.includes(r.name)))return alert('Orden inválido');draws[c.id+':'+g]=ns;localStorage.setItem('trofeu-draws',JSON.stringify(draws));render()};p.append(btn)}}c.matches.forEach(([g,a,b],i)=>{if(page===10){if(g.length===1)return;if(g!==lastRound){p.append(el('h3',g));lastRound=g}}let aa=resolved(c,a),bb=resolved(c,b),m=c.serverRows?.[i],r=m&&m.home_score!==null&&m.away_score!==null?{a:m.home_score,b:m.away_score}:score(c,i),line=el('div','');line.className='match';line.append(teamLink(c,aa),el('b',r?`${r.a} – ${r.b}`+(m?.home_penalties!=null&&m?.away_penalties!=null?` (${m.home_penalties}–${m.away_penalties} pen.)`:''):'–'),teamLink(c,bb));const card=el('article','');card.className='match-card'+(page===10?' bracket-round':'');const meta=el('small',` ${g.length===1?tr(7)+' '+g:g} · ${m?.kickoff_at?formatKickoff(m.kickoff_at):'Horario pendiente'} · ${m?.venue||'Campo pendiente'} · ${m?.status==='live'?'EN DIRECTO':m?.status==='halftime'?'Descanso':m?.status==='finished'?'Finalizado':m?.status==='cancelled'?'Cancelado':m?.status==='suspended'?'Suspendido':layoutLabels()[4]}`);meta.className='match-meta';card.append(meta,line);p.append(card);if(m?.pitch_id||m?.venue){let link=el('a','Cómo llegar · Google Maps');link.href=venues.find(v=>v.id===pitches.find(p=>p.id===m.pitch_id)?.venue_id)?.maps_url||'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(m.venue+', Ibiza, España');link.target='_blank';link.rel='noopener noreferrer';link.style.color='#ffc21c';card.append(link);}if(page===6&&c.teams.some(t=>t.name===aa)&&c.teams.some(t=>t.name===bb)){let edit=el('div','');edit.className='edit';let inputs=Array.from({length:g.length===1?2:4},(_,j)=>{let n=el('input','');n.type='number';n.min=0;n.max=99;n.placeholder=j<2?'0':tr(26);n.setAttribute('aria-label',j<2?[aa,bb][j]:tr(26)+' '+[aa,bb][j-2]);n.value=r?.[['a','b','pa','pb'][j]]??'';return n});let fair=['fa','fb'].map((k,j)=>{let n=el('input','');n.type='number';n.min=0;n.value=r?.[k]??0;n.title='Fair Play '+[aa,bb][j];return n});let save=el('button',tr(9));save.onclick=()=>{let v=inputs.map(n=>n.value===''?null:Number(n.value));if(v.slice(0,2).some(x=>!Number.isInteger(x)||x<0||x>99))return;if(g.length!==1&&v[0]===v[1]&&(!Number.isInteger(v[2])||!Number.isInteger(v[3])||v[2]===v[3]||v[2]<0||v[3]<0))return;if(fair.some(n=>!Number.isInteger(Number(n.value))||Number(n.value)<0))return;delete draws[c.id+':'+g];localStorage.setItem('trofeu-draws',JSON.stringify(draws));scores[key(c,i)]={a:v[0],b:v[1],pa:v[2],pb:v[3],fa:Number(fair[0].value),fb:Number(fair[1].value)};if(g.length===1||g==='Semifinal')c.matches.forEach((m,j)=>{if(j!==i&&m[0].length!==1&&(g.length===1||m[0]==='Final'||m[0]==='3.º/4.º'))delete scores[key(c,j)]});try{localStorage.setItem('trofeu-scores-v05',JSON.stringify(scores))}catch(e){}render()};edit.append(...inputs,el('small','Fair Play local / visitante'),...fair,save);let clear=el('button','Borrar resultado');clear.onclick=()=>{if(!confirm('¿Borrar resultado y cruces dependientes?'))return;delete scores[key(c,i)];delete draws[c.id+':'+g];localStorage.setItem('trofeu-draws',JSON.stringify(draws));if(g.length===1||g==='Semifinal')c.matches.forEach((m,j)=>{if(j!==i&&m[0].length!==1&&(g.length===1||m[0]==='Final'||m[0]==='3.º/4.º'))delete scores[key(c,j)]});localStorage.setItem('trofeu-scores-v05',JSON.stringify(scores));render()};edit.append(clear);p.append(edit)}});return}for(const group of [...new Set(c.teams.map(t=>t.group))].sort()){
+function render(){let c=data.categories[cat.value];document.documentElement.lang=language.value;document.querySelector('header small').textContent=tr(25);document.querySelector('label[for=cat]').textContent=tr(27);document.querySelectorAll('.stats div').forEach((d,i)=>d.lastChild.textContent=tr(28+i));translateSponsorHeadings();nav.replaceChildren();for(let i=0;i<6;i++){let b=el('button',tr(i));b.className=i===page?'active':'';b.onclick=()=>{page=i;render()};nav.append(b)}content.replaceChildren();let p=el('div','');p.className='panel';content.append(p);if(page===4||page===5){p.append(el('h2',tr(page)),el('p',tr(page===4?21:22)));return}if(page===3){p.append(el('h2',tr(3)));const grid=el('div','');grid.className='team-directory';c.teams.forEach(t=>grid.append(teamLink(c,t.name)));p.append(grid);return}if(page===6){if(page===6){p.append(el('h2','Administración · demostración local'),el('p','Sin autenticación. No introducir datos reales. Fair Play: amarilla 1, doble amarilla 2, roja directa 3. Introducir el total por equipo.'));for(let g of [...new Set(c.teams.map(t=>t.group))].sort()){let rs=standings(c,g);if(!rs.some(r=>r.unresolved))continue;let btn=el('button','Registrar orden del Comité · '+g);btn.onclick=()=>{let order=prompt('Introduce los nombres exactos en orden, separados por |',rs.map(r=>r.name).join(' | '));if(!order)return;let ns=order.split('|').map(x=>x.trim());if(ns.length!==rs.length||new Set(ns).size!==rs.length||!rs.every(r=>ns.includes(r.name)))return alert('Orden inválido');draws[c.id+':'+g]=ns;localStorage.setItem('trofeu-draws',JSON.stringify(draws));render()};p.append(btn)}}c.matches.forEach(([g,a,b],i)=>{let aa=resolved(c,a),bb=resolved(c,b),m=c.serverRows?.[i],r=m&&m.home_score!==null&&m.away_score!==null?{a:m.home_score,b:m.away_score}:score(c,i),line=el('div','');line.className='match';line.append(teamLink(c,aa),el('b',r?`${r.a} – ${r.b}`+(m?.home_penalties!=null&&m?.away_penalties!=null?` (${m.home_penalties}–${m.away_penalties} pen.)`:''):'–'),teamLink(c,bb));const card=el('article','');card.className='match-card';const meta=el('small',` ${g.length===1?tr(7)+' '+g:g} · ${m?.kickoff_at?formatKickoff(m.kickoff_at):'Horario pendiente'} · ${m?.venue||'Campo pendiente'} · ${m?.status==='live'?'EN DIRECTO':m?.status==='halftime'?'Descanso':m?.status==='finished'?'Finalizado':m?.status==='cancelled'?'Cancelado':m?.status==='suspended'?'Suspendido':layoutLabels()[4]}`);meta.className='match-meta';card.append(meta,line);p.append(card);if(m?.pitch_id||m?.venue){let link=el('a','Cómo llegar · Google Maps');link.href=venues.find(v=>v.id===pitches.find(p=>p.id===m.pitch_id)?.venue_id)?.maps_url||'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(m.venue+', Ibiza, España');link.target='_blank';link.rel='noopener noreferrer';link.style.color='#ffc21c';card.append(link);}if(page===6&&c.teams.some(t=>t.name===aa)&&c.teams.some(t=>t.name===bb)){let edit=el('div','');edit.className='edit';let inputs=Array.from({length:g.length===1?2:4},(_,j)=>{let n=el('input','');n.type='number';n.min=0;n.max=99;n.placeholder=j<2?'0':tr(26);n.setAttribute('aria-label',j<2?[aa,bb][j]:tr(26)+' '+[aa,bb][j-2]);n.value=r?.[['a','b','pa','pb'][j]]??'';return n});let fair=['fa','fb'].map((k,j)=>{let n=el('input','');n.type='number';n.min=0;n.value=r?.[k]??0;n.title='Fair Play '+[aa,bb][j];return n});let save=el('button',tr(9));save.onclick=()=>{let v=inputs.map(n=>n.value===''?null:Number(n.value));if(v.slice(0,2).some(x=>!Number.isInteger(x)||x<0||x>99))return;if(g.length!==1&&v[0]===v[1]&&(!Number.isInteger(v[2])||!Number.isInteger(v[3])||v[2]===v[3]||v[2]<0||v[3]<0))return;if(fair.some(n=>!Number.isInteger(Number(n.value))||Number(n.value)<0))return;delete draws[c.id+':'+g];localStorage.setItem('trofeu-draws',JSON.stringify(draws));scores[key(c,i)]={a:v[0],b:v[1],pa:v[2],pb:v[3],fa:Number(fair[0].value),fb:Number(fair[1].value)};if(g.length===1||g==='Semifinal')c.matches.forEach((m,j)=>{if(j!==i&&m[0].length!==1&&(g.length===1||m[0]==='Final'||m[0]==='3.º/4.º'))delete scores[key(c,j)]});try{localStorage.setItem('trofeu-scores-v05',JSON.stringify(scores))}catch(e){}render()};edit.append(...inputs,el('small','Fair Play local / visitante'),...fair,save);let clear=el('button','Borrar resultado');clear.onclick=()=>{if(!confirm('¿Borrar resultado y cruces dependientes?'))return;delete scores[key(c,i)];delete draws[c.id+':'+g];localStorage.setItem('trofeu-draws',JSON.stringify(draws));if(g.length===1||g==='Semifinal')c.matches.forEach((m,j)=>{if(j!==i&&m[0].length!==1&&(g.length===1||m[0]==='Final'||m[0]==='3.º/4.º'))delete scores[key(c,j)]});localStorage.setItem('trofeu-scores-v05',JSON.stringify(scores));render()};edit.append(clear);p.append(edit)}});return}for(const group of [...new Set(c.teams.map(t=>t.group))].sort()){
  p.append(el('h2',tr(7)+' '+group));
  for(const team of c.teams.filter(t=>t.group===group)){
   const row=el('p','');row.append(teamLink(c,team.name));p.append(row);
@@ -518,6 +541,7 @@ function renderHome(){
 const iconPaths={
  home:'M3 11 12 3l9 8v9h-6v-6H9v6H3z',matches:'M4 5h16v14H4z M4 9h16 M8 3v4 M16 3v4 M8 13h2 M14 13h2',
  standings:'M4 19h16 M5 15h3v4 M10 10h4v9 M16 5h3v14',teams:'M12 3 21 7v5c0 4-5 8-9 10-4-2-9-6-9-10V7z M9 12l2 2 4-4',
+ trophy:'M8 3h8v6a4 4 0 0 1-8 0z M8 5H4v2a4 4 0 0 0 4 4 M16 5h4v2a4 4 0 0 1-4 4 M12 13v5 M8 21h8 M9 18h6v3',medal:'M8 3h8l-2 6h-4z M17 15a5 5 0 1 1-10 0 5 5 0 0 1 10 0z M12 13v4',
  more:'M5 12h1m5 0h1m5 0h1',location:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'
 };
 function icon(name,style='nav-icon'){
@@ -593,19 +617,24 @@ function renderMatches(){
  }
  draw();
 }
-function resultCard({match:m,category:c,index},labels){
+function resultCard({match:m,category:c,index},labels,options={}){
  const [group,home,away]=c.matches[index];
  const article=el('article','');article.className='match-card result-card';article.dataset.matchId=m.id;article.dataset.state=m.status;
+ if(options.heading){
+  const heading=el('h3',options.heading);heading.className='knockout-heading';
+  if(options.symbol)heading.prepend(icon(options.symbol));
+  article.append(heading);
+ }
  const meta=el('div','');meta.className='result-meta';
- const time=el('time',m.kickoff_at?madridTime.format(new Date(m.kickoff_at)):'–');time.className='result-time';if(m.kickoff_at)time.dateTime=m.kickoff_at;
+ const time=el('time',m.kickoff_at?(options.heading?formatKickoff(m.kickoff_at):madridTime.format(new Date(m.kickoff_at))):'–');time.className='result-time';if(m.kickoff_at)time.dateTime=m.kickoff_at;
  const phase={semifinal:14,final:15,third_place:16,consolation:17}[m.phase];
  const state={scheduled:8,live:9,halftime:10,finished:11,suspended:12,cancelled:13}[m.status];
  const badge=el('span',labels[state]||m.status);badge.className='result-state';
- meta.append(time,el('span',c.name+' · '+(phase?labels[phase]:tr(7)+' '+group)),badge);
+ meta.append(time);if(!options.heading)meta.append(el('span',c.name+' · '+(phase?labels[phase]:tr(7)+' '+group)));meta.append(badge);
  const line=el('div','');line.className='match';
  let score=m.home_score==null||m.away_score==null?'–':m.home_score+' – '+m.away_score;
  if(m.home_penalties!=null&&m.away_penalties!=null)score+=' ('+m.home_penalties+'–'+m.away_penalties+' '+tr(26)+')';
- line.append(teamLink(c,resolved(c,home)),el('b',score),teamLink(c,resolved(c,away)));article.append(meta,line);
+ line.append(options.home||teamLink(c,resolved(c,home)),el('b',score),options.away||teamLink(c,resolved(c,away)));article.append(meta,line);
  const pitch=pitches.find(p=>p.id===m.pitch_id),name=pitch?.name||m.venue;
  if(name){
   const venue=venues.find(v=>v.id===pitch?.venue_id);
@@ -614,6 +643,77 @@ function resultCard({match:m,category:c,index},labels){
   a.target='_blank';a.rel='noopener noreferrer';article.append(a);
  }
  return article
+}
+const knockoutWords={
+ es:['Gran final','Campeón','Ganador semifinal','Perdedor semifinal','Según el mejor segundo','Equipo por determinar','Partidos de consolación','Tercer y cuarto puesto'],
+ ca:['Gran final','Campió','Guanyador semifinal','Perdedor semifinal','Segons el millor segon','Equip per determinar','Partits de consolació','Tercer i quart lloc'],
+ en:['Grand final','Champion','Winner of semi-final','Loser of semi-final','Depends on the best runner-up','Team to be decided','Consolation matches','Third and fourth place'],
+ pt:['Grande final','Campeão','Vencedor da meia-final','Vencido da meia-final','Conforme o melhor segundo','Equipa a definir','Jogos de consolação','Terceiro e quarto lugar'],
+ uz:['Katta final','Chempion','Yarim final g‘olibi','Yarim final mag‘lubi','Eng yaxshi ikkinchi o‘ringa bog‘liq','Jamoa aniqlanadi','Tasalli o‘yinlari','Uchinchi va to‘rtinchi o‘rin']
+};
+function renderKnockout(){
+ const category=data.categories[cat.value];
+ const rows=(category.serverRows||[]).map((match,index)=>({match,index,category}));
+ const labels=matchLabels(),words=knockoutWords[language.value]||knockoutWords.es;
+ const bracket=el('section','');bracket.className='knockout';content.replaceChildren(bracket);
+ const round=phase=>rows.filter(row=>row.match.phase===phase);
+ const finals=round('final'),semis=round('semifinal');
+ // Number semifinals by the final's dependencies. A fallback is useful for legacy fixtures.
+ const feeds=finals.flatMap(({match})=>[match.home_source,match.away_source])
+   .filter(source=>source?.startsWith('W:')).map(source=>source.slice(2));
+ const semifinalIds=[...new Set([...feeds,...semis.map(row=>row.match.id)])];
+ const number=id=>semifinalIds.indexOf(id)+1;
+ const teams=new Map(category.teams.map(team=>[team.id,team]));
+ function sourceLabel(source){
+  const rank=/^(\d+)([A-Z])$/.exec(source||'');
+  if(rank){
+   const endings={es:['.º'],ca:['r','n','r','t','è'],en:['st','nd','rd','th','th'],pt:['.º'],uz:['-']};
+   const suffixes=endings[language.value]||endings.es;
+   return rank[1]+(suffixes[Number(rank[1])-1]||suffixes[0])+' '+tr(7)+' '+rank[2];
+  }
+  if(source?.startsWith('BR:')){
+   const options=source.slice(3).split('|');
+   const branch=u11Second?.group?'ABC'.indexOf(u11Second.group):-1;
+   return branch>=0?sourceLabel(options[branch]):[...new Set(options)].map(sourceLabel).join(' / ');
+  }
+  if(source?.startsWith('SF:'))return words[4];
+  const outcome=/^([WL]):(.+)$/.exec(source||'');
+  if(outcome&&number(outcome[2]))return words[outcome[1]==='W'?2:3]+' '+number(outcome[2]);
+  return words[5];
+ }
+ function card(row,heading,symbol){
+  function opponent(side){
+   const team=teams.get(row.match[side+'_team_id']);
+   return team?teamLink(category,team.name):el('span',sourceLabel(row.match[side+'_source']));
+  }
+  return resultCard(row,labels,{heading,symbol,home:opponent('home'),away:opponent('away')});
+ }
+ if(semis.length){
+  const parallel=el('div','');parallel.className='knockout-semifinals';
+  for(const row of semis.sort((a,b)=>number(a.match.id)-number(b.match.id))){
+   parallel.append(card(row,labels[14]+' '+number(row.match.id)));
+  }
+  bracket.append(parallel);
+ }
+ for(const row of finals){
+  const final=card(row,words[0],'trophy');final.classList.add('grand-final');
+  const champion=TrofeuPlanner.competitionSummary([row.match]).winners[0];
+  const team=teams.get(champion?.team);
+  if(team){
+   const label=el('p',words[1]+' · '+team.name);label.className='champion';final.append(label);
+  }
+  const link=el('div','');if(semis.length)link.className='knockout-final';
+  link.append(final);bracket.append(link);
+ }
+ for(const row of round('third_place'))bracket.append(card(row,words[7],'medal'));
+ const consolation=round('consolation');
+ if(consolation.length){
+  consolation.sort((a,b)=>(a.match.kickoff_at||'').localeCompare(b.match.kickoff_at||''));
+  const details=el('details','');details.append(el('summary',words[6]));
+  for(const row of consolation)details.append(card(row,labels[17]));
+  bracket.append(details);
+ }
+ if(!bracket.children.length)bracket.append(el('p',labels[7]));
 }
 const standingWords={
  es:['Pos.','PG','PE','PP','Ver estadísticas completas','GF','GC','Fair Play','Clasificación provisional','Clasificación confirmada','Sin clasificación','Plaza de eliminatorias','DG*: diferencia de goles limitada a nueve por partido. Solo cuentan partidos finalizados.','Plaza provisional','Plaza confirmada'],
@@ -694,7 +794,7 @@ function renderNavigation(){
  [[10,knockout],[0,tr(0)],[7,fields],[8,favourites],[4,tr(4)],[5,tr(5)],[11,matchLabels()[18]]].forEach(([index,name])=>menu.append(button(index,name)));
  extra.append(trigger,menu);nav.append(extra);
 }
-const baseRender=render;render=function(){viewingTeam=false;document.documentElement.lang=language.value;adminBox.hidden=page!==11;if(page===9){renderHome()}else if(page===1){renderMatches()}else if(page===2){renderStandings()}else if(page===11){content.replaceChildren()}else if(page<7||page===10){baseRender();}else{content.replaceChildren();let p=el('section','');p.className='panel';content.append(p);if(page===7){let a=mapLink({maps_url:'https://maps.app.goo.gl/Mm9PNnyB1eFxcMzM6'});a.textContent='Mapa de todos los campos';p.append(a);for(let v of venues){let d=el('div','');d.className='panel';d.append(el('h2',v.name),el('p',v.address),mapLink(v));for(let f of pitches.filter(x=>x.venue_id===v.id)){d.append(el('h3',f.name+' · F'+f.formats.join(' / F')));let found=false;for(let c of data.categories)for(let m of c.serverRows||[])if(m.pitch_id===f.id){found=true;listMatch(d,c,m)}if(!found)d.append(el('p','Sin partidos asignados'));}p.append(d)}}else{p.append(el('h2','Mis equipos favoritos'));for(let c of data.categories)for(let t of c.teams.filter(t=>favorites.includes(t.id))){p.append(el('h3',t.name+' · '+c.name));for(let m of c.serverRows||[])if([m.home_team_id,m.away_team_id].includes(t.id))listMatch(p,c,m)}if(!favorites.length)p.append(el('p','Marca equipos como favoritos desde su ficha.'));}}renderNavigation()};
+const baseRender=render;render=function(){viewingTeam=false;document.documentElement.lang=language.value;adminBox.hidden=page!==11;if(page===9){renderHome()}else if(page===1){renderMatches()}else if(page===2){renderStandings()}else if(page===10){renderKnockout()}else if(page===11){content.replaceChildren()}else if(page<7){baseRender();}else{content.replaceChildren();let p=el('section','');p.className='panel';content.append(p);if(page===7){let a=mapLink({maps_url:'https://maps.app.goo.gl/Mm9PNnyB1eFxcMzM6'});a.textContent='Mapa de todos los campos';p.append(a);for(let v of venues){let d=el('div','');d.className='panel';d.append(el('h2',v.name),el('p',v.address),mapLink(v));for(let f of pitches.filter(x=>x.venue_id===v.id)){d.append(el('h3',f.name+' · F'+f.formats.join(' / F')));let found=false;for(let c of data.categories)for(let m of c.serverRows||[])if(m.pitch_id===f.id){found=true;listMatch(d,c,m)}if(!found)d.append(el('p','Sin partidos asignados'));}p.append(d)}}else{p.append(el('h2','Mis equipos favoritos'));for(let c of data.categories)for(let t of c.teams.filter(t=>favorites.includes(t.id))){p.append(el('h3',t.name+' · '+c.name));for(let m of c.serverRows||[])if([m.home_team_id,m.away_team_id].includes(t.id))listMatch(p,c,m)}if(!favorites.length)p.append(el('p','Marca equipos como favoritos desde su ficha.'));}}renderNavigation()};
 let viewingTeam=false;const baseTeam=showTeam;showTeam=function(c,t){viewingTeam=true;baseTeam(c,t);let b=el('button',favorites.includes(t.id)?'★ Quitar favorito':'☆ Añadir a favoritos');b.onclick=()=>{favorites=favorites.includes(t.id)?favorites.filter(x=>x!==t.id):[...favorites,t.id];try{localStorage.setItem('trofeu-favorites',JSON.stringify(favorites))}catch(e){}showTeam(c,t)};content.firstChild.prepend(b)};
 render();
 

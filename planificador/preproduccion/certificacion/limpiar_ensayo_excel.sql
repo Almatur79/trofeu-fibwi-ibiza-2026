@@ -20,6 +20,7 @@ BEGIN
       AND players_inserted=1 AND coaches_inserted=1)<>1
   OR (SELECT count(*) FROM public.roster_import_audit WHERE team_id='u11-02'
       AND players_inserted=0 AND coaches_inserted=0)<>1
+  OR EXISTS(SELECT FROM public.roster_import_audit WHERE md5(actor_id::text)<>'65e87eb32cf523be2602fda0c65d4db5')
   OR (SELECT count(DISTINCT actor_id) FROM public.roster_import_audit)<>1
   OR EXISTS(SELECT 1 FROM public.roster_import_audit a JOIN auth.users u ON a.actor_id=u.id)
  THEN RAISE EXCEPTION 'Datos fuera del alcance del ensayo. Limpieza cancelada';

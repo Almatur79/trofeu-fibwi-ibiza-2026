@@ -9,6 +9,7 @@ import secrets
 import subprocess
 import sys
 import tempfile
+from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import (
@@ -19,7 +20,9 @@ from uuid import UUID
 ROOT = Path(__file__).resolve().parents[2]
 SUPABASE = 'https://xlazediodcplxnkusakb.supabase.co'
 RENDER = 'https://trofeu-ibiza-preproduccion.onrender.com'
-POOLER = 'aws-0-eu-central-1.pooler.supabase.com'
+APP_FIELDS = {'antoni':'antoni-0','canto-0':'canto-0','josep-0':'josep-0',
+              'kiko1':'kiko-1','kiko2':'kiko-2','putxet1':'putxet-1','putxet2':'putxet-2',
+              'rafel1':'rafel-1','rafel2':'rafel-2'}
 PROFILE = '/sandbox/rest/v1/user_roles'
 RPC = '/sandbox/rest/v1/rpc/can_manage_match'
 
@@ -38,13 +41,21 @@ def require(result, reason):
         raise CheckFailed(reason)
 
 
+def mask(value):
+    if value and os.environ.get('GITHUB_ACTIONS')=='true':
+        escaped = value.replace('%','%25').replace('\r','%0D').replace('\n','%0A')
+        print('::add-mask::'+escaped,flush=True)
+
+
 def get_config(value):
     lines = value.splitlines()
-    require(len(lines) == 4 and all(lines), 'El secreto requiere cuatro líneas no vacías.')
-    key, password, invitation, phrase = lines
+    for line in lines:
+        mask(line)
+    require(len(lines) == 3 and all(lines), 'El secreto requiere tres líneas no vacías.')
+    key, invitation, phrase = lines
     require(key.startswith('sb_secret_'), 'La primera línea debe ser la clave secreta nueva del proyecto de pruebas.')
-    require(len(phrase) >= 32 and phrase not in lines[:3], 'La frase de cifrado debe ser independiente y tener al menos 32 caracteres.')
-    return key, password, invitation, phrase
+    require(len(phrase) >= 32 and phrase not in lines[:2], 'La frase de cifrado debe ser independiente y tener al menos 32 caracteres.')
+    return key, invitation, phrase
 
 
 def http(opener, base, path, *, headers=None, value=None, method=None, status=200, stage):
@@ -68,19 +79,6 @@ def http(opener, base, path, *, headers=None, value=None, method=None, status=20
         raise CheckFailed(f'{stage}: transporte o respuesta inválida.') from None
 
 
-def db(password, query, *, stage):
-    ca = ROOT/'.github/backup-preproduccion/supabase-preproduccion-ca.pem'
-    require(ca.is_file(), 'Falta la CA oficial de preproducción.')
-    environment = {**os.environ, 'PGPASSWORD':password}
-    cmd = ['docker','run','--rm','-i','-e','PGPASSWORD','--mount',
-           f'type=bind,source={ca},target=/run/supabase-ca.pem,readonly',
-           'postgres:17','psql','-XqAt','-v','ON_ERROR_STOP=1',
-           f'host={POOLER} port=5432 dbname=postgres user=postgres.xlazediodcplxnkusakb '
-           'sslmode=verify-full sslrootcert=/run/supabase-ca.pem connect_timeout=8']
-    result = subprocess.run(cmd,input=query,text=True,capture_output=True,env=environment,timeout=60)
-    require(result.returncode == 0, f'{stage}: PostgreSQL rechazó la comprobación o la transacción.')
-    return result.stdout.strip()
-
 
 def invite(opener, invitation):
     http(opener,RENDER,'/acceso',headers={'Origin':RENDER,'Content-Type':'application/x-www-form-urlencoded'},
@@ -91,6 +89,7 @@ def login(opener, account):
     result = http(opener,RENDER,'/sandbox/auth/v1/token',headers={'Origin':RENDER},
                   value={'email':account['email'],'password':account['password']},stage='Inicio de sesión')
     require(result['user']['id'] == account['user_id'], 'Supabase Auth devolvió otra identidad.')
+    mask(result['access_token'])
     return {'Authorization':'Bearer '+result['access_token'],'Origin':RENDER}
 
 
@@ -146,31 +145,47 @@ def encrypt(accounts, passphrase):
     require(path.stat().st_size<=65536,'El archivo cifrado supera el límite previsto.')
 
 
+def inventory(opener):
+    state = http(opener,RENDER,'/api/publico',stage='Inventario privado')
+    require(state['matchCount']==140 and len(state['teams'])==51,'Inventario privado inesperado.')
+    picks = {}
+    for match in state['matches']:
+        picks.setdefault(match['pitch_id'],match['id'])
+    require(set(picks)==set(APP_FIELDS.values()),'Los campos difieren de la dotación aprobada.')
+    return state['matches'],{pitch:picks[app_pitch] for pitch,app_pitch in APP_FIELDS.items()}
+
+
+def wait_for_assignment(account, invitation):
+    opener = build_opener(NoRedirect(),HTTPCookieProcessor(CookieJar()))
+    invite(opener,invitation)
+    headers = login(opener,account)
+    expiry = monotonic()+420
+    while monotonic()<expiry:
+        result = http(opener,RENDER,PROFILE,headers=headers,status=(200,403,401),stage='Esperar la asignación SQL')
+        if result == [{'user_id':account['user_id'],'role':account['role']}]:
+            http(opener,RENDER,'/sandbox/auth/v1/logout',headers=headers,value={},status=204,
+                 stage='Cerrar sesión de comprobación de rol')
+            return
+        sleep(5)
+    raise CheckFailed('No se confirmó la asignación dentro de la ventana autorizada.')
+
+
 def main():
-    key, password, invitation, phrase = get_config(os.environ.pop('TROFEU_PREPROD_AUTH_INPUT',''))
+    key, invitation, phrase = get_config(os.environ.pop('TROFEU_PREPROD_AUTH_INPUT',''))
+    confirmation = ROOT/'.github/cuentas-preproduccion/solicitud.txt'
+    require(confirmation.read_text().strip()=='Portmany confirmado: Camp Municipal d’Esports de Sant Antoni',
+            'Falta la confirmación física de Portmany en la solicitud.')
     opener = build_opener(NoRedirect())
     headers = {'apikey':key}
-    # Validate the project and scope before sending any Auth creation request.
-    before = json.loads(db(password,"""
-      SELECT json_build_object('ref',(select project_ref from trofeu_private.preprod_identity where id=1),
-      'matches',(select count(*) from public.matches),
-      'teams',(select count(*) from public.teams),
-      'superadmins',(select count(*) from public.user_roles where role='superadmin'),
-      'auth_users',(select count(*) from auth.users),
-      'others',(select count(*) from public.user_roles where role in ('admin','field_operator')),
-      'assignments',(select count(*) from public.field_assignments),
-      'picks',(select json_object_agg(pitch_id, mid) from
-          (select pitch_id,min(id) mid from public.matches group by pitch_id) m));
-    """,stage='Identidad e inventario'))
-    require((before['ref'],before['matches'],before['teams'],before['superadmins'],before['auth_users'],before['others'],before['assignments'])
-            == ('xlazediodcplxnkusakb',140,51,1,1,0,0),'Proyecto, inventario o cuentas previas no esperados.')
+    private = build_opener(NoRedirect(),HTTPCookieProcessor(CookieJar()))
+    invite(private,invitation)
+    before,picks = inventory(private)
     dotacion = json.loads((ROOT/'docs/certificacion/puesta-en-marcha-privada/dotacion.json').read_text())
     pitches = {row['pitch_id']:row['campo'] for row in dotacion['operadores']}
-    require(len(pitches)==9 and pitches.keys()==before['picks'].keys(),'Los campos difieren de la dotación aprobada.')
-    # Check the two access mechanisms without opening access for anyone.
-    http(opener,SUPABASE,'/auth/v1/admin/users?page=2&per_page=1',headers=headers,stage='Validar acceso Auth Admin')
-    invite(build_opener(NoRedirect()),invitation)
-
+    require(len(pitches)==9 and pitches.keys()==picks.keys(),'Los campos difieren de la dotación aprobada.')
+    auth = http(opener,SUPABASE,'/auth/v1/admin/users?page=1&per_page=50',headers=headers,stage='Validar acceso Auth Admin')
+    require(isinstance(auth,dict) and len(auth.get('users',[]))==1,
+            'Hay identidades previas distintas de la situación inicial. No se realizará un alta duplicada.')
     batch = os.environ.get('GITHUB_RUN_ID','')
     require(re.fullmatch('[0-9]+',batch),'No se pudo identificar la ejecución autorizada de GitHub.')
     created = []
@@ -180,17 +195,18 @@ def main():
         for index,(role,pitch,name) in enumerate(slots,1):
             email = f'prueba-{batch}-{index}@trofeu.example.invalid'
             pwd = secrets.token_urlsafe(27)
+            mask(pwd)
             user = http(opener,SUPABASE,'/auth/v1/admin/users',headers=headers,
                         value={'email':email,'password':pwd,'email_confirm':True},
                         status=(200,201),stage='Crear cuenta ficticia')
             uid = str(UUID(user['id']))
             created.append({'user_id':uid,'email':email,'password':pwd,'role':role,'pitch_id':pitch,'label':name})
 
-        binding = json.dumps([{k:a[k] for k in ('user_id','role','pitch_id')} for a in created])
-        assign = (ROOT/'planificador/preproduccion/certificacion/asignar_cuentas.psql').read_text()
-        db(password,"\\set accounts '"+binding+"'\n"+assign,stage='Asignar nueve campos y dos administradores')
+        print('Identidades creadas. Lista la fase SQL separada.',flush=True)
+        wait_for_assignment(created[0],invitation)
         with ThreadPoolExecutor(max_workers=11) as pool:
-            list(pool.map(lambda account:check_account(account,before['picks'],invitation),created))
+            list(pool.map(lambda account:check_account(account,picks,invitation),created))
+        require(inventory(private)[0]==before,'Los partidos cambiaron durante las pruebas de sesión.')
         encrypt(created,phrase)
     except Exception:
         # Cleanup only identities returned by creation in this invocation.

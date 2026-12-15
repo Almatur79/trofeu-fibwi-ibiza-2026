@@ -1,0 +1,13 @@
+# Certificación HTTPS de códigos personales
+
+[Preproducción privada](https://trofeu-ibiza-preproduccion.onrender.com). El acabado visual candidato es `bafeba32c7b55f7d123c66ee96aa514a4f9f993f`, despliegue Render `dep-dcgi80ks728c73d43ts0`. La revisión visual y las pruebas físicas se mantienen privadas. Se conserva el acceso por correo y contraseña en el modo de transición y el tag de restauración `trofeu-restauracion-certificada-2026-12-15`.
+
+## Evidencia
+
+- GitHub confirmó que `cuentas-preproduccion` utiliza una política personalizada con una única entrada de tipo rama para `trabajo/certificacion-interna`. El flujo comprueba repositorio y referencia, utiliza acciones fijadas por commit y solo recibe el secreto de dos líneas. Los valores, contraseñas, códigos y tokens se enmascaran individualmente. El único artefacto de salida es GPG. La frase no forma parte del artefacto.
+- La [prueba HTTPS 49529066087](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/49529066087/job/152488261315) autenticó las once identidades, comprobó las nueve pistas por cuenta, los permisos de dirección, la denegación de edición de escudos y la recuperación con una nueva sesión. Las once sesiones originales rechazaron la reutilización del token tras cerrar sesión. La lectura posterior encontró 22 denegaciones persistidas durante el ensayo, dos sesiones cerradas por cuenta.
+- La huella de las 140 filas de partido sigue siendo `13e8cb9e5e2d9c215d4c1121bf2c847c`. Permanecen 51 equipos, nueve campos y doce cuentas incluidas las once operativas y la superadministración. El acabado de clasificación se comprobó en tres tamaños de Chromium y cinco idiomas. Las pruebas de acceso se hicieron con el despliegue privado inmediatamente anterior al ajuste CSS. El ajuste posterior no cambia el servidor de autenticación.
+- El [archivo de códigos cifrado](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/49529066087/artifacts/16872746611) pasó la prueba de descifrado en el runner. La descarga ZIP tiene SHA-256 `0aa5890831b80c97443298fb1da9bb868165149370672adac5f51bbd58b86a29` y caduca el 16 de diciembre de 2026 a las 11:26 UTC. Usar la frase del archivo anterior. Tras custodiar la descarga, puede retirarse `TROFEU_PREPROD_CODE_INPUT`. Mantener la invitación activa de Render.
+- Los 51 escudos siguen pendientes de archivo oficial. No se asignaron imágenes sin verificar. La interfaz mantiene las iniciales. [Inventario](escudos-pendientes.md) · [Carga desde superadministración](gestion-de-escudos.md).
+
+Apta para [pruebas físicas privadas](../../planificador/preproduccion/certificacion/PRUEBAS-DISPOSITIVOS.md). La publicación oficial permanece bloqueada.

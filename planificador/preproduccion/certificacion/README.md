@@ -21,3 +21,17 @@ El respaldo descargado comprende 67 tablas en cinco esquemas. Los roles globales
 `python planificador/preproduccion/certificacion/ensamblar.py` genera la única transacción de correcciones, Kiko y carga de 140, sin conectarse a ninguna base. El SQL aborta ante un proyecto incorrecto, una huella distinta o actividad incompatible. Tras aplicar, vuelve a cotejar el inventario exacto y los nueve campos. Para revertir antes de que haya actividad, usa [la reversión de calendario](revertir.sql), [la reversión de las funciones](revertir_correcciones.sql) y después [la de Kiko](../../../fixes/kiko_serra_revertir_preproduccion.sql). Deja cerrado el acceso directo durante esa reversión. Usa la reversión de ACL únicamente si se aprueba restaurar los permisos anteriores de la API. Si existen nuevas actas o plantillas, los controles detienen la reversión y requieren conciliación.
 
 La carga de los 140 y la publicación oficial permanecen bloqueadas. La integración privada solo se ejecutará tras aprobación expresa de la transacción.
+
+## Resultado de la transacción autorizada
+
+La transacción `d722c42` se aplicó en `xlazediodcplxnkusakb`. La revisión posterior comparó en ambas direcciones las filas de origen y destino, incluidos los horarios, campos, referencias de equipo y cruces. Resultado: 140 partidos, 51 equipos, nueve campos, dos pistas Kiko activas y cero diferencias. Se conservan 146 filas de reversión. Se comprobó que `anon` y `authenticated` carecen de lectura directa y que Render conserva la lectura. Supabase Auth mantiene una cuenta superadmin. No hay fichas de jugadores ni actas registradas.
+
+Render dejó activo `dep-dcg6tjgu01pc73dh586g` con SHA `d722c42b7d1a479fe50a04e5fb213e78a82495f6`. Los registros confirman conexión TLS y marca de preproducción. En el reintento HTTPS posterior al despliegue, Render devolvió 200 en salud y 401 al acceso anónimo. Supabase devolvió 401 en las siete tablas y la RPC ensayadas sin credenciales. [Ejecución HTTPS](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/49408773387/attempts/2)
+
+### Dotación de cuentas
+
+[El asignador](asignar_cuentas.psql) se probó en una copia PostgreSQL con los 140 partidos y once UUID ficticios. Creó nueve asignaciones individuales y dos administradores, conservó la cuenta de superadministración y aceptó el reintento sin duplicados. Rechazó una pista inválida. El script exige identidades ya existentes en Auth. Usa el formato `user_id`, `role`, `pitch_id` del [control de cuentas](../../../docs/certificacion/cierre-definitivo/comprobar-cuentas.psql) y el [esquema de dotación](../../../docs/certificacion/puesta-en-marcha-privada/dotacion.json).
+
+La preproducción alojada sigue con cero operadores, cero administradores generales y cero asignaciones. Los conectores disponibles no permiten crear identidades mediante Auth Admin ni acceder a la invitación privada de Render. La certificación autenticada de las once sesiones queda pendiente de esos accesos autorizados.
+
+La copia cifrada anterior ya descargada se conserva como respaldo de reversión. El secreto temporal de GitHub se puede retirar porque esta transacción y su verificación ya finalizaron y los controles posteriores no dependen de él. El artefacto puede retirarse tras confirmar que la copia privada sigue disponible.

@@ -1,0 +1,43 @@
+-- Variable psql accounts: lista JSON privada con user_id, role y pitch_id.
+-- Las identidades de prueba deben existir previamente en Supabase Auth.
+\set ON_ERROR_STOP on
+BEGIN;
+SET LOCAL lock_timeout='8s';
+SELECT pg_advisory_xact_lock(861629140);
+LOCK TABLE public.user_roles, public.field_assignments, public.matches IN SHARE ROW EXCLUSIVE MODE;
+CREATE TEMP TABLE operational_accounts ON COMMIT DROP AS
+SELECT * FROM jsonb_to_recordset(:'accounts'::jsonb) AS a(user_id uuid,role text,pitch_id text);
+DO $guard$
+BEGIN
+ IF (SELECT project_ref FROM trofeu_private.preprod_identity WHERE id=1) IS DISTINCT FROM 'xlazediodcplxnkusakb' THEN
+   RAISE EXCEPTION 'Proyecto incorrecto';
+ END IF;
+ IF (SELECT count(*) FROM public.matches)<>140 OR (SELECT count(*) FROM public.user_roles WHERE role='superadmin')<>1 THEN
+   RAISE EXCEPTION 'Inventario o superadministración incompatibles';
+ END IF;
+ IF (SELECT count(*) FROM operational_accounts)<>11
+    OR (SELECT count(DISTINCT user_id) FROM operational_accounts)<>11
+    OR (SELECT count(*) FROM operational_accounts WHERE role='admin' AND pitch_id IS NULL)<>2
+    OR (SELECT count(*) FROM operational_accounts WHERE role='field_operator' AND pitch_id IS NOT NULL)<>9
+    OR (SELECT array_agg(pitch_id ORDER BY pitch_id) FROM operational_accounts WHERE role='field_operator')
+       IS DISTINCT FROM (SELECT array_agg(DISTINCT pitch_id ORDER BY pitch_id) FROM public.matches) THEN
+   RAISE EXCEPTION 'Se requieren dos administradores y exactamente un operador por campo del calendario';
+ END IF;
+ IF EXISTS (SELECT 1 FROM operational_accounts a LEFT JOIN auth.users u ON a.user_id=u.id WHERE u.id IS NULL)
+    OR EXISTS (SELECT 1 FROM public.user_roles r LEFT JOIN operational_accounts a USING(user_id)
+               WHERE (a.user_id IS NOT NULL AND r.role<>a.role)
+                  OR (r.role IN ('field_operator','admin') AND a.user_id IS NULL))
+    OR EXISTS (SELECT 1 FROM public.field_assignments f LEFT JOIN operational_accounts a USING(user_id)
+               WHERE a.user_id IS NULL OR a.pitch_id IS DISTINCT FROM f.pitch_id) THEN
+   RAISE EXCEPTION 'Cuenta de Auth ausente, rol previo ajeno a la dotación o asignación incompatible';
+ END IF;
+END
+$guard$;
+INSERT INTO public.user_roles(user_id,role)
+SELECT user_id,role FROM operational_accounts ON CONFLICT DO NOTHING;
+INSERT INTO public.field_assignments(user_id,pitch_id)
+SELECT user_id,pitch_id FROM operational_accounts WHERE role='field_operator' ON CONFLICT DO NOTHING;
+SELECT count(*) FILTER(WHERE role='field_operator') operadores,
+       count(*) FILTER(WHERE role='admin') administradores,
+       count(*) FILTER(WHERE role='superadmin') superadministradores FROM public.user_roles;
+COMMIT;

@@ -1,5 +1,5 @@
 """One private HTTPS roster trial with a temporary superadmin."""
-from http.cookiejar import CookieJar
+
 from io import BytesIO
 import os
 import re
@@ -86,7 +86,7 @@ def main():
             close(opener, headers)
     batch = os.environ.get('GITHUB_RUN_ID', '')
     require(re.fullmatch('[0-9]+', batch), 'ID de ejecución inválido.')
-    admin = build_opener(NoRedirect(), HTTPCookieProcessor(CookieJar()))
+    admin = build_opener(NoRedirect())
     auth_headers = {'apikey': key}
     email = f'excel-{batch}@trofeu.example.invalid'
     password = secrets.token_urlsafe(27)

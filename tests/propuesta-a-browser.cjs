@@ -190,7 +190,7 @@ async function verify(browser, width, height, output) {
   await page.locator('#cat').selectOption('0');
 
   await nav.getByRole('button', {name:'Más',exact:true}).click();
-  await nav.getByRole('button', {name:'Eliminatorias',exact:true}).click();
+  await page.locator('.more-screen').getByRole('button', {name:/^Eliminatorias/}).click();
   assert.equal(await page.locator('.knockout-semifinals article').count(),2);
   assert.equal(await page.locator('.grand-final').count(),1);
   assert(await page.getByText('Ganador semifinal 1',{exact:true}).isVisible());
@@ -259,7 +259,7 @@ async function verify(browser, width, height, output) {
   await page.reload();
   await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='140');
   await nav.getByRole('button',{name:'Más',exact:true}).click();
-  await nav.getByRole('button',{name:'Favoritos',exact:true}).click();
+  await page.locator('.more-screen').getByRole('button',{name:/^Favoritos/}).click();
   assert.equal(await page.locator('#content .panel>h2').count(),2);
   assert(await page.locator('#content .match .team-crest').count() > 0);
   for (const [locale, labels] of Object.entries({
@@ -276,14 +276,14 @@ async function verify(browser, width, height, output) {
     await nav.locator(':scope > button').nth(2).click();
     await page.getByText(statistics,{exact:true}).first().waitFor();
     await nav.getByRole('button',{name:more,exact:true}).click();
-    await nav.getByRole('button',{name:bracket,exact:true}).click();
+    await page.locator('.more-screen .more-option').filter({hasText:bracket}).click();
     assert.equal(await page.locator('.grand-final h3').textContent(),final);
     await nav.locator(':scope > button').nth(3).click();
     await page.getByRole('searchbox',{name:searchName}).waitFor();
   }
   await nav.getByRole('button', {name:'Inicio',exact:true}).click();
   await nav.getByRole('button',{name:'Más',exact:true}).click();
-  await nav.getByRole('button', {name:'Acceso organización'}).click();
+  await page.locator('.more-screen').getByRole('button', {name:'Acceso organización'}).click();
   assert(await page.getByLabel('Código personal').isVisible());
   assert(!(await page.getByLabel('Correo electrónico').isVisible()));
   await screenshot('codigo');
@@ -316,7 +316,7 @@ async function verifyResolved(browser, directory, output){
     await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='140');
     const nav=page.locator('#nav');
     await nav.getByRole('button',{name:'Más',exact:true}).click();
-    await nav.getByRole('button',{name:'Eliminatorias',exact:true}).click();
+    await page.locator('.more-screen').getByRole('button',{name:/^Eliminatorias/}).click();
     for(const [index,category] of snapshot.categories.entries()){
       await page.locator('#cat').selectOption(String(index));
       const final=simulation.matches.find(match=>match.category_id===category.id&&match.phase==='final');
@@ -341,6 +341,52 @@ async function verifyResolved(browser, directory, output){
   await page.close();
 }
 
+async function verifyMore(browser,width,height,output){
+  const page=await browser.newPage({viewport:{width,height},isMobile:width<720,hasTouch:width<720});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='140');
+  const nav=page.locator('#nav'),screen=page.locator('.more-screen');
+  const more=name=>nav.getByRole('button',{name,exact:true});
+  await more('Más').click();
+  assert.equal(await page.locator('header h1').textContent(),'Más');
+  assert.equal(await nav.locator('.active').count(),1);
+  assert.equal(await more('Más').getAttribute('aria-current'),'page');
+  assert.deepEqual(await screen.locator('h2').allTextContents(),['Competición','Información del torneo','Organización']);
+  assert.deepEqual(await screen.locator('strong').allTextContents(),['Eliminatorias','Grupos','Campos de juego','Favoritos','Noticias','Descubre Ibiza','Acceso organización']);
+  assert.equal(await screen.locator('.more-option svg').count(),7);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  if(output)await page.screenshot({path:path.join(output,`${width}-mas.jpg`),quality:86});
+  for(const name of await screen.locator('strong').allTextContents()){
+    await screen.locator('strong').getByText(name,{exact:true}).click();
+    assert.equal(await page.locator('header h1').textContent(),name);
+    assert.equal(await nav.locator('.active').count(),1);
+    assert.equal(await more('Más').getAttribute('aria-current'),'location');
+    if(name==='Acceso organización')assert(await page.getByLabel('Código personal').isVisible());
+    await more('Más').click();
+  }
+  for(const [language,captions] of Object.entries({
+    ca:['Més','Competició','Informació del torneig','Organització'],
+    en:['More','Competition','Tournament information','Organisation'],
+    pt:['Mais','Competição','Informação do torneio','Organização'],
+    uz:['Yana','Musobaqa','Turnir haqida','Tashkilot'],
+    es:['Más','Competición','Información del torneo','Organización']
+  })){
+    const [tab,...titles]=captions;
+    await page.locator('#language').selectOption(language);
+    assert.equal(await more(tab).getAttribute('aria-current'),'page');
+    assert.deepEqual(await screen.locator('h2').allTextContents(),titles);
+    assert.equal(await screen.locator('button').count(),7);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  await nav.getByRole('button',{name:'Inicio',exact:true}).click();
+  assert.equal(await nav.locator('.active').textContent(),'Inicio');
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+
 (async () => {
   const output = process.argv[2];
   if (output) fs.mkdirSync(output, {recursive:true});
@@ -348,9 +394,10 @@ async function verifyResolved(browser, directory, output){
   let browser;
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'});
-    await verify(browser,390,844,output);
-    await verify(browser,820,1180,output);
-    await verify(browser,1440,1000,output);
+    const check=process.env.TROFEU_TEST_MORE?verifyMore:verify;
+    await check(browser,390,844,output);
+    await check(browser,820,1180,output);
+    await check(browser,1440,1000,output);
     if(process.env.TROFEU_BRACKET_SIMULATION)await verifyResolved(browser,process.env.TROFEU_BRACKET_SIMULATION,output);
     console.log('3 recorridos Chromium, 5 idiomas, sin desbordamiento ni errores de JavaScript.');
   } finally {

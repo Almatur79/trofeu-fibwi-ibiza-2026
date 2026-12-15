@@ -17,9 +17,17 @@ header small{display:none}
 #nav{display:flex;align-items:stretch;gap:5px;margin:16px 0;padding:5px;border:1px solid var(--line);border-radius:16px;background:#151e41}
 #nav button{background:transparent;color:#e0e8ff;margin:0;min-height:44px;padding:8px 12px;border-radius:10px;font-weight:700}
 #nav button.active,#nav button[aria-expanded=true]{background:var(--accent);color:var(--navy)}
-#nav .nav-more{position:relative;margin-left:auto}
-.nav-list{position:absolute;z-index:10;min-width:195px;right:0;top:calc(100% + 8px);padding:6px;border:1px solid var(--line);border-radius:12px;background:#151e41;box-shadow:0 12px 30px #04091880}
-.nav-list button{display:block;width:100%;text-align:left}
+#nav .nav-more{margin-left:auto}
+.more-screen{display:grid;gap:12px;width:min(100%,720px);margin:auto}
+.more-block{background:#172044;border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.more-block h2{color:var(--accent);font-size:.77rem;letter-spacing:.045em;text-transform:uppercase;margin:4px 0}
+.more-option{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;align-items:center;gap:9px;width:100%;padding:7px 0;min-height:48px;text-align:left;background:none;border:0;border-radius:0}
+.more-option+.more-option{border-top:1px solid #49527a60}
+.more-option .nav-icon{color:var(--accent)}
+.more-option strong,.more-option small{display:block}
+.more-option small{color:var(--muted);margin-top:2px;line-height:1.2}
+.more-option:hover,.more-option:focus-visible{background:#202c53}
+.more-arrow{color:var(--muted);font-size:1.1rem}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #content .panel{border:1px solid var(--line);background:#172044;border-radius:18px}
@@ -28,8 +36,8 @@ header small{display:none}
 body:not([data-tournament-page="9"]) .stats{display:none}
 body[data-tournament-page="1"] .toolbar label[for="cat"],body[data-tournament-page="1"] #cat{display:none}
 .nav-icon,.match-location svg{width:18px;height:18px;flex:none;vertical-align:middle}
-#nav>button,#nav .nav-more>button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
-@media(max-width:720px){#nav>button,#nav .nav-more>button{flex-direction:column;gap:3px;white-space:nowrap;font-size:clamp(8px,2.7vw,11px)}}
+#nav>button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+@media(max-width:720px){#nav>button{flex-direction:column;gap:3px;white-space:nowrap;font-size:clamp(8px,2.7vw,11px)}}
 .match-filters{display:grid;gap:9px;margin-bottom:14px}
 .match-days,.match-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .match-days button,.match-actions button,.match-filters select{min-height:44px;padding:7px 10px}
@@ -165,8 +173,6 @@ body[data-tournament-page="9"] footer{display:none}
  #nav{position:fixed;z-index:30;bottom:0;left:0;right:0;margin:0;border-radius:14px 14px 0 0;padding:6px 5px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));box-shadow:0 -4px 24px #080e2980}
  #nav button{font-size:.66rem;line-height:1.15;padding:6px 2px;white-space:normal;overflow-wrap:anywhere;width:100%}
  #nav .nav-more{margin:0}
- #nav .nav-list{top:auto;bottom:calc(100% + 8px)}
- #nav .nav-list button{font-size:.86rem;padding:8px}
  #content .panel{padding:12px}
  #content .match-card{padding:10px}
  .match-card .match{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);font-size:.85rem}
@@ -562,6 +568,10 @@ function renderHome(){
 const iconPaths={
  home:'M3 11 12 3l9 8v9h-6v-6H9v6H3z',matches:'M4 5h16v14H4z M4 9h16 M8 3v4 M16 3v4 M8 13h2 M14 13h2',
  standings:'M4 19h16 M5 15h3v4 M10 10h4v9 M16 5h3v14',teams:'M12 3 21 7v5c0 4-5 8-9 10-4-2-9-6-9-10V7z M9 12l2 2 4-4',
+ branch:'M6 4v5c0 3 2 3 6 3h7 M6 20v-5c0-3 2-3 6-3 M16 9l3 3-3 3',groups:'M4 5h6v6H4z M14 5h6v6h-6z M4 15h6v4H4z M14 15h6v4h-6z',
+ favourite:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z',
+ news:'M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h6',compass:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M15 9l-2 4-4 2 2-4z',
+ lock:'M6 10h12v10H6z M8 10V7a4 4 0 1 1 8 0v3 M12 14v2',
  trophy:'M8 3h8v6a4 4 0 0 1-8 0z M8 5H4v2a4 4 0 0 0 4 4 M16 5h4v2a4 4 0 0 1-4 4 M12 13v5 M8 21h8 M9 18h6v3',medal:'M8 3h8l-2 6h-4z M17 15a5 5 0 1 1-10 0 5 5 0 0 1 10 0z M12 13v4',
  more:'M5 12h1m5 0h1m5 0h1',location:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'
 };
@@ -936,10 +946,41 @@ function renderFavourites(){
   appendTeamMatches(panel,teamMatches(category,team));
  }
 }
+const moreWords={
+ es:['Competición','Información del torneo','Organización','Cruces, semifinales y finales.','Composición de los grupos.','Instalaciones y ubicaciones.','Tus equipos y sus partidos.','Actualidad del Trofeu.','Conoce nuestra isla.','Área privada para personal autorizado.'],
+ ca:['Competició','Informació del torneig','Organització','Encreuaments, semifinals i finals.','Composició dels grups.','Instal·lacions i ubicacions.','Els teus equips i els seus partits.','Actualitat del Trofeu.','Coneix la nostra illa.','Àrea privada per al personal autoritzat.'],
+ en:['Competition','Tournament information','Organisation','Brackets, semi-finals and finals.','See the teams in each group.','Venues and directions.','Your teams and their matches.','The latest tournament news.','Get to know our island.','Private area for authorised staff.'],
+ pt:['Competição','Informação do torneio','Organização','Quadro, meias-finais e finais.','Composição dos grupos.','Instalações e localizações.','As tuas equipas e os seus jogos.','Notícias do Trofeu.','Conhece a nossa ilha.','Área privada para pessoal autorizado.'],
+ uz:['Musobaqa','Turnir haqida','Tashkilot','Pley-off, yarim final va finallar.','Guruhlar tarkibi.','Maydonlar va manzillar.','Sevimli jamoalaring va o‘yinlari.','Turnir yangiliklari.','Orolimiz bilan tanishing.','Vakolatli xodimlar uchun yopiq bo‘lim.']
+};
+const morePages=new Set([0,4,5,7,8,10,11,12]);
+function renderMore(){
+ const words=moreWords[language.value]||moreWords.es;
+ const [fields,favourites]=labels[language.value]||labels.es;
+ const blocks=[
+  [[10,layoutLabels()[3],'branch',words[3]],[0,tr(0),'groups',words[4]],[7,fields,'location',words[5]],[8,favourites,'favourite',words[6]]],
+  [[4,tr(4),'news',words[7]],[5,tr(5),'compass',words[8]]],
+  [[11,matchLabels()[18],'lock',words[9]]]
+ ];
+ const screen=el('div','');screen.className='more-screen';
+ blocks.forEach((items,index)=>{
+  const block=el('section','');block.className='more-block';
+  block.append(el('h2',words[index]));
+  for(const [destination,title,symbol,description] of items){
+   const item=el('button','');item.className='more-option';item.type='button';
+   const copy=el('span','');copy.append(el('strong',title),el('small',description));
+   const arrow=el('span','›');arrow.className='more-arrow';arrow.setAttribute('aria-hidden','true');
+   item.append(icon(symbol),copy,arrow);item.onclick=()=>openPage(destination);
+   block.append(item);
+  }
+  screen.append(block);
+ });
+ content.replaceChildren(screen);
+}
 function renderNavigation(){
  const [home,more,date,knockout]=layoutLabels();
  const sectionTitle={0:tr(0),1:tr(1),2:tr(2),3:tr(3),4:tr(4),5:tr(5),6:tr(6),7:(labels[language.value]||labels.es)[0],
-  8:(labels[language.value]||labels.es)[1],10:knockout,11:matchLabels()[18]};
+  8:(labels[language.value]||labels.es)[1],10:knockout,11:matchLabels()[18],12:more};
  document.querySelector('header h1').textContent=sectionTitle[page]||'Trofeu fibwi Ibiza 2026';
  document.querySelector('label[for="cat"]').textContent=tr(27);
  eventDate.textContent=date;matchesAction.textContent=tr(1);
@@ -947,26 +988,18 @@ function renderNavigation(){
  nav.replaceChildren();
  const button=(index,name,symbol)=>{
   const item=el('button',name);if(symbol)item.prepend(icon(symbol));
-  if(page===index){item.className='active';item.setAttribute('aria-current','page')}
+  if(page===index||(index===12&&morePages.has(page))){item.className='active';item.setAttribute('aria-current',page===index?'page':'location')}
   item.onclick=()=>openPage(index);
   return item
  };
  [[9,home,'home'],[1,tr(1),'matches'],[2,tr(2),'standings'],[3,tr(3),'teams']].forEach(([index,name,symbol])=>nav.append(button(index,name,symbol)));
- const extra=el('div','');extra.className='nav-more';
- const menu=el('div','');menu.className='nav-list';menu.id='tournament-more';menu.hidden=true;
- const trigger=el('button',more);trigger.prepend(icon('more'));trigger.setAttribute('aria-controls',menu.id);trigger.setAttribute('aria-expanded','false');
- const setOpen=open=>{menu.hidden=!open;trigger.setAttribute('aria-expanded',String(open))};
- trigger.onclick=()=>setOpen(menu.hidden);
- extra.onkeydown=event=>{if(event.key==='Escape'){setOpen(false);trigger.focus()}};
- const [fields,favourites]=labels[language.value]||labels.es;
- [[10,knockout],[0,tr(0)],[7,fields],[8,favourites],[4,tr(4)],[5,tr(5)],[11,matchLabels()[18]]].forEach(([index,name])=>menu.append(button(index,name)));
- extra.append(trigger,menu);nav.append(extra);
+ const moreButton=button(12,more,'more');moreButton.classList.add('nav-more');nav.append(moreButton);
 }
 const baseRender=render;render=function(){document.documentElement.lang=language.value;
  const profileCategory=teamProfile&&data.categories.find(category=>category.id===teamProfile.category);
  const profileTeam=profileCategory?.teams.find(team=>team.id===teamProfile.id);
  if(profileTeam){renderTeamProfile(profileCategory,profileTeam);renderNavigation();return}
- teamProfile=null;adminBox.hidden=page!==11;if(page===9){renderHome()}else if(page===1){renderMatches()}else if(page===2){renderStandings()}else if(page===3){renderTeams()}else if(page===8){renderFavourites()}else if(page===10){renderKnockout()}else if(page===11){content.replaceChildren()}else if(page<7){baseRender();}else{content.replaceChildren();let p=el('section','');p.className='panel';content.append(p);if(page===7){let a=mapLink({maps_url:'https://maps.app.goo.gl/Mm9PNnyB1eFxcMzM6'});a.textContent='Mapa de todos los campos';p.append(a);for(let v of venues){let d=el('div','');d.className='panel';d.append(el('h2',v.name),el('p',v.address),mapLink(v));for(let f of pitches.filter(x=>x.venue_id===v.id)){d.append(el('h3',f.name+' · F'+f.formats.join(' / F')));let found=false;for(let c of data.categories)for(let m of c.serverRows||[])if(m.pitch_id===f.id){found=true;listMatch(d,c,m)}if(!found)d.append(el('p','Sin partidos asignados'));}p.append(d)}}}renderNavigation()};
+ teamProfile=null;adminBox.hidden=page!==11;if(page===9){renderHome()}else if(page===1){renderMatches()}else if(page===2){renderStandings()}else if(page===3){renderTeams()}else if(page===8){renderFavourites()}else if(page===10){renderKnockout()}else if(page===11){content.replaceChildren()}else if(page===12){renderMore()}else if(page<7){baseRender();}else{content.replaceChildren();let p=el('section','');p.className='panel';content.append(p);if(page===7){let a=mapLink({maps_url:'https://maps.app.goo.gl/Mm9PNnyB1eFxcMzM6'});a.textContent='Mapa de todos los campos';p.append(a);for(let v of venues){let d=el('div','');d.className='panel';d.append(el('h2',v.name),el('p',v.address),mapLink(v));for(let f of pitches.filter(x=>x.venue_id===v.id)){d.append(el('h3',f.name+' · F'+f.formats.join(' / F')));let found=false;for(let c of data.categories)for(let m of c.serverRows||[])if(m.pitch_id===f.id){found=true;listMatch(d,c,m)}if(!found)d.append(el('p','Sin partidos asignados'));}p.append(d)}}}renderNavigation()};
 
 render();
 

@@ -1,3 +1,4 @@
 Ensayo privado del despliegue dep-dcgej73ncjis738ji180
 Reintento tras corregir el cliente de prueba
 Repetir tras activar dep-dcgekmks728c73cpbhmg
+Confirmación en transacción de escritura dep-dcgele2fngtc73e42v7g

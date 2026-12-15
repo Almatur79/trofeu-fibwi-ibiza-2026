@@ -39,6 +39,9 @@ for(const match of snapshot.matches.filter(match=>match.category_id==='u11' && m
 }
 snapshot.u11Second={status:'automatic',group:'B',team:u11.filter(team=>team.group_name==='B')[1].id,
   criterion:'gd',candidates:[]};
+const demoSquadTeam=u9.find(team=>team.name==='PE Sant Jordi');
+const demoNext=snapshot.matches.find(match=>match.id==='u9-sf2');
+Object.assign(demoNext,{home_team_id:demoSquadTeam.id,away_team_id:u9[2].id});
 const localIdentity = { admin:'admin-ficticio', field_operator:'operador-ficticio' };
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
@@ -49,6 +52,9 @@ const server = http.createServer(async (request, response) => {
   };
   if (pathname === '/api/publico') {
     json(snapshot);
+  } else if (pathname === '/api/plantilla-publicada') {
+    json({players:[{shirt_number:7,full_name:'Jugador ficticio autorizado'}],
+      coaches:[{full_name:'Técnico ficticio autorizado',role:'Entrenador'}]});
   } else if (pathname === '/') {
     response.setHeader('content-type', 'text/html; charset=utf-8');
     const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -206,20 +212,62 @@ async function verify(browser, width, height, output) {
   await page.evaluate(()=>window.scrollTo(0,0));
   await screenshot('eliminatorias');
   await nav.getByRole('button', {name:'Equipos',exact:true}).click();
-  await page.locator('.team-directory button').first().click();
+  let totalTeams=0;
+  for(const [index,category] of snapshot.categories.entries()){
+    await page.locator('#cat').selectOption(String(index));
+    const teams=snapshot.teams.filter(team=>team.category_id===category.id);
+    assert.equal(await page.locator('.team-card').count(),teams.length);
+    totalTeams+=teams.length;
+  }
+  assert.equal(totalTeams,51);
+  await page.locator('#cat').selectOption('0');
+  await screenshot('equipos');
+  const search=page.getByRole('searchbox',{name:'Buscar equipo'});
+  await search.fill('Sant Jordi');
+  assert.equal(await page.locator('.team-card').count(),1);
+  await page.locator('.team-directory .teamlink').first().click();
   await page.locator('.team-heading').waitFor();
-  assert(await page.locator('.team-heading .team-crest').isVisible());
+  assert(await page.locator('.team-profile-heading .team-crest').isVisible());
+  assert.equal(await page.locator('.team-metrics strong').count(),4);
+  assert.equal(await page.locator('.team-metrics strong').nth(1).textContent(),'4');
+  await page.getByText('Próximo partido',{exact:true}).waitFor();
+  assert(await page.locator('.result-card .match-location').first().isVisible());
+
   await screenshot('equipo');
+  await page.locator('.team-tabs').getByRole('button',{name:'Plantilla'}).click();
+  await page.getByText('Jugador ficticio autorizado',{exact:true}).waitFor();
+  await page.getByText('Técnico ficticio autorizado',{exact:false}).waitFor();
+  const changed=snapshot.matches.find(match=>match.phase==='group'&&
+    [match.home_team_id,match.away_team_id].includes(demoSquadTeam.id));
+  const update=snapshot.matches.map(match=>match.id===changed.id?{...match,status:'live'}:match);
+  const updatedSnapshot=route=>route.fulfill({json:{...snapshot,matches:update}});
+  await page.route('**/api/publico',updatedSnapshot);
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('trofeu-planner-published',{detail:{}})));
+  await page.waitForFunction(()=>document.querySelectorAll('.team-metrics strong')[1]?.textContent==='3');
+  assert.equal(await page.locator('.team-tabs [aria-pressed=true]').textContent(),'Plantilla');
+  await page.unroute('**/api/publico',updatedSnapshot);
+
+  await page.locator('.team-tabs').getByRole('button',{name:'Partidos'}).click();
+  assert(await page.locator('.result-card .match-location').first().isVisible());
   await page.getByRole('button',{name:'Añadir a favoritos',exact:false}).click();
+  await page.getByRole('button',{name:'Volver',exact:false}).click();
+  assert.equal(await page.locator('#cat').inputValue(),'0');
+  assert.equal(await search.inputValue(),'Sant Jordi');
+  await search.fill('');
+  await page.locator('#cat').selectOption('1');
+  await page.locator('.team-card .team-favourite').first().click();
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='140');
   await nav.getByRole('button',{name:'Más',exact:true}).click();
   await nav.getByRole('button',{name:'Favoritos',exact:true}).click();
+  assert.equal(await page.locator('#content .panel>h2').count(),2);
   assert(await page.locator('#content .match .team-crest').count() > 0);
   for (const [locale, labels] of Object.entries({
-    ca:['Inici','Partits','Tots els dies','Mostra les estadístiques completes','Més','Eliminatòries','Gran final'],en:['Home','Matches','All days','View full statistics','More','Knockout stage','Grand final'],
-    pt:['Início','Jogos','Todos os dias','Ver estatísticas completas','Mais','Eliminatórias','Grande final'],uz:['Bosh sahifa','O‘yinlar','Barcha kunlar','To‘liq statistikani ko‘rish','Yana','Pley-off','Katta final'],
-    es:['Inicio','Partidos','Todos los días','Ver estadísticas completas','Más','Eliminatorias','Gran final']
+    ca:['Inici','Partits','Tots els dies','Mostra les estadístiques completes','Més','Eliminatòries','Gran final','Cerca equip'],en:['Home','Matches','All days','View full statistics','More','Knockout stage','Grand final','Find a team'],
+    pt:['Início','Jogos','Todos os dias','Ver estatísticas completas','Mais','Eliminatórias','Grande final','Procurar equipa'],uz:['Bosh sahifa','O‘yinlar','Barcha kunlar','To‘liq statistikani ko‘rish','Yana','Pley-off','Katta final','Jamoani qidirish'],
+    es:['Inicio','Partidos','Todos los días','Ver estadísticas completas','Más','Eliminatorias','Gran final','Buscar equipo']
   })) {
-    const [home,match,all,statistics,more,bracket,final]=labels;
+    const [home,match,all,statistics,more,bracket,final,searchName]=labels;
     await page.locator('#language').selectOption(locale);
     await nav.getByRole('button',{name:home,exact:true}).waitFor();
     await nav.getByRole('button',{name:match,exact:true}).click();
@@ -230,6 +278,8 @@ async function verify(browser, width, height, output) {
     await nav.getByRole('button',{name:more,exact:true}).click();
     await nav.getByRole('button',{name:bracket,exact:true}).click();
     assert.equal(await page.locator('.grand-final h3').textContent(),final);
+    await nav.locator(':scope > button').nth(3).click();
+    await page.getByRole('searchbox',{name:searchName}).waitFor();
   }
   await nav.getByRole('button', {name:'Inicio',exact:true}).click();
   await nav.getByRole('button',{name:'Más',exact:true}).click();

@@ -849,6 +849,21 @@ class Handler(BaseHTTPRequestHandler):
             self.audit(db,user,'Escudo · '+team)
         return {'revision':saved['revision']}
 
+    def published_squad(self, team):
+        with connect(self.server.db_path) as db:
+            db.execute('begin')
+            if not db.execute('select 1 from public.teams where id=?',(team,)).fetchone():
+                raise ApiError(404,'Equipo desconocido.')
+            players = db.execute("""select shirt_number, full_name from public.players
+                where team_id=? and published is true order by shirt_number""",(team,))
+            result = {'players':[dict(row) for row in players], 'coaches':[]}
+            permission = db.execute("select has_table_privilege(current_user,'public.coaches','select') as allowed").fetchone()
+            if permission['allowed']:
+                coaches = db.execute("""select full_name, role from public.coaches
+                    where team_id=? and published is true order by full_name, role""",(team,))
+                result['coaches'] = [dict(row) for row in coaches]
+        return result
+
     def team_kits(self,team,body=None):
         if not self.server.integrated:
             raise ApiError(404,'Equipaciones no disponibles.')
@@ -1191,6 +1206,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(self.content(self.body() if method=='POST' else None,manage=True))
             if method=='GET' and path=='/api/contenidos':
                 return self.json(self.content())
+        if self.server.integrated and method=='GET' and path=='/api/plantilla-publicada':
+            return self.json(self.published_squad(parse_qs(url.query).get('team',[''])[0]))
         if method=='GET' and path=='/api/equipaciones':
             return self.json(self.team_kits(parse_qs(url.query).get('team',[''])[0]))
         if method=='POST' and path=='/api/equipaciones':

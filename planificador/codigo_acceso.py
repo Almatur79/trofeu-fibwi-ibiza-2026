@@ -2,6 +2,7 @@
 from collections import deque
 import base64
 import binascii
+import json
 import re
 import threading
 import time
@@ -29,6 +30,19 @@ def decode(code):
         return email, password
     except (ValueError, UnicodeError, binascii.Error):
         raise ValueError('Código inválido.') from None
+
+
+def revocation_until(token, now):
+    """The token has already been validated by Auth before this is called."""
+    try:
+        payload = token.split('.')[1]
+        claims = json.loads(base64.urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))
+        expiry = claims['exp']
+        if type(expiry) is int:
+            return max(now + 900, expiry + 60)
+    except (IndexError, ValueError, UnicodeError, KeyError, TypeError):
+        pass
+    return now + 86400
 
 
 class LoginAttempts:

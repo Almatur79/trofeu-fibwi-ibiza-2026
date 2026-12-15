@@ -23,7 +23,7 @@ from urllib.parse import urlsplit, parse_qs
 
 from modelo import BASE, MATCHES, ROOT, conflict_report, excel, field_id, metadata, mutate, rest_rows, solve_weather
 import alojado
-from codigo_acceso import LoginAttempts, OPERATIONAL, decode
+from codigo_acceso import LoginAttempts, OPERATIONAL, decode, revocation_until
 from acta import EVENT_TYPES, totals
 from competicion import (SCORE_KEYS, U11_BEST_SECOND, confirmed_u11_branch, matches_with_results,
                          score_update, source_options, standings, u11_groups, u11_second)
@@ -159,8 +159,11 @@ class App(ThreadingHTTPServer):
         self.auth_url=auth_url
         self.integrated=integrated
         self.publishable_key=publishable_key
-        self.personal_login=(integrated and auth_url=='https://xlazediodcplxnkusakb.supabase.co/auth/v1'
-                             and os.getenv('TROFEU_PERSONAL_LOGIN')=='1')
+        login_mode = os.getenv('TROFEU_PERSONAL_LOGIN') if (
+            integrated and auth_url=='https://xlazediodcplxnkusakb.supabase.co/auth/v1'
+        ) else None
+        self.personal_login = login_mode in ('1', 'trial')
+        self.personal_login_trial = login_mode == 'trial'
         self.login_attempts=LoginAttempts()
         self.sessions={}
         self.session_lock=threading.Lock()
@@ -450,7 +453,9 @@ class Handler(BaseHTTPRequestHandler):
                     available={row['role'] for row in db.execute('select role from public.user_roles where user_id=?',
                                                                  (session['user']['id'],))}
                 role=next((r for r in ROLES if r in available),None)
-                if role is None or using_code!=(role in OPERATIONAL):
+                if role is None or (using_code and role not in OPERATIONAL) or (
+                    not using_code and role in OPERATIONAL and not self.server.personal_login_trial
+                ):
                     raise ApiError(401,'Credenciales inválidas.')
                 self.server.login_attempts.success(key)
             return self.json({k:session[k] for k in ('access_token','token_type','expires_in')}|{'user':{'id':session['user']['id'] if self.server.integrated else email}})
@@ -1114,7 +1119,7 @@ class Handler(BaseHTTPRequestHandler):
             if file=='index.html':
                 nonce=secrets.token_urlsafe(24)
                 tag=f'<script nonce="{nonce}">'.encode()
-                data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN='+str(self.server.personal_login).lower().encode()+b'</script>'+tag,1)
+                data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN='+str(self.server.personal_login).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN_TRIAL='+str(self.server.personal_login_trial).lower().encode()+b'</script>'+tag,1)
             return self.send(200,data,mime,nonce=nonce)
         if self.server.integrated:
             if method=='POST' and path=='/api/organizacion/roles':
@@ -1229,8 +1234,8 @@ class Handler(BaseHTTPRequestHandler):
                 now=int(time.time())
                 with connect(self.server.db_path) as db:
                     db.execute('delete from revoked_tokens where expires<=?',(now,))
-                    db.execute('insert into revoked_tokens values (?,?) on conflict(digest) do nothing',
-                               (hashlib.sha256(token.encode()).hexdigest(),now+900))
+                    db.execute('insert into revoked_tokens values (?,?) on conflict(digest) do update set expires=excluded.expires where excluded.expires>revoked_tokens.expires',
+                               (hashlib.sha256(token.encode()).hexdigest(),revocation_until(token,now)))
             else:
                 with self.server.session_lock:
                     self.server.sessions.pop(token,None)

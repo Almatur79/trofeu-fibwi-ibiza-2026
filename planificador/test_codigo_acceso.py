@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from codigo_acceso import LoginAttempts, decode, encode
+from codigo_acceso import LoginAttempts, decode, encode, revocation_until
 from servidor import ApiError, Handler
 from types import SimpleNamespace
 
@@ -45,7 +45,7 @@ class PersonalCodeTests(unittest.TestCase):
         fake = SimpleNamespace(
             body=lambda: body,
             server=SimpleNamespace(auth_url='test',integrated=True,personal_login=True,
-                                   db_path='test',login_attempts=LoginAttempts()),
+                                   db_path='test',personal_login_trial=False,login_attempts=LoginAttempts()),
             supabase_auth=provider,
             json=lambda value: value,
         )
@@ -59,6 +59,12 @@ class PersonalCodeTests(unittest.TestCase):
             body['code'] = encode(self.email,current)
             self.assertEqual(Handler.login(fake)['user']['id'],'same-user')
 
+    def test_revocation_covers_full_provider_lifetime(self):
+        import base64
+        claims = base64.urlsafe_b64encode(b'{"exp": 4600}').decode().rstrip('=')
+        self.assertEqual(revocation_until(f'x.{claims}.y', 1000), 4660)
+        self.assertEqual(revocation_until('invalid', 1000), 87400)
+
     def test_only_operational_roles_use_code(self):
         identity = 'fixture-id'
         for role in ('admin', 'field_operator', 'superadmin', 'competition', 'communication', 'advertising', None):
@@ -67,7 +73,7 @@ class PersonalCodeTests(unittest.TestCase):
                     fake = SimpleNamespace(
                         body=lambda: {'code': self.code} if with_code else {'email': self.email,'password': self.password},
                         server=SimpleNamespace(auth_url='test',integrated=True,personal_login=True,
-                                               db_path='test',login_attempts=LoginAttempts()),
+                                               db_path='test',personal_login_trial=False,login_attempts=LoginAttempts()),
                         supabase_auth=lambda path, body: {'user':{'id':identity},'access_token':'fixture',
                                                          'token_type':'bearer','expires_in':3600},
                         json=lambda value: value,

@@ -1,0 +1,36 @@
+name: Ensayo reversible de códigos personales alojados
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/cuentas-preproduccion/codigos.txt]
+permissions:
+  contents: read
+  actions: read
+concurrency: trofeu-ensayo-codigos
+jobs:
+  comprobar:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    environment: cuentas-preproduccion
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          artifact-ids: '16849243349'
+          run-id: '49477138449'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/credencial-cifrada
+      - name: Verificar códigos, permisos y cierre de sesiones
+        env:
+          TROFEU_PREPROD_AUTH_INPUT: ${{ secrets.TROFEU_PREPROD_AUTH_INPUT }}
+          TROFEU_PREPROD_CODE_INPUT: ${{ secrets.TROFEU_PREPROD_CODE_INPUT }}
+        run: python3 .github/cuentas-preproduccion/codigos.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: codigos-personales-cifrados-${{ github.run_id }}
+          path: ${{ runner.temp }}/trofeu-cuentas/cuentas.json.gpg
+          retention-days: 1
+          if-no-files-found: error

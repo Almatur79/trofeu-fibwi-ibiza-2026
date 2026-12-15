@@ -93,10 +93,10 @@ def login(opener, account):
     return {'Authorization':'Bearer '+result['access_token'],'Origin':RENDER}
 
 
-def check_account(account, picks, invitation):
+def check_account(account, picks, invitation, sign_in=login):
     opener = build_opener(NoRedirect(),HTTPCookieProcessor(CookieJar()))
     invite(opener,invitation)
-    headers = login(opener,account)
+    headers = sign_in(opener,account)
 
     def verify_role(credentials):
         rows = http(opener,RENDER,PROFILE,headers=credentials,stage='Lectura de perfil')
@@ -122,7 +122,7 @@ def check_account(account, picks, invitation):
     http(opener,RENDER,PROFILE,status=401,stage='Acceso sin sesión')
     http(opener,RENDER,'/sandbox/auth/v1/logout',headers=headers,value={},status=204,stage='Cierre de sesión')
     http(opener,RENDER,PROFILE,headers=headers,status=401,stage='Reutilización de sesión revocada')
-    renewed = login(opener,account)
+    renewed = sign_in(opener,account)
     verify_role(renewed)
     http(opener,RENDER,'/sandbox/auth/v1/logout',headers=renewed,value={},status=204,stage='Cierre de sesión renovada')
 

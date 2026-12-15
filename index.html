@@ -268,7 +268,7 @@ function loginView(){
  function switchMode(){
   code.hidden=!withCode;code.required=withCode;
   email.hidden=pw.hidden=withCode;email.required=pw.required=!withCode;
-  alternate.textContent=withCode?'Acceso de superadministración y otros perfiles':'Usar código personal';
+  alternate.textContent=withCode?(window.TROFEU_PERSONAL_LOGIN_TRIAL?'Acceso con correo y contraseña':'Acceso de superadministración y otros perfiles'):'Usar código personal';
  }
  switchMode();
  alternate.onclick=()=>{code.value=pw.value='';msg.textContent='';withCode=!withCode;switchMode();(withCode?code:email).focus()};

@@ -84,22 +84,28 @@ async function verify(browser, width, height, output) {
       return [css.fontFamily, css.fontSize, css.fontWeight].join('|');
     });
     const logos = [...block.querySelectorAll('img')];
-    const contentWidth = block.clientWidth - parseFloat(getComputedStyle(block).paddingLeft)
-      - parseFloat(getComputedStyle(block).paddingRight);
     return {
       titles: titleStyles.length,
       fonts: new Set(titleStyles).size,
-      logos: logos.length,
-      scale: logos[0].getBoundingClientRect().width / (contentWidth * logos[0].naturalWidth / 1389),
-      proportional: logos.every(logo => Math.abs(logo.getBoundingClientRect().height
+      rows: [...block.querySelectorAll(':scope > section:not([hidden]) > .sponsor-row')].map(row=>
+        [...row.querySelectorAll('img')].map(logo=>logo.alt)),
+      proportional: logos.every(logo => logo.naturalWidth > 0 && Math.abs(logo.getBoundingClientRect().height
         - logo.getBoundingClientRect().width * logo.naturalHeight / logo.naturalWidth) < 1)
     };
   });
-  assert.equal(branding.titles,4);
+  assert.equal(branding.titles,6);
   assert.equal(branding.fonts,1);
-  assert.equal(branding.logos,16);
-  assert(branding.scale>=1.15 && branding.scale<=1.2);
+  assert.deepEqual(branding.rows, [
+    ['fibwi'],
+    ['Illes Balears Sostenibles','Govern de les Illes Balears'],
+    ['Consell d’Eivissa'],
+    ['Ajuntament de Sant Antoni de Portmany','Ajuntament d’Eivissa','Ajuntament de Sant Josep de sa Talaia'],
+    ['Air Europa','New Balance Teamsports','Hotel Florencio Ibiza'],
+    ['TIRME','Graficlick','Sagalés'],
+    ['Grupo Mambo','Punicauto','Focus']
+  ]);
   assert(branding.proportional);
+  if (output) await sponsors.screenshot({path:path.join(output,`${width}-patrocinadores.jpg`),quality:86,style:'#nav{visibility:hidden}'});
   await screenshot('portada');
   await nav.getByRole('button', {name:'Partidos',exact:true}).click();
   assert(await page.locator('.match-card').count() > 0);
@@ -169,7 +175,7 @@ async function verify(browser, width, height, output) {
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'});
     await verify(browser,390,844,output);
-    await verify(browser,820,1180,null);
+    await verify(browser,820,1180,output);
     await verify(browser,1440,1000,output);
     console.log('3 recorridos Chromium, 5 idiomas, sin desbordamiento ni errores de JavaScript.');
   } finally {

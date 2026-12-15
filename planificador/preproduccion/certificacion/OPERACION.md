@@ -1,6 +1,6 @@
 # Operación privada del Trofeu fibwi Ibiza 2026
 
-Abre el [sitio privado](https://trofeu-ibiza-preproduccion.onrender.com) en Safari o Chrome y usa la invitación facilitada por dirección. En **Acceso organización** inicia sesión con tu cuenta individual. Las cuentas ficticias se reservan al ensayo. Dirección debe entregar al personal sus cuentas individuales por un canal privado. Cierra sesión al entregar el dispositivo.
+Abre el [sitio privado](https://trofeu-ibiza-preproduccion.onrender.com) en Safari o Chrome y usa la invitación facilitada por dirección. En **Acceso organización** inicia sesión con tu cuenta individual. Las cuentas ficticias se reservan al ensayo. Dirección debe entregar al personal sus cuentas individuales por un canal privado. Cierra sesión al entregar el dispositivo. Durante la revisión de la propuesta A, toca **Acceso con correo y contraseña** si aún no has recibido el código personal. Cuando dispongas del código, pégalo en el campo **Código personal**. La superadministración utiliza la entrada con correo y contraseña.
 
 | Perfil | Funciones habituales | Cuándo escalar |
 | --- | --- | --- |

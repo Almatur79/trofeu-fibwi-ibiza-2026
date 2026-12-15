@@ -19,19 +19,46 @@ const snapshot = {
   groups: [],
   matchCount: demo.partidos.length
 };
-const assets = new Set(['/planner-core.js', '/planner-ui.js']);
-const server = http.createServer((request, response) => {
-  const { pathname } = new URL(request.url, 'http://localhost');
-  if (pathname === '/api/publico') {
+const assets = new Set(['/planner-core.js', '/planner-ui.js', '/lib/acta-pendiente.mjs']);
+const fixture = { ...snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group'),
+  status:'live', scoring_mode:'events', home_score:1, away_score:0, home_fair_play:0, away_fair_play:0 };
+const localIdentity = { admin:'admin-ficticio', field_operator:'operador-ficticio' };
+const server = http.createServer(async (request, response) => {
+  const url = new URL(request.url, 'http://localhost');
+  const { pathname } = url;
+  const json = body => {
     response.setHeader('content-type', 'application/json');
-    response.end(JSON.stringify(snapshot));
+    response.end(JSON.stringify(body));
+  };
+  if (pathname === '/api/publico') {
+    json(snapshot);
   } else if (pathname === '/') {
     response.setHeader('content-type', 'text/html; charset=utf-8');
     const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-    response.end(page.replace('<script>', '<script>window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED=true;window.TROFEU_PERSONAL_LOGIN=true;</script><script>'));
+    response.end(page.replace('<script>', '<script>window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED=true;window.TROFEU_PERSONAL_LOGIN=true;window.TROFEU_PERSONAL_LOGIN_TRIAL=true;</script><script>'));
   } else if (assets.has(pathname)) {
     response.setHeader('content-type', 'text/javascript');
     response.end(fs.readFileSync(path.join(root, pathname.slice(1))));
+  } else if (pathname === '/sandbox/auth/v1/token') {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const { code } = JSON.parse(Buffer.concat(chunks).toString());
+    const role = Object.keys(localIdentity).find(name=>localIdentity[name]===code);
+    if (!role) return response.writeHead(401).end();
+    json({ access_token:role, user:{ id:localIdentity[role] } });
+  } else if (pathname === '/sandbox/auth/v1/logout') {
+    response.writeHead(204).end();
+  } else if (pathname === '/sandbox/rest/v1/user_roles') {
+    const role = request.headers.authorization?.slice(7);
+    json([{ role, user_id:localIdentity[role] }]);
+  } else if (pathname === '/sandbox/rest/v1/field_assignments') {
+    json([{ pitch_id:'kiko1' }]);
+  } else if (pathname === '/sandbox/rest/v1/matches') {
+    json([snapshot.matches.find(match=>match.id===url.searchParams.get('id')?.slice(3) && match.id!==fixture.id) || fixture]);
+  } else if (pathname.endsWith('/can_manage_match')) {
+    json(true);
+  } else if (pathname.startsWith('/sandbox/rest/v1/') || pathname.startsWith('/api/')) {
+    json([]);
   } else {
     response.writeHead(404).end();
   }
@@ -74,8 +101,21 @@ async function verify(browser, width, height, output) {
   assert(await page.getByLabel('Código personal').isVisible());
   assert(!(await page.getByLabel('Correo electrónico').isVisible()));
   await screenshot('codigo');
-  await page.getByRole('button', {name:'Acceso de superadministración y otros perfiles'}).click();
+  await page.getByRole('button', {name:'Acceso con correo y contraseña'}).click();
   assert(await page.getByLabel('Correo electrónico').isVisible());
+  await page.getByRole('button', {name:'Usar código personal'}).click();
+  await page.getByLabel('Código personal').fill(localIdentity.field_operator);
+  await page.getByRole('button', {name:'Iniciar sesión'}).click();
+  await page.getByRole('button', {name:'Actualizar mis partidos'}).waitFor();
+  await page.getByRole('button', {name:'Descanso',exact:true}).waitFor();
+  await page.locator('.organization').scrollIntoViewIfNeeded();
+  await screenshot('operador');
+  await page.getByRole('button', {name:'Cerrar sesión'}).click();
+  await page.getByLabel('Código personal').fill(localIdentity.admin);
+  await page.getByRole('button', {name:'Iniciar sesión'}).click();
+  await page.getByRole('heading', {name:'Panel privado'}).waitFor();
+  await page.locator('.organization').scrollIntoViewIfNeeded();
+  await screenshot('direccion');
   assert.deepEqual(errors,[]);
   await page.close();
 }
@@ -88,8 +128,9 @@ async function verify(browser, width, height, output) {
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'});
     await verify(browser,390,844,output);
+    await verify(browser,820,1180,null);
     await verify(browser,1440,1000,output);
-    console.log('2 recorridos Chromium, 5 idiomas, sin desbordamiento ni errores de JavaScript.');
+    console.log('3 recorridos Chromium, 5 idiomas, sin desbordamiento ni errores de JavaScript.');
   } finally {
     if (browser) await browser.close();
     server.close();

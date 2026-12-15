@@ -22,6 +22,9 @@ const snapshot = {
 const assets = new Set(['/planner-core.js', '/planner-ui.js', '/lib/acta-pendiente.mjs']);
 const fixture = { ...snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group'),
   status:'live', scoring_mode:'events', home_score:1, away_score:0, home_fair_play:0, away_fair_play:0 };
+const liveMatch = snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group' && match.kickoff_at.startsWith('2026-12-29'));
+Object.assign(liveMatch,{status:'live',home_score:1,away_score:0});
+Object.assign(snapshot.matches[0],{status:'finished',home_score:2,away_score:1});
 const localIdentity = { admin:'admin-ficticio', field_operator:'operador-ficticio' };
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
@@ -110,6 +113,29 @@ async function verify(browser, width, height, output) {
   await nav.getByRole('button', {name:'Partidos',exact:true}).click();
   assert(await page.locator('.match-card').count() > 0);
   assert(await page.locator('.match-card .team-crest').count() > 0);
+  assert.equal(await page.locator('.stats').isVisible(),false);
+  assert.equal(await page.locator('.match-card').count(),140);
+  const scope=page.locator('.match-filters');
+  await scope.getByRole('button',{name:'29 dic',exact:false}).click();
+  await scope.getByRole('combobox',{name:'Categoría',exact:true}).selectOption(liveMatch.category_id);
+  await scope.getByRole('combobox',{name:'Equipo',exact:true}).selectOption(liveMatch.home_team_id);
+  await scope.getByRole('combobox',{name:'Campo',exact:true}).selectOption('kiko1');
+  await scope.getByRole('checkbox',{name:'Solo en directo'}).check();
+  const liveCard=page.locator('.result-card');
+  assert.equal(await liveCard.count(),1);
+  assert.equal(await liveCard.getAttribute('data-match-id'),liveMatch.id);
+  assert.match(await liveCard.getByRole('link',{name:'Kiko Serra 1'}).getAttribute('href'),/^https:\/\/www\.google\.com\/maps/);
+  assert.equal(await liveCard.getByRole('link').getAttribute('target'),'_blank');
+  await screenshot('partidos-filtrados');
+  await liveCard.locator('.teamlink').first().click();
+  await page.locator('.team-heading').waitFor();
+  await page.getByRole('button',{name:'Volver',exact:false}).click();
+  assert.equal(await page.locator('.result-card').count(),1);
+  await page.getByRole('button',{name:'Restablecer'}).click();
+  assert.equal(await page.locator('.result-card').count(),140);
+  const ordered=await page.locator('.result-card').evaluateAll(cards=>cards.map(card=>card.querySelector('time').dateTime));
+  assert(ordered.every((date,i)=>!i||Date.parse(ordered[i-1])<=Date.parse(date)));
+  assert.equal(await page.locator('.match-day-title').count(),3);
   await screenshot('partidos');
   await nav.getByRole('button', {name:'Clasificación',exact:true}).click();
   assert(await page.locator('.standings-scroll table').count() > 0);
@@ -139,12 +165,21 @@ async function verify(browser, width, height, output) {
   await nav.getByRole('button',{name:'Más',exact:true}).click();
   await nav.getByRole('button',{name:'Favoritos',exact:true}).click();
   assert(await page.locator('#content .match .team-crest').count() > 0);
-  for (const [locale, word] of Object.entries({ca:'Inici',en:'Home',pt:'Início',uz:'Bosh sahifa',es:'Inicio'})) {
+  for (const [locale, labels] of Object.entries({
+    ca:['Inici','Partits','Tots els dies'],en:['Home','Matches','All days'],
+    pt:['Início','Jogos','Todos os dias'],uz:['Bosh sahifa','O‘yinlar','Barcha kunlar'],
+    es:['Inicio','Partidos','Todos los días']
+  })) {
+    const [home,match,all]=labels;
     await page.locator('#language').selectOption(locale);
-    await nav.getByRole('button', {name:word,exact:true}).waitFor();
+    await nav.getByRole('button',{name:home,exact:true}).waitFor();
+    await nav.getByRole('button',{name:match,exact:true}).click();
+    await page.getByRole('button',{name:all,exact:true}).waitFor();
+    assert.equal(await page.locator('html').getAttribute('lang'),locale);
   }
   await nav.getByRole('button', {name:'Inicio',exact:true}).click();
-  await page.getByRole('button', {name:'Acceso organización'}).click();
+  await nav.getByRole('button',{name:'Más',exact:true}).click();
+  await nav.getByRole('button', {name:'Acceso organización'}).click();
   assert(await page.getByLabel('Código personal').isVisible());
   assert(!(await page.getByLabel('Correo electrónico').isVisible()));
   await screenshot('codigo');

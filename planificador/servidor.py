@@ -845,7 +845,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(422,'Dorsal fuera del rango 1–99.')
         try:
             with connect(self.server.db_path) as db:
-                db.execute('begin')
+                db.execute('begin immediate')
                 self.recheck_role(db,user)
                 row=db.execute('select public.import_roster(?, ?, ?::jsonb, ?::jsonb) as result', (
                     body['p_team'], body['p_category'], json.dumps(body['p_players']), json.dumps(body['p_coaches']),

@@ -87,6 +87,14 @@ class Sub11Tests(unittest.TestCase):
                 self.assertEqual(self.pairs(rows,('final','bronze')),
                                  [(semis[0][1],semis[1][0]),(semis[0][0],semis[1][1])])
 
+    def test_recalculation_never_replaces_participants_of_a_started_final(self):
+        self.fixtures['final'].update(status='live',home_team_id='A1',away_team_id='B1',
+                                      home_score=0,away_score=0)
+        self.scores.update(semi1={'status':'finished','home_score':0,'away_score':2},
+                           semi2={'status':'finished','home_score':0,'away_score':2})
+        rows,_=self.calculate()
+        self.assertEqual(self.pairs(rows,('final',)),[('A1','B1')])
+
     def test_incomplete_groups_and_bad_alternative(self):
         del self.scores['C1-C2']
         _,tables=self.calculate()

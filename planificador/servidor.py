@@ -496,6 +496,8 @@ class Handler(BaseHTTPRequestHandler):
             db.execute('begin')
             book,scores,official=self.competition(db)
             rows,groups=self.competition_rows(db,book,scores,official)
+            if self.server.integrated:
+                alojado.add_revisions(db,rows)
         return {'published':book is not None,'matches':list(rows.values()),'groups':list(groups.values())}
 
     def assigned_fields(self,db,user):

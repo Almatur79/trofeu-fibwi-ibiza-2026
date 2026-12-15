@@ -121,13 +121,19 @@ def matches_with_results(book,scores,official,fixtures=None):
             raise ValueError(f'Dependencia eliminatoria circular: {mid}')
         visiting.add(mid)
         row=rows[mid]
-        if row['phase']!='group':
+        fixture=fixtures[mid]
+        locked=(fixture.get('status','scheduled')!='scheduled' or fixture.get('home_score') is not None)
+        if row['phase']!='group' and locked and fixture['home_team_id'] and fixture['away_team_id']:
+            # A recalculation may advance other matches. Participants of an existing acta stay fixed.
+            for side in ('home','away'):
+                row[side+'_team_id']=fixture[side+'_team_id']
+        elif row['phase']!='group':
             for side in ('home','away'):
                 source=row[side+'_source']
                 if source:
                     row[side+'_team_id']=resolved(row['category_id'],source)
-            if row['home_team_id'] and row['home_team_id']==row['away_team_id']:
-                raise ValueError(f'El mismo equipo ocupa ambos lados del cruce: {mid}')
+        if row['phase']!='group' and row['home_team_id'] and row['home_team_id']==row['away_team_id']:
+            raise ValueError(f'El mismo equipo ocupa ambos lados del cruce: {mid}')
         visiting.remove(mid)
         completed.add(mid)
 

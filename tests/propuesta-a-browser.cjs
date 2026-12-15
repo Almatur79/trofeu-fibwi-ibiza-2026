@@ -300,6 +300,25 @@ async function verify(browser, width, height, output) {
   await page.getByLabel('Código personal').fill(localIdentity.admin);
   await page.getByRole('button', {name:'Iniciar sesión'}).click();
   await page.getByRole('heading', {name:'Panel privado'}).waitFor();
+  assert(!await page.locator('footer').isVisible());
+  const privateNav=page.locator('.private-nav');
+  assert.deepEqual(await privateNav.locator('button').allTextContents(),[
+    'Control de competición','Clasificaciones y eliminatorias','Responsables de campo',
+    'Incidencias de campo','Equipaciones','Comité de competición'
+  ]);
+  assert(await page.getByRole('button',{name:'Planificador',exact:true}).isVisible());
+  const filter=page.locator('.private-filters:visible');
+  await filter.getByRole('combobox',{name:'Día',exact:true}).selectOption('2026-12-29');
+  await filter.getByRole('combobox',{name:'Categoría',exact:true}).selectOption('u11');
+  await filter.getByRole('combobox',{name:'Campo',exact:true}).selectOption('kiko1');
+  assert(await page.getByLabel('Partido para gestionar en directo').locator('option').count()>0);
+  for(const name of ['Clasificaciones y eliminatorias','Responsables de campo','Incidencias de campo','Equipaciones','Comité de competición']){
+    await privateNav.getByRole('button',{name,exact:true}).click();
+    assert.equal(await page.locator('.private-section:visible').count(),1);
+  }
+  assert(await page.getByRole('button',{name:'Registrar resolución del Comité'}).isVisible());
+  await privateNav.getByRole('button',{name:'Control de competición',exact:true}).click();
+
   await page.locator('.organization').scrollIntoViewIfNeeded();
   await screenshot('direccion');
   assert.deepEqual(errors,[]);

@@ -22,9 +22,23 @@ const snapshot = {
 const assets = new Set(['/planner-core.js', '/planner-ui.js', '/lib/acta-pendiente.mjs']);
 const fixture = { ...snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group'),
   status:'live', scoring_mode:'events', home_score:1, away_score:0, home_fair_play:0, away_fair_play:0 };
-const liveMatch = snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group' && match.kickoff_at.startsWith('2026-12-29'));
+const liveMatch = snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group' && match.category_id==='u10');
 Object.assign(liveMatch,{status:'live',home_score:1,away_score:0});
 Object.assign(snapshot.matches[0],{status:'finished',home_score:2,away_score:1});
+const u9 = snapshot.teams.filter(team=>team.category_id==='u9');
+for(const match of snapshot.matches.filter(match=>match.category_id==='u9' && match.phase==='group')){
+  const homeWins=u9.findIndex(team=>team.id===match.home_team_id)<u9.findIndex(team=>team.id===match.away_team_id);
+  Object.assign(match,{status:'finished',home_score:homeWins?2:0,away_score:homeWins?0:2,home_fair_play:0,away_fair_play:0});
+}
+snapshot.groups.push({category:'u9',group:'A',complete:true,confirmed:true,
+  order:u9.map(team=>team.id),unresolved:[]});
+const u11 = snapshot.teams.filter(team=>team.category_id==='u11');
+for(const match of snapshot.matches.filter(match=>match.category_id==='u11' && match.phase==='group')){
+  const homeWins=u11.findIndex(team=>team.id===match.home_team_id)<u11.findIndex(team=>team.id===match.away_team_id);
+  Object.assign(match,{status:'finished',home_score:homeWins?2:0,away_score:homeWins?0:2,home_fair_play:0,away_fair_play:0});
+}
+snapshot.u11Second={status:'automatic',group:'B',team:u11.filter(team=>team.group_name==='B')[1].id,
+  criterion:'gd',candidates:[]};
 const localIdentity = { admin:'admin-ficticio', field_operator:'operador-ficticio' };
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
@@ -109,6 +123,7 @@ async function verify(browser, width, height, output) {
   ]);
   assert(branding.proportional);
   if (output) await sponsors.screenshot({path:path.join(output,`${width}-patrocinadores.jpg`),quality:86,style:'#nav{visibility:hidden}'});
+  await page.evaluate(()=>window.scrollTo(0,0));
   await screenshot('portada');
   await nav.getByRole('button', {name:'Partidos',exact:true}).click();
   assert(await page.locator('.match-card').count() > 0);
@@ -116,7 +131,7 @@ async function verify(browser, width, height, output) {
   assert.equal(await page.locator('.stats').isVisible(),false);
   assert.equal(await page.locator('.match-card').count(),140);
   const scope=page.locator('.match-filters');
-  await scope.getByRole('button',{name:'29 dic',exact:false}).click();
+  await scope.getByRole('button',{name:'27 dic',exact:false}).click();
   await scope.getByRole('combobox',{name:'Categoría',exact:true}).selectOption(liveMatch.category_id);
   await scope.getByRole('combobox',{name:'Equipo',exact:true}).selectOption(liveMatch.home_team_id);
   await scope.getByRole('combobox',{name:'Campo',exact:true}).selectOption('kiko1');
@@ -141,17 +156,33 @@ async function verify(browser, width, height, output) {
   assert(await page.locator('.standings-scroll table').count() > 0);
   const crest = page.locator('.standings-scroll .team-crest').first();
   assert(await crest.isVisible());
-  if (width < 720) {
-    const points = page.locator('.standings-scroll th').last();
-    assert.equal(await points.evaluate(node => getComputedStyle(node).position), 'sticky');
-    const standings = page.locator('.standings-scroll').last();
-    await standings.evaluate(node => { node.scrollLeft = node.scrollWidth; });
-    const bounds = await standings.boundingBox();
-    const cell = await points.boundingBox();
-    assert(cell.x >= bounds.x && cell.x + cell.width <= bounds.x + bounds.width + 2);
-    await standings.evaluate(node => { node.scrollLeft = 0; });
-  }
+  const classification = page.locator('.standings-group');
+  assert.equal(await classification.locator('[data-qualification="confirmed"]').count(),4);
+  assert.equal(await classification.locator('table').first().locator('thead th').count(),8);
+  assert(await classification.locator('table').first().evaluate(table=>table.scrollWidth<=table.clientWidth+1));
+  assert.equal(await classification.locator('table').first().locator('thead th').last().textContent(),'Pts');
+  await classification.getByText('Ver estadísticas completas',{exact:true}).click();
+  assert(await classification.locator('.standings-extra').isVisible());
+  assert.equal(await classification.locator('.standings-extra thead th').count(),4);
+  await classification.getByText('Ver estadísticas completas',{exact:true}).click();
+  assert(!(await page.locator('.hero-action').isVisible()));
   await screenshot('clasificacion');
+  for(const [index,category] of snapshot.categories.entries()){
+    await page.locator('#cat').selectOption(String(index));
+    const groups = new Set(snapshot.teams.filter(team=>team.category_id===category.id).map(team=>team.group_name));
+    assert.equal(await classification.count(),groups.size);
+    for(const table of await classification.locator('.standings-scroll:not(.standings-extra) table').all()){
+      assert(await table.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    }
+  }
+  await page.locator('#cat').selectOption('2');
+  assert.equal(await classification.locator('[data-qualification="provisional"]').count(),4);
+  assert.equal(await classification.locator('[data-qualification="confirmed"]').count(),0);
+  await page.locator('#cat').selectOption('1');
+  assert.equal(await classification.locator('tbody tr[data-qualification]').count(),0);
+  assert.equal(await classification.locator('tbody tr').first().locator('td').first().textContent(),'–');
+  await page.locator('#cat').selectOption('0');
+
   await nav.getByRole('button', {name:'Más',exact:true}).click();
   await nav.getByRole('button', {name:'Eliminatorias',exact:true}).click();
   assert.equal(await page.locator('.bracket-round').count(), 5);
@@ -166,16 +197,18 @@ async function verify(browser, width, height, output) {
   await nav.getByRole('button',{name:'Favoritos',exact:true}).click();
   assert(await page.locator('#content .match .team-crest').count() > 0);
   for (const [locale, labels] of Object.entries({
-    ca:['Inici','Partits','Tots els dies'],en:['Home','Matches','All days'],
-    pt:['Início','Jogos','Todos os dias'],uz:['Bosh sahifa','O‘yinlar','Barcha kunlar'],
-    es:['Inicio','Partidos','Todos los días']
+    ca:['Inici','Partits','Tots els dies','Mostra les estadístiques completes'],en:['Home','Matches','All days','View full statistics'],
+    pt:['Início','Jogos','Todos os dias','Ver estatísticas completas'],uz:['Bosh sahifa','O‘yinlar','Barcha kunlar','To‘liq statistikani ko‘rish'],
+    es:['Inicio','Partidos','Todos los días','Ver estadísticas completas']
   })) {
-    const [home,match,all]=labels;
+    const [home,match,all,statistics]=labels;
     await page.locator('#language').selectOption(locale);
     await nav.getByRole('button',{name:home,exact:true}).waitFor();
     await nav.getByRole('button',{name:match,exact:true}).click();
     await page.getByRole('button',{name:all,exact:true}).waitFor();
     assert.equal(await page.locator('html').getAttribute('lang'),locale);
+    await nav.locator(':scope > button').nth(2).click();
+    await page.getByText(statistics,{exact:true}).first().waitFor();
   }
   await nav.getByRole('button', {name:'Inicio',exact:true}).click();
   await nav.getByRole('button',{name:'Más',exact:true}).click();

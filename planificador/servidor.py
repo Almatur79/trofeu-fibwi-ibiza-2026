@@ -238,6 +238,7 @@ class Handler(BaseHTTPRequestHandler):
                             team['crest_revision']=str(revisions[team['id']])
             report={**catalogue,'matchCount':len(matches),'matches':list(matches.values()),
                     'groups':[{'category':g['category'],'group':g['group'],'complete':g['complete'],
+                       'confirmed':bool(g['complete'] and official.get(g['category']+'-'+g['group'])),
                        'order':[r['team'] for r in g['rows']],
                        'unresolved':[r['team'] for r in g['rows'] if r['unresolved']]}
                        for g in groups.values()]}

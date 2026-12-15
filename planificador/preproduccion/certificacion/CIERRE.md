@@ -17,3 +17,9 @@ Render privado usa el despliegue `dep-dcg6tjgu01pc73dh586g` y la versión `d722c
 Conservar la copia cifrada de 67 tablas, su contraseña y el procedimiento de recuperación ya ensayado. El secreto `TROFEU_PREPROD_BACKUP` puede retirarse si todavía existe. Mantener `TROFEU_PREPROD_AUTH_INPUT` hasta disponer del resultado de caducidad y descartar una repetición. Después, retirar ese secreto del entorno GitHub `cuentas-preproduccion` y revocar exclusivamente la clave temporal Supabase `trofeu_cuentas_temporal`. Conservar la invitación privada activa y las credenciales de servicio de Render. Con el archivo cifrado custodiado y sin reejecuciones pendientes, retirar el artefacto de cuentas o dejar que venza su retención.
 
 Dictamen vigente: **NO APTO para publicación oficial**. El cierre técnico exige confirmar la caducidad natural y registrar las comprobaciones físicas pendientes.
+
+## Comprobación del importador y dispositivos
+
+La versión alojada consulta las filas existentes a través de la API directa usando el rol `authenticated`. La vista previa del panel depende de esa lectura. En preproducción se comprobó que `authenticated` carece de SELECT en `public.players` y `public.coaches`. Se mantiene el aislamiento de ambas tablas. El RPC de importación existe y está disponible para autenticados con control interno de superadministración. Una llamada directa al RPC no certificaría el recorrido por la interfaz.
+
+Inventario previo: 0 jugadores, 0 técnicos, 0 jugadores privados y 0 auditorías de importación. El ensayo de escritura se detuvo antes de subir una plantilla. [Pasos de comprobación en Safari y Windows](PRUEBAS-DISPOSITIVOS.md).

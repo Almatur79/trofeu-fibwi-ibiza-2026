@@ -77,6 +77,29 @@ async function verify(browser, width, height, output) {
     if (output) await page.screenshot({path:path.join(output,`${width}-${label}.jpg`), quality:86});
   };
   assert.equal(await nav.evaluate(node => getComputedStyle(node).position), width < 720 ? 'fixed' : 'static');
+  const sponsors = page.locator('.sponsor-home');
+  const branding = await sponsors.evaluate(block => {
+    const titleStyles = [...block.querySelectorAll('h3')].map(heading => {
+      const css = getComputedStyle(heading);
+      return [css.fontFamily, css.fontSize, css.fontWeight].join('|');
+    });
+    const logos = [...block.querySelectorAll('img')];
+    const contentWidth = block.clientWidth - parseFloat(getComputedStyle(block).paddingLeft)
+      - parseFloat(getComputedStyle(block).paddingRight);
+    return {
+      titles: titleStyles.length,
+      fonts: new Set(titleStyles).size,
+      logos: logos.length,
+      scale: logos[0].getBoundingClientRect().width / (contentWidth * logos[0].naturalWidth / 1389),
+      proportional: logos.every(logo => Math.abs(logo.getBoundingClientRect().height
+        - logo.getBoundingClientRect().width * logo.naturalHeight / logo.naturalWidth) < 1)
+    };
+  });
+  assert.equal(branding.titles,4);
+  assert.equal(branding.fonts,1);
+  assert.equal(branding.logos,16);
+  assert(branding.scale>=1.15 && branding.scale<=1.2);
+  assert(branding.proportional);
   await screenshot('portada');
   await nav.getByRole('button', {name:'Partidos',exact:true}).click();
   assert(await page.locator('.match-card').count() > 0);

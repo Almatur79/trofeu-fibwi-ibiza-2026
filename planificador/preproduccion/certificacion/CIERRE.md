@@ -9,11 +9,11 @@ Render privado usa el despliegue `dep-dcg6tjgu01pc73dh586g` y la versión `d722c
 | Seis perfiles | [HTTPS](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/49479184040). Se retiraron cuatro identidades de ensayo. Las 99 peticiones negativas incluyeron 72 denegadas por campo y 27 rechazadas por revisión o estado. |
 | Escritura y recuperación | [HTTPS](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/49479784108). Nueve actas concurrentes, nueve reenvíos con nueva sesión y un conflicto de revisión reproducido entre los dos administradores. |
 | Caducidad natural | [Ejecución y resultado](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/49479127095/job/152317974460). Verificar la conclusión de este trabajo individual. |
-| Reversión de actas | Ensayada en PostgreSQL desechable. La ejecución alojada exige confirmar y comprobar de nuevo las huellas después del cierre. |
+| Reversión de actas | Ensayada en PostgreSQL desechable y ejecutada en Supabase preproducción mediante el SQL autorizado. La verificación posterior encontró 140 partidos, 51 equipos, nueve campos y doce cuentas (nueve operadores, dos administradores y una superadministración). Cero diferencias frente a la copia previa, cero eventos públicos y privados y cero marcadores de ensayo. Huellas idénticas de equipos, campos, cuentas, roles y asignaciones. Revisión 21, nueve actas conservadas en auditoría y una anotación de reversión. |
 | Operación durante el torneo | [Manual y lista de comprobaciones](OPERACION.md). Las pruebas físicas en iPhone y Android y los flujos de importación de Excel de extremo a extremo en el servicio alojado siguen pendientes de evidencia. |
 
 ## Cierre y custodia
 
 Conservar la copia cifrada de 67 tablas, su contraseña y el procedimiento de recuperación ya ensayado. El secreto `TROFEU_PREPROD_BACKUP` puede retirarse si todavía existe. Mantener `TROFEU_PREPROD_AUTH_INPUT` hasta disponer del resultado de caducidad y descartar una repetición. Después, retirar ese secreto del entorno GitHub `cuentas-preproduccion` y revocar exclusivamente la clave temporal Supabase `trofeu_cuentas_temporal`. Conservar la invitación privada activa y las credenciales de servicio de Render. Con el archivo cifrado custodiado y sin reejecuciones pendientes, retirar el artefacto de cuentas o dejar que venza su retención.
 
-Dictamen vigente: **NO APTO para publicación oficial**. El cierre técnico exige comprobar la reversión alojada, la caducidad natural y registrar las comprobaciones físicas pendientes.
+Dictamen vigente: **NO APTO para publicación oficial**. El cierre técnico exige confirmar la caducidad natural y registrar las comprobaciones físicas pendientes.

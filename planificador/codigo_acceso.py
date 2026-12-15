@@ -1,0 +1,54 @@
+"""Operational login codes carry an identity and its high-entropy Auth password."""
+import base64
+import binascii
+import re
+import threading
+import time
+
+OPERATIONAL = frozenset({'admin', 'field_operator'})
+EMAIL = re.compile(r'[A-Za-z0-9._%+-]{1,120}@[A-Za-z0-9.-]{1,120}')
+PASSWORD = re.compile(r'[A-Za-z0-9_-]{32,100}')
+
+
+def encode(email, password):
+    if not EMAIL.fullmatch(email) or not PASSWORD.fullmatch(password):
+        raise ValueError('La cuenta no tiene un formato apto para código personal.')
+    selector = base64.urlsafe_b64encode(email.encode()).decode().rstrip('=')
+    return f'T1.{selector}.{password}'
+
+
+def decode(code):
+    if not isinstance(code, str) or len(code) > 450:
+        raise ValueError('Código inválido.')
+    try:
+        version, selector, password = code.strip().split('.')
+        email = base64.urlsafe_b64decode(selector + '=' * (-len(selector) % 4)).decode('ascii')
+        if version != 'T1' or encode(email, password) != code.strip():
+            raise ValueError
+        return email, password
+    except (ValueError, UnicodeError, binascii.Error):
+        raise ValueError('Código inválido.') from None
+
+
+class LoginAttempts:
+    """Bound unsuccessful attempts per account. Supabase also limits token requests."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.windows = {}
+
+    def admit(self, account, now=None):
+        now = time.monotonic() if now is None else now
+        with self.lock:
+            self.windows = {key: value for key, value in self.windows.items() if value[0] > now}
+            if account not in self.windows and len(self.windows) >= 1024:
+                return False
+            until, count = self.windows.get(account, (now + 60, 0))
+            if count >= 5:
+                return False
+            self.windows[account] = until, count + 1
+            return True
+
+    def success(self, account):
+        with self.lock:
+            self.windows.pop(account, None)

@@ -23,6 +23,7 @@ from urllib.parse import urlsplit, parse_qs
 
 from modelo import BASE, MATCHES, ROOT, conflict_report, excel, field_id, metadata, mutate, rest_rows, solve_weather
 import alojado
+from codigo_acceso import LoginAttempts, OPERATIONAL, decode
 from acta import EVENT_TYPES, totals
 from competicion import (SCORE_KEYS, U11_BEST_SECOND, confirmed_u11_branch, matches_with_results,
                          score_update, source_options, standings, u11_groups, u11_second)
@@ -158,6 +159,9 @@ class App(ThreadingHTTPServer):
         self.auth_url=auth_url
         self.integrated=integrated
         self.publishable_key=publishable_key
+        self.personal_login=(integrated and auth_url=='https://xlazediodcplxnkusakb.supabase.co/auth/v1'
+                             and os.getenv('TROFEU_PERSONAL_LOGIN')=='1')
+        self.login_attempts=LoginAttempts()
         self.sessions={}
         self.session_lock=threading.Lock()
         self.solver_lock=threading.Lock()
@@ -426,10 +430,29 @@ class Handler(BaseHTTPRequestHandler):
     def login(self):
         b=self.body()
         email,pw=b.get('email'),b.get('password')
+        using_code='code' in b
+        if using_code:
+            if not self.server.personal_login or set(b)!={'code'}:
+                raise ApiError(401,'Credenciales inválidas.')
+            try:
+                email,pw=decode(b['code'])
+            except ValueError as exc:
+                raise ApiError(401,'Credenciales inválidas.') from exc
         if self.server.auth_url:
             if not isinstance(email,str) or (not self.server.integrated and email not in TEST_ACCOUNTS) or not isinstance(pw,str) or len(pw)>500:
                 raise ApiError(401,'Credenciales de pruebas inválidas.')
+            key=hashlib.sha256(email.strip().lower().encode()).digest()
+            if self.server.personal_login and not self.server.login_attempts.admit(key):
+                raise ApiError(429,'Demasiados intentos. Espera un minuto.')
             session=self.supabase_auth('/token?grant_type=password',{'email':email,'password':pw})
+            if self.server.personal_login:
+                with connect(self.server.db_path) as db:
+                    available={row['role'] for row in db.execute('select role from public.user_roles where user_id=?',
+                                                                 (session['user']['id'],))}
+                role=next((r for r in ROLES if r in available),None)
+                if role is None or using_code!=(role in OPERATIONAL):
+                    raise ApiError(401,'Credenciales inválidas.')
+                self.server.login_attempts.success(key)
             return self.json({k:session[k] for k in ('access_token','token_type','expires_in')}|{'user':{'id':session['user']['id'] if self.server.integrated else email}})
         if not isinstance(email,str) or not isinstance(pw,str) or len(pw)>500 or not hmac.compare_digest(pw.encode(),self.server.password.encode()) or email not in TEST_ACCOUNTS:
             raise ApiError(401,'Credenciales de pruebas inválidas.')
@@ -1091,7 +1114,7 @@ class Handler(BaseHTTPRequestHandler):
             if file=='index.html':
                 nonce=secrets.token_urlsafe(24)
                 tag=f'<script nonce="{nonce}">'.encode()
-                data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b'</script>'+tag,1)
+                data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN='+str(self.server.personal_login).lower().encode()+b'</script>'+tag,1)
             return self.send(200,data,mime,nonce=nonce)
         if self.server.integrated:
             if method=='POST' and path=='/api/organizacion/roles':

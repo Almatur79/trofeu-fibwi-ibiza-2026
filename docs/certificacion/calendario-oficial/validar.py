@@ -147,6 +147,7 @@ def audit(teams,groups,fixtures):
             if gap<5:
                 issue('campo_solapado' if gap<0 else 'calentamiento_campo',[mid,other],f'{gap} min libres')
 
+    special={(t['category_id'],t['name']):team for team,t in teams.items()}
     # A rank can be occupied by any member of its group. On a given bracket path,
     # different ranks are distinct, and the winner and loser of one semifinal differ.
     for branch in range(3):
@@ -199,11 +200,11 @@ def audit(teams,groups,fixtures):
                             issue(kind,[mid,other],f'{team}: {gap} min')
                         if first_site!=second_site and gap<travel_time(first_site,second_site)+5:
                             issue('traslado_insuficiente',[mid,other],f'{team}: {gap} min')
-                if team=='u11-ci':
+                if team==special.get(('u11','CE Cide')):
                     for day,start,length,mid,_ in path:
                         if day==29 and start==930:
                             issue('cide_1530',[mid],team)
-            for a,b in product(paths['u11-ge'],paths['cadete-ge']):
+            for a,b in product(paths[special.get(('u11','CD Génova'))],paths[special.get(('cadete','CD Génova'))]):
                 if a[0]==b[0]:
                     first,second = sorted((a,b))
                     first_site = SITE_BY_PITCH[fixtures[first[3]][0]['pitch_id']]

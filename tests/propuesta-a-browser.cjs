@@ -595,6 +595,50 @@ async function verifyPrivateLocales(browser){
   }
 }
 
+async function verifyCalendar145(browser){
+  const calendar=require('../docs/certificacion/calendario-145/inventario.json');
+  Object.assign(snapshot,{teams:calendar.equipos,matches:calendar.partidos.map(match=>({
+    ...match,status:'scheduled',home_score:null,away_score:null
+  })),matchCount:145,groups:[],u11Second:null});
+  const localized={
+    es:['Partidos','Equipos','Más','Eliminatorias'],ca:['Partits','Equips','Més','Eliminatòries'],
+    en:['Matches','Teams','More','Knockout stage'],pt:['Jogos','Equipas','Mais','Eliminatórias'],
+    uz:['O‘yinlar','Jamoalar','Yana','Pley-off']
+  };
+  for(const [width,height] of [[390,844],[820,1180],[1440,1000]]){
+    const page=await browser.newPage({viewport:{width,height},isMobile:width<720,hasTouch:width<720});
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
+    await page.goto('http://127.0.0.1:'+server.address().port+'/');
+    await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='145');
+    assert.equal(await page.locator('#total-teams').textContent(),'53');
+    const nav=page.locator('#nav');
+    for(const [locale,[matches,teams,more,bracket]] of Object.entries(localized)){
+      await page.locator('#language').selectOption(locale);
+      await nav.getByRole('button',{name:matches,exact:true}).click();
+      assert.equal(await page.locator('.match-card').count(),145);
+      const pitches=await page.locator('.match-filters select').last().locator('option[value]:not([value=""])').count();
+      assert.equal(pitches,9);
+      await nav.getByRole('button',{name:teams,exact:true}).click();
+      for(const [category,id] of [[2,'u11-penya-independent'],[3,'u12-penya-independent']]){
+        await page.locator('#cat').selectOption(String(category));
+        const team=page.locator('#content').getByRole('button',{name:'AD Penya Independent',exact:true});
+        await team.click();
+        assert.equal(await page.locator('#content h1, #content h2').first().textContent(),'AD Penya Independent',id);
+        await nav.getByRole('button',{name:teams,exact:true}).click();
+      }
+      await nav.getByRole('button',{name:more,exact:true}).click();
+      await page.locator('#content button').filter({hasText:bracket}).first().click();
+      assert(await page.locator('#content').innerText());
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    assert.deepEqual(errors,[]);
+    await page.close();
+    console.log('Inventario 145: Chromium '+width+' px, cinco idiomas, filtros y dos fichas OK');
+  }
+}
+
 (async () => {
   const output = process.argv[2];
   if (output) fs.mkdirSync(output, {recursive:true});
@@ -602,6 +646,7 @@ async function verifyPrivateLocales(browser){
   let browser;
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'});
+    if(process.env.TROFEU_CALENDAR_145){await verifyCalendar145(browser);return;}
     const check=process.env.TROFEU_TEST_MORE?verifyMore:verify;
     for(const [w,h] of [[320,720],[375,812],[390,844],[430,932],[820,1180],[1440,1000]]){
       if(process.env.TROFEU_ONLY_WIDTH && w!==Number(process.env.TROFEU_ONLY_WIDTH))continue;

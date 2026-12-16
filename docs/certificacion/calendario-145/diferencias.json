@@ -1,0 +1,801 @@
+{
+  "comparacion": [
+    {
+      "accion": "Nuevo",
+      "anterior": null,
+      "campos": [
+        "category_id",
+        "phase",
+        "group_name",
+        "kickoff_at",
+        "pitch_id",
+        "home_team_id",
+        "away_team_id",
+        "home_source",
+        "away_source"
+      ],
+      "id": "grupo-u11-b-u11-08--u11-penya-independent",
+      "nuevo": {
+        "away_source": null,
+        "away_team_id": "u11-08",
+        "category_id": "u11",
+        "group_name": "B",
+        "home_source": null,
+        "home_team_id": "u11-penya-independent",
+        "kickoff_at": "2026-12-28T09:50:00+01:00",
+        "phase": "group",
+        "pitch_id": "rafel2"
+      },
+      "numero_excel": 37,
+      "partido": [
+        "AD Penya Independent",
+        "Ultimate Madrid"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "kickoff_at": "2026-12-28T13:10:00+01:00",
+        "pitch_id": "rafel2"
+      },
+      "campos": [
+        "kickoff_at",
+        "pitch_id"
+      ],
+      "id": "oficial-052",
+      "nuevo": {
+        "kickoff_at": "2026-12-28T12:20:00+01:00",
+        "pitch_id": "rafel1"
+      },
+      "numero_excel": 43,
+      "partido": [
+        "At. Baleares",
+        "CD Puig d'en Valls"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "kickoff_at": "2026-12-28T12:20:00+01:00",
+        "pitch_id": "rafel1"
+      },
+      "campos": [
+        "kickoff_at",
+        "pitch_id"
+      ],
+      "id": "oficial-045",
+      "nuevo": {
+        "kickoff_at": "2026-12-28T13:10:00+01:00",
+        "pitch_id": "rafel2"
+      },
+      "numero_excel": 44,
+      "partido": [
+        "UD Ibiza",
+        "CF Sant Rafel"
+      ]
+    },
+    {
+      "accion": "Nuevo",
+      "anterior": null,
+      "campos": [
+        "category_id",
+        "phase",
+        "group_name",
+        "kickoff_at",
+        "pitch_id",
+        "home_team_id",
+        "away_team_id",
+        "home_source",
+        "away_source"
+      ],
+      "id": "grupo-u11-b-u11-10--u11-penya-independent",
+      "nuevo": {
+        "away_source": null,
+        "away_team_id": "u11-10",
+        "category_id": "u11",
+        "group_name": "B",
+        "home_source": null,
+        "home_team_id": "u11-penya-independent",
+        "kickoff_at": "2026-12-28T13:10:00+01:00",
+        "phase": "group",
+        "pitch_id": "rafel1"
+      },
+      "numero_excel": 45,
+      "partido": [
+        "AD Penya Independent",
+        "SD Ibiza"
+      ]
+    },
+    {
+      "accion": "Nuevo",
+      "anterior": null,
+      "campos": [
+        "category_id",
+        "phase",
+        "group_name",
+        "kickoff_at",
+        "pitch_id",
+        "home_team_id",
+        "away_team_id",
+        "home_source",
+        "away_source"
+      ],
+      "id": "grupo-u11-b-u11-09--u11-penya-independent",
+      "nuevo": {
+        "away_source": null,
+        "away_team_id": "u11-09",
+        "category_id": "u11",
+        "group_name": "B",
+        "home_source": null,
+        "home_team_id": "u11-penya-independent",
+        "kickoff_at": "2026-12-28T15:50:00+01:00",
+        "phase": "group",
+        "pitch_id": "rafel1"
+      },
+      "numero_excel": 47,
+      "partido": [
+        "AD Penya Independent",
+        "CD Puig d'en Valls"
+      ]
+    },
+    {
+      "accion": "Nuevo",
+      "anterior": null,
+      "campos": [
+        "category_id",
+        "phase",
+        "group_name",
+        "kickoff_at",
+        "pitch_id",
+        "home_team_id",
+        "away_team_id",
+        "home_source",
+        "away_source"
+      ],
+      "id": "grupo-u11-b-u11-07--u11-penya-independent",
+      "nuevo": {
+        "away_source": null,
+        "away_team_id": "u11-07",
+        "category_id": "u11",
+        "group_name": "B",
+        "home_source": null,
+        "home_team_id": "u11-penya-independent",
+        "kickoff_at": "2026-12-29T10:40:00+01:00",
+        "phase": "group",
+        "pitch_id": "kiko1"
+      },
+      "numero_excel": 56,
+      "partido": [
+        "AD Penya Independent",
+        "At. Baleares"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "away_source": "BR:3B|3B|2B",
+        "home_source": "BR:3A|2A|2A"
+      },
+      "campos": [
+        "home_source",
+        "away_source"
+      ],
+      "id": "oficial-100",
+      "nuevo": {
+        "away_source": "BR:2C|5B|4C",
+        "home_source": "BR:5B|3C|4A"
+      },
+      "numero_excel": 57,
+      "partido": [
+        "5.º grupo B (si mejor 2.º es A)\n3.º grupo C (si mejor 2.º es B)\n4.º grupo A (si mejor 2.º es C)",
+        "2.º grupo C (si mejor 2.º es A)\n5.º grupo B (si mejor 2.º es B)\n4.º grupo C (si mejor 2.º es C)"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "away_source": "BR:4B|4B|3B",
+        "home_source": "BR:4A|3A|3A"
+      },
+      "campos": [
+        "home_source",
+        "away_source"
+      ],
+      "id": "oficial-101",
+      "nuevo": {
+        "away_source": "BR:3C|2C|2A",
+        "home_source": "BR:3B|2A|3B"
+      },
+      "numero_excel": 58,
+      "partido": [
+        "3.º grupo B (si mejor 2.º es A)\n2.º grupo A (si mejor 2.º es B)\n3.º grupo B (si mejor 2.º es C)",
+        "3.º grupo C (si mejor 2.º es A)\n2.º grupo C (si mejor 2.º es B)\n2.º grupo A (si mejor 2.º es C)"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "away_source": "BR:5A|4A|4A",
+        "home_source": "BR:3C|3C|3C"
+      },
+      "campos": [
+        "home_source",
+        "away_source"
+      ],
+      "id": "oficial-106",
+      "nuevo": {
+        "away_source": "BR:4C|4A|3A",
+        "home_source": "BR:4B|4C|5B"
+      },
+      "numero_excel": 59,
+      "partido": [
+        "4.º grupo B (si mejor 2.º es A)\n4.º grupo C (si mejor 2.º es B)\n5.º grupo B (si mejor 2.º es C)",
+        "4.º grupo C (si mejor 2.º es A)\n4.º grupo A (si mejor 2.º es B)\n3.º grupo A (si mejor 2.º es C)"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "away_source": "BR:2B|5A|5A",
+        "home_source": "BR:2C|2C|4B"
+      },
+      "campos": [
+        "home_source",
+        "away_source"
+      ],
+      "id": "oficial-107",
+      "nuevo": {
+        "away_source": "BR:3A|3A|2B",
+        "home_source": "BR:2B|3B|5A"
+      },
+      "numero_excel": 60,
+      "partido": [
+        "2.º grupo B (si mejor 2.º es A)\n3.º grupo B (si mejor 2.º es B)\n5.º grupo A (si mejor 2.º es C)",
+        "3.º grupo A (si mejor 2.º es A)\n3.º grupo A (si mejor 2.º es B)\n2.º grupo B (si mejor 2.º es C)"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "away_source": "BR:4A|3A|3A",
+        "home_source": "BR:3B|3B|2B"
+      },
+      "campos": [
+        "home_source",
+        "away_source"
+      ],
+      "id": "oficial-109",
+      "nuevo": {
+        "away_source": "BR:4A|4B|2A",
+        "home_source": "BR:2C|2C|4C"
+      },
+      "numero_excel": 61,
+      "partido": [
+        "2.º grupo C (si mejor 2.º es A)\n2.º grupo C (si mejor 2.º es B)\n4.º grupo C (si mejor 2.º es C)",
+        "4.º grupo A (si mejor 2.º es A)\n4.º grupo B (si mejor 2.º es B)\n2.º grupo A (si mejor 2.º es C)"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "away_source": "BR:3A|2A|2A",
+        "home_source": "BR:4C|4C|4C"
+      },
+      "campos": [
+        "home_source",
+        "away_source"
+      ],
+      "id": "oficial-110",
+      "nuevo": {
+        "away_source": "BR:5A|3C|4B",
+        "home_source": "BR:3C|5A|3C"
+      },
+      "numero_excel": 62,
+      "partido": [
+        "3.º grupo C (si mejor 2.º es A)\n5.º grupo A (si mejor 2.º es B)\n3.º grupo C (si mejor 2.º es C)",
+        "5.º grupo A (si mejor 2.º es A)\n3.º grupo C (si mejor 2.º es B)\n4.º grupo B (si mejor 2.º es C)"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "away_source": "BR:3C|3C|3C",
+        "home_source": "BR:4B|4B|3B"
+      },
+      "campos": [
+        "home_source",
+        "away_source"
+      ],
+      "id": "oficial-125",
+      "nuevo": {
+        "away_source": "BR:3A|4C|3A",
+        "home_source": "BR:4C|2A|3C"
+      },
+      "numero_excel": 65,
+      "partido": [
+        "4.º grupo C (si mejor 2.º es A)\n2.º grupo A (si mejor 2.º es B)\n3.º grupo C (si mejor 2.º es C)",
+        "3.º grupo A (si mejor 2.º es A)\n4.º grupo C (si mejor 2.º es B)\n3.º grupo A (si mejor 2.º es C)"
+      ]
+    },
+    {
+      "accion": "Nuevo",
+      "anterior": null,
+      "campos": [
+        "category_id",
+        "phase",
+        "group_name",
+        "kickoff_at",
+        "pitch_id",
+        "home_team_id",
+        "away_team_id",
+        "home_source",
+        "away_source"
+      ],
+      "id": "grupo-u12-a-u12-03--u12-penya-independent",
+      "nuevo": {
+        "away_source": null,
+        "away_team_id": "u12-03",
+        "category_id": "u12",
+        "group_name": "A",
+        "home_source": null,
+        "home_team_id": "u12-penya-independent",
+        "kickoff_at": "2026-12-28T09:00:00+01:00",
+        "phase": "group",
+        "pitch_id": "kiko1"
+      },
+      "numero_excel": 71,
+      "partido": [
+        "AD Penya Independent",
+        "UD Ibiza"
+      ]
+    },
+    {
+      "accion": "Nuevo",
+      "anterior": null,
+      "campos": [
+        "category_id",
+        "phase",
+        "group_name",
+        "kickoff_at",
+        "pitch_id",
+        "home_team_id",
+        "away_team_id",
+        "home_source",
+        "away_source"
+      ],
+      "id": "grupo-u12-a-u12-04--u12-penya-independent",
+      "nuevo": {
+        "away_source": null,
+        "away_team_id": "u12-04",
+        "category_id": "u12",
+        "group_name": "A",
+        "home_source": null,
+        "home_team_id": "u12-penya-independent",
+        "kickoff_at": "2026-12-28T10:40:00+01:00",
+        "phase": "group",
+        "pitch_id": "kiko1"
+      },
+      "numero_excel": 74,
+      "partido": [
+        "AD Penya Independent",
+        "SD Portmany"
+      ]
+    },
+    {
+      "accion": "Nuevo",
+      "anterior": null,
+      "campos": [
+        "category_id",
+        "phase",
+        "group_name",
+        "kickoff_at",
+        "pitch_id",
+        "home_team_id",
+        "away_team_id",
+        "home_source",
+        "away_source"
+      ],
+      "id": "grupo-u12-a-u12-01--u12-penya-independent",
+      "nuevo": {
+        "away_source": null,
+        "away_team_id": "u12-01",
+        "category_id": "u12",
+        "group_name": "A",
+        "home_source": null,
+        "home_team_id": "u12-penya-independent",
+        "kickoff_at": "2026-12-28T15:50:00+01:00",
+        "phase": "group",
+        "pitch_id": "kiko1"
+      },
+      "numero_excel": 79,
+      "partido": [
+        "AD Penya Independent",
+        "Elche CF"
+      ]
+    },
+    {
+      "accion": "Nuevo",
+      "anterior": null,
+      "campos": [
+        "category_id",
+        "phase",
+        "group_name",
+        "kickoff_at",
+        "pitch_id",
+        "home_team_id",
+        "away_team_id",
+        "home_source",
+        "away_source"
+      ],
+      "id": "grupo-u12-a-u12-02--u12-penya-independent",
+      "nuevo": {
+        "away_source": null,
+        "away_team_id": "u12-02",
+        "category_id": "u12",
+        "group_name": "A",
+        "home_source": null,
+        "home_team_id": "u12-penya-independent",
+        "kickoff_at": "2026-12-28T17:30:00+01:00",
+        "phase": "group",
+        "pitch_id": "kiko1"
+      },
+      "numero_excel": 82,
+      "partido": [
+        "AD Penya Independent",
+        "Club Calcio Oldenburg"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "kickoff_at": "2026-12-29T12:10:00+01:00"
+      },
+      "campos": [
+        "kickoff_at"
+      ],
+      "id": "u12-sf1",
+      "nuevo": {
+        "kickoff_at": "2026-12-29T12:20:00+01:00"
+      },
+      "numero_excel": 88,
+      "partido": [
+        "1.º grupo A",
+        "2.º grupo B"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "kickoff_at": "2026-12-29T12:10:00+01:00"
+      },
+      "campos": [
+        "kickoff_at"
+      ],
+      "id": "u12-sf2",
+      "nuevo": {
+        "kickoff_at": "2026-12-29T12:20:00+01:00"
+      },
+      "numero_excel": 89,
+      "partido": [
+        "2.º grupo A",
+        "1.º grupo B"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "home_source": "3A",
+        "kickoff_at": "2026-12-29T13:00:00+01:00"
+      },
+      "campos": [
+        "kickoff_at",
+        "home_source"
+      ],
+      "id": "oficial-102",
+      "nuevo": {
+        "home_source": "5A",
+        "kickoff_at": "2026-12-29T13:10:00+01:00"
+      },
+      "numero_excel": 90,
+      "partido": [
+        "5.º grupo A",
+        "5.º grupo B"
+      ]
+    },
+    {
+      "accion": "Modificado",
+      "anterior": {
+        "kickoff_at": "2026-12-29T13:00:00+01:00"
+      },
+      "campos": [
+        "kickoff_at"
+      ],
+      "id": "oficial-103",
+      "nuevo": {
+        "kickoff_at": "2026-12-29T13:10:00+01:00"
+      },
+      "numero_excel": 91,
+      "partido": [
+        "4.º grupo A",
+        "4.º grupo B"
+      ]
+    },
+    {
+      "accion": "Suprimido",
+      "anterior": {
+        "away_source": "5B",
+        "away_team_id": null,
+        "category_id": "u12",
+        "group_name": null,
+        "home_source": "4A",
+        "home_team_id": null,
+        "kickoff_at": "2026-12-29T15:30:00+01:00",
+        "phase": "consolation",
+        "pitch_id": "putxet2"
+      },
+      "id": "oficial-115"
+    },
+    {
+      "accion": "Suprimido",
+      "anterior": {
+        "away_source": "BR:2C|2C|4B",
+        "away_team_id": null,
+        "category_id": "u11",
+        "group_name": null,
+        "home_source": "BR:5A|4A|4A",
+        "home_team_id": null,
+        "kickoff_at": "2026-12-29T17:00:00+01:00",
+        "phase": "consolation",
+        "pitch_id": "kiko2"
+      },
+      "id": "oficial-126"
+    },
+    {
+      "accion": "Suprimido",
+      "anterior": {
+        "away_source": "BR:4C|4C|4C",
+        "away_team_id": null,
+        "category_id": "u11",
+        "group_name": null,
+        "home_source": "BR:2B|5A|5A",
+        "home_team_id": null,
+        "kickoff_at": "2026-12-29T19:00:00+01:00",
+        "phase": "consolation",
+        "pitch_id": "kiko1"
+      },
+      "id": "oficial-138"
+    }
+  ],
+  "hoja_cambios": [
+    [
+      "N.º",
+      "Acción",
+      "Día",
+      "Campo",
+      "Hora",
+      "Categoría",
+      "Detalle"
+    ],
+    [
+      53,
+      "Modificado",
+      29,
+      "Kiko Serra 1",
+      "13:00",
+      "Alevín Sub-11",
+      "Consolación | 5.º grupo B (si mejor 2.º es A)\n3.º grupo C (si mejor 2.º es B)\n4.º grupo A (si mejor 2.º es C) – 2.º grupo C (si mejor 2.º es A)\n5.º grupo B (si mejor 2.º es B)\n4.º grupo C (si mejor 2.º es C)"
+    ],
+    [
+      54,
+      "Modificado",
+      29,
+      "Kiko Serra 2",
+      "13:00",
+      "Alevín Sub-11",
+      "Consolación | 3.º grupo B (si mejor 2.º es A)\n2.º grupo A (si mejor 2.º es B)\n3.º grupo B (si mejor 2.º es C) – 3.º grupo C (si mejor 2.º es A)\n2.º grupo C (si mejor 2.º es B)\n2.º grupo A (si mejor 2.º es C)"
+    ],
+    [
+      55,
+      "Modificado",
+      29,
+      "Kiko Serra 1",
+      "14:00",
+      "Alevín Sub-11",
+      "Consolación | 4.º grupo B (si mejor 2.º es A)\n4.º grupo C (si mejor 2.º es B)\n5.º grupo B (si mejor 2.º es C) – 4.º grupo C (si mejor 2.º es A)\n4.º grupo A (si mejor 2.º es B)\n3.º grupo A (si mejor 2.º es C)"
+    ],
+    [
+      56,
+      "Modificado",
+      29,
+      "Kiko Serra 2",
+      "14:00",
+      "Alevín Sub-11",
+      "Consolación | 2.º grupo B (si mejor 2.º es A)\n3.º grupo B (si mejor 2.º es B)\n5.º grupo A (si mejor 2.º es C) – 3.º grupo A (si mejor 2.º es A)\n3.º grupo A (si mejor 2.º es B)\n2.º grupo B (si mejor 2.º es C)"
+    ],
+    [
+      57,
+      "Modificado",
+      29,
+      "Kiko Serra 1",
+      "15:00",
+      "Alevín Sub-11",
+      "Consolación | 2.º grupo C (si mejor 2.º es A)\n2.º grupo C (si mejor 2.º es B)\n4.º grupo C (si mejor 2.º es C) – 4.º grupo A (si mejor 2.º es A)\n4.º grupo B (si mejor 2.º es B)\n2.º grupo A (si mejor 2.º es C)"
+    ],
+    [
+      58,
+      "Modificado",
+      29,
+      "Kiko Serra 2",
+      "15:00",
+      "Alevín Sub-11",
+      "Consolación | 3.º grupo C (si mejor 2.º es A)\n5.º grupo A (si mejor 2.º es B)\n3.º grupo C (si mejor 2.º es C) – 5.º grupo A (si mejor 2.º es A)\n3.º grupo C (si mejor 2.º es B)\n4.º grupo B (si mejor 2.º es C)"
+    ],
+    [
+      61,
+      "Modificado",
+      29,
+      "Kiko Serra 1",
+      "17:00",
+      "Alevín Sub-11",
+      "Consolación | 4.º grupo C (si mejor 2.º es A)\n2.º grupo A (si mejor 2.º es B)\n3.º grupo C (si mejor 2.º es C) – 3.º grupo A (si mejor 2.º es A)\n4.º grupo C (si mejor 2.º es B)\n3.º grupo A (si mejor 2.º es C)"
+    ],
+    [
+      62,
+      "Suprimido",
+      29,
+      "Kiko Serra 2",
+      "17:00",
+      "Alevín Sub-11",
+      "Consolación | 5.º grupo A (si mejor 2.º es A)\n4.º grupo A (si mejor 2.º es B)\n4.º grupo A (si mejor 2.º es C) – 2.º grupo C (si mejor 2.º es A)\n2.º grupo C (si mejor 2.º es B)\n4.º grupo B (si mejor 2.º es C)"
+    ],
+    [
+      65,
+      "Suprimido",
+      29,
+      "Kiko Serra 1",
+      "19:00",
+      "Alevín Sub-11",
+      "Consolación | 2.º grupo B (si mejor 2.º es A)\n5.º grupo A (si mejor 2.º es B)\n5.º grupo A (si mejor 2.º es C) – 4.º grupo C (si mejor 2.º es A)\n4.º grupo C (si mejor 2.º es B)\n4.º grupo C (si mejor 2.º es C)"
+    ],
+    [
+      82,
+      "Modificado",
+      29,
+      "Putxet 1",
+      "13:10",
+      "Alevín Sub-12",
+      "Consolación | 5.º grupo A – 5.º grupo B; antes 13:00"
+    ],
+    [
+      85,
+      "Suprimido",
+      29,
+      "Putxet 2",
+      "15:30",
+      "Alevín Sub-12",
+      "Consolación | 4.º grupo A – 5.º grupo B"
+    ],
+    [
+      86,
+      "Modificado",
+      29,
+      "Putxet 1",
+      "12:20",
+      "Alevín Sub-12",
+      "Semifinal | 1.º grupo A – 2.º grupo B"
+    ],
+    [
+      87,
+      "Modificado",
+      29,
+      "Putxet 2",
+      "12:20",
+      "Alevín Sub-12",
+      "Semifinal | 2.º grupo A – 1.º grupo B"
+    ],
+    [
+      141,
+      "Nuevo",
+      28,
+      "Sant Rafel 2",
+      "09:50",
+      "Alevín Sub-11",
+      "Grupo B | AD Penya Independent – Ultimate Madrid"
+    ],
+    [
+      142,
+      "Nuevo",
+      28,
+      "Sant Rafel 1",
+      "13:10",
+      "Alevín Sub-11",
+      "Grupo B | AD Penya Independent – SD Ibiza"
+    ],
+    [
+      143,
+      "Nuevo",
+      28,
+      "Sant Rafel 1",
+      "15:50",
+      "Alevín Sub-11",
+      "Grupo B | AD Penya Independent – CD Puig d'en Valls"
+    ],
+    [
+      144,
+      "Nuevo",
+      29,
+      "Kiko Serra 1",
+      "10:40",
+      "Alevín Sub-11",
+      "Grupo B | AD Penya Independent – At. Baleares"
+    ],
+    [
+      145,
+      "Nuevo",
+      28,
+      "Kiko Serra 1",
+      "09:00",
+      "Alevín Sub-12",
+      "Grupo A | AD Penya Independent – UD Ibiza"
+    ],
+    [
+      146,
+      "Nuevo",
+      28,
+      "Kiko Serra 1",
+      "10:40",
+      "Alevín Sub-12",
+      "Grupo A | AD Penya Independent – SD Portmany"
+    ],
+    [
+      147,
+      "Nuevo",
+      28,
+      "Kiko Serra 1",
+      "15:50",
+      "Alevín Sub-12",
+      "Grupo A | AD Penya Independent – Elche CF"
+    ],
+    [
+      148,
+      "Nuevo",
+      28,
+      "Kiko Serra 1",
+      "17:30",
+      "Alevín Sub-12",
+      "Grupo A | AD Penya Independent – Club Calcio Oldenburg"
+    ],
+    [
+      83,
+      "Modificado",
+      29,
+      "Putxet 2",
+      "13:10",
+      "Alevín Sub-12",
+      "Consolación | 4.º grupo A – 4.º grupo B; antes 13:00"
+    ],
+    [
+      41,
+      "Modificado",
+      28,
+      "Sant Rafel 1",
+      "12:20",
+      "Alevín Sub-11",
+      "Antes: Sant Rafel 2, 13:10"
+    ],
+    [
+      44,
+      "Modificado",
+      28,
+      "Sant Rafel 2",
+      "13:10",
+      "Alevín Sub-11",
+      "Antes: Sant Rafel 1, 12:20"
+    ]
+  ],
+  "totales": {
+    "Modificado": 13,
+    "Nuevo": 8,
+    "Suprimido": 3
+  }
+}

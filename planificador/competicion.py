@@ -21,9 +21,10 @@ def u11_groups(fixtures):
             groups[row['group_name']].update((row['home_team_id'],row['away_team_id']))
     if 'C' not in groups:
         return None
-    if ({key:len(teams) for key,teams in groups.items()}!={'A':5,'B':4,'C':4}
+    sizes={key:len(teams) for key,teams in groups.items()}
+    if (sizes not in ({'A':5,'B':4,'C':4},{'A':5,'B':5,'C':4})
             or any(None in teams for teams in groups.values())
-            or len(set().union(*groups.values()))!=13):
+            or len(set().union(*groups.values()))!=sum(sizes.values())):
         raise ValueError('Inventario de grupos Sub-11 incoherente.')
     return groups
 

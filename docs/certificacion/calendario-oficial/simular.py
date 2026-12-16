@@ -33,7 +33,7 @@ def exercise(db,target,teams,groups,fixtures,expected):
                       %(home_source)s,%(away_source)s,%(kickoff_at)s,%(venue)s,%(pitch_id)s)""",row)
     session = PostgresSession(db)
     starters = alojado.match_inventory(session)
-    assert len(starters)==140
+    assert len(starters)==len(fixtures)
     catalogue=alojado.pitch_catalog(session)
     operational=alojado.operational_pitches(session,starters)
     assert len(catalogue)>len(operational)==9
@@ -50,7 +50,7 @@ def exercise(db,target,teams,groups,fixtures,expected):
         x,y = (participants.index(fixture[side+'_team_id']) for side in ('home','away'))
         margin = 4 if category=='u11' and group==target else 1
         score = (margin,0) if x<y else (0,margin)
-        if category=='u11' and group=='A' and target!='A' and {x,y}=={1,4}:
+        if category=='u11' and len(participants)==5 and group!=target and {x,y}=={1,4}:
             score = (1,1)
         results[mid] = score_update(fixture,dict(status='finished',home_score=score[0],away_score=score[1]))
         alojado.store_results(session,{mid:{**fixture,**results[mid]}},mid)
@@ -79,7 +79,7 @@ def exercise(db,target,teams,groups,fixtures,expected):
         rows,tables = matches_with_results(None,results,{},starters)
         alojado.store_results(session,rows,mid)
     persisted = alojado.match_inventory(session)
-    assert len(persisted)==140
+    assert len(persisted)==len(fixtures)
     for mid,row in persisted.items():
         assert row['status']=='finished'
         assert (row['home_team_id'],row['away_team_id'])==(rows[mid]['home_team_id'],rows[mid]['away_team_id'])

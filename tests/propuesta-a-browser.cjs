@@ -721,6 +721,7 @@ async function verifyDirectories(browser,output){
     pt:['Mais','Grupos','Campos de jogo','Data','Como chegar'],
     uz:['Yana','Guruhlar','Maydonlar','Sana','Yo‘l-yo‘riq']
   };
+  for(const p of snapshot.pitches)p.formats=['canto-0','antoni','josep-0'].includes(p.id)?[11]:[7];
   for(const [w,h] of [[320,720],[390,844],[1440,1000]]){
     const page=await browser.newPage({viewport:{width:w,height:h},isMobile:w<720,hasTouch:w<720});
     page.setDefaultTimeout(9000);

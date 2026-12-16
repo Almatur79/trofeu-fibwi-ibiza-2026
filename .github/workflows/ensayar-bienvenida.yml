@@ -29,7 +29,7 @@ jobs:
         run: TROFEU_DIRECTORIES=1 node tests/propuesta-a-browser.cjs capturas-bienvenida
       - name: Regresión calendario de 145 partidos
         run: TROFEU_CALENDAR_145=1 node tests/propuesta-a-browser.cjs
-      - name: Capturas de la bienvenida
+      - name: Capturas de los tres apartados
         uses: actions/upload-artifact@v4
         with:
           name: bienvenida-trofeu

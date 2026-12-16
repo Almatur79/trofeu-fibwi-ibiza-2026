@@ -34,10 +34,14 @@ def config(raw):
     invitation=invitation.strip()
     mask(invitation)
     require(separator and invitation and payload.strip(),'Se requiere la invitación seguida de cuentas.json.')
+    payload=payload.strip().removeprefix('\ufeff').lstrip()
+    first,separator,rest=payload.partition('\n')
+    if separator and first.strip().lower() in ('```','```json') and rest.rstrip().endswith('```'):
+        payload=rest.rstrip()[:-3].strip().removeprefix('\ufeff').lstrip()
     try:
         rows=json.loads(payload)
-    except ValueError:
-        raise CheckFailed('El contenido de cuentas.json no es JSON válido.') from None
+    except json.JSONDecodeError as error:
+        raise CheckFailed(f'El contenido de cuentas.json no es JSON válido (línea {error.lineno}, columna {error.colno} del JSON).') from None
     mask_strings(rows)
     require(isinstance(rows,list) and len(rows)==11,'Se requieren once cuentas en la lista JSON.')
     accounts=[]

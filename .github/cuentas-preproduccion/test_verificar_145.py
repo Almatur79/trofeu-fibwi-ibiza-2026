@@ -36,6 +36,12 @@ class SecretTests(unittest.TestCase):
         for row in rows:
             self.assertTrue({row['code'],*runner.decode(row['code'])}<=masked)
 
+    def test_accepts_utf8_marker_and_copied_json_fence(self):
+        payload=json.dumps(sample(),indent=2)
+        for text in ('\ufeff'+payload,'```json\n'+payload+'\n```'):
+            _,accounts=runner.config('fixture-invitation\r\n'+text)
+            self.assertEqual(len(accounts),11)
+
     def test_original_export_derives_codes_and_keeps_identity(self):
         rows=sample(False)
         _,accounts=runner.config('fixture-invitation\n'+json.dumps(rows))

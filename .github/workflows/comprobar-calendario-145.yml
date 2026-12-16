@@ -1,0 +1,22 @@
+name: Certificar HTTPS del calendario de 145 partidos
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/cuentas-preproduccion/verificar-145.txt]
+permissions:
+  contents: read
+concurrency: trofeu-verificar-145
+jobs:
+  comprobar:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    environment: cuentas-preproduccion
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Cotejar el calendario y certificar las once sesiones reales
+        env:
+          TROFEU_PREPROD_145_TEST_INPUT: ${{ secrets.TROFEU_PREPROD_145_TEST_INPUT }}
+        run: python3 .github/cuentas-preproduccion/verificar_145.py

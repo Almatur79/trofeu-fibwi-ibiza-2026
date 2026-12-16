@@ -879,11 +879,13 @@ class Handler(BaseHTTPRequestHandler):
             user,_=self.authenticate()
             if user['role'] not in EDITORS:
                 raise ApiError(403,'Solo dirección puede editar equipaciones.')
-            if set(body)!={'team','home_kit_url','away_kit_url','revision'} or (body['revision'] is not None and not isinstance(body['revision'],str)):
+            required={'team','home_kit_url','revision'}
+            if set(body) not in (required,required|{'away_kit_url'}) or (body['revision'] is not None and not isinstance(body['revision'],str)):
                 raise ApiError(400,'Formato de equipaciones inválido.')
             from equipaciones import normalize_kit
             try:
-                home,away=(normalize_kit(body[key]) for key in ('home_kit_url','away_kit_url'))
+                home=normalize_kit(body['home_kit_url'])
+                away=normalize_kit(body.get('away_kit_url'))
             except ValueError as exc:
                 raise ApiError(422,str(exc)) from exc
         with connect(self.server.db_path) as db:
@@ -898,7 +900,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ApiError(409,'Hay una edición más reciente. Revisa las equipaciones antes de guardar.')
                 db.execute("""insert into public.team_kits(team_id,home_kit_url,away_kit_url) values (?,?,?)
                     on conflict(team_id) do update set home_kit_url=excluded.home_kit_url,
-                        away_kit_url=excluded.away_kit_url, updated_at=clock_timestamp()""",(team,home,away))
+                        away_kit_url=case when ? then excluded.away_kit_url else team_kits.away_kit_url end,
+                        updated_at=clock_timestamp()""",(team,home,away,'away_kit_url' in body))
                 self.audit(db,user,'Equipaciones · '+team)
             row=db.execute('select home_kit_url,away_kit_url,updated_at from public.team_kits where team_id=?',(team,)).fetchone()
             return {'home_kit_url':row['home_kit_url'],'away_kit_url':row['away_kit_url'],

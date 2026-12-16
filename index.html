@@ -88,8 +88,9 @@ body[data-tournament-page="1"] .toolbar label[for="cat"],body[data-tournament-pa
 .team-metrics small{font-size:.72rem}
 .team-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:14px}
 .team-tabs button{min-height:44px;padding:6px 2px;overflow-wrap:anywhere}
-.team-kits-grid{display:grid;grid-template-columns:repeat(2,minmax(0,128px));justify-content:center;gap:12px;text-align:center}
-.team-kit-image{display:block;width:100%;height:100px;object-fit:contain}
+.team-kit{text-align:center}
+.team-kit-image,.kit-admin-preview img{display:block;width:min(100%,160px);height:132px;object-fit:contain;margin-inline:auto}
+.team-kit-pending{color:var(--muted);font-size:.875rem}
 .team-official-photo{display:block;width:min(100%,520px);height:auto;margin:12px auto;border-radius:12px}
 .team-roster th,.team-roster td{padding:5px}
 body:not([data-tournament-page="9"]) header{display:flex;align-items:center;gap:12px;padding:6px 14px;border:1px solid var(--line);border-radius:14px}
@@ -182,7 +183,7 @@ body[data-tournament-page="11"] :is(footer,.published-content){display:none}
 .private-card{min-width:0;margin-block:8px;padding:12px;border:1px solid #627394;border-radius:10px;background:#202d52}
 .private-card h3{margin:0 0 8px}
 .kit-admin-preview{display:grid;place-items:center;min-height:105px;background:#dce4f1;color:#172040;border-radius:8px;margin-block:9px}
-.kit-admin-preview img{width:100%;height:118px;object-fit:contain}
+
 .private-card .kit-file{position:absolute;width:1px;height:1px;min-height:0;opacity:0;pointer-events:none}
 body[data-tournament-page="11"] main{padding-bottom:calc(105px + env(safe-area-inset-bottom))}
 @media(max-width:520px){.private-panel .private-filters label:nth-child(2){grid-column:1/-1;grid-row:2}.private-grid{grid-template-columns:minmax(0,1fr)}}
@@ -231,94 +232,104 @@ body[data-tournament-page="11"] main{padding-bottom:calc(105px + env(safe-area-i
  return image
 }
 function teamLink(c,name){const t=c.teams.find(x=>x.name===name);if(!t)return el('span',name);const b=el('button',name);b.className='teamlink';b.prepend(teamCrest(t));b.onclick=()=>showTeam(c,t);return b}
-function teamKits(t,labels){
- const section=el('section','');
- const grid=el('div','');grid.className='team-kits-grid';
- for(const [label,url] of [[labels[9],t.home_kit_url],[labels[10],t.away_kit_url]]){
-  const item=el('div','');
-  if(typeof url==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(url)&&url.length<=180000){
-   const image=el('img','');image.className='team-kit-image';image.alt=label;image.loading='lazy';
-   image.onerror=()=>image.remove();image.src=url;item.append(image);
-  }
-  item.append(el('small',label));grid.append(item);
- }
- section.append(grid);
- if(window.TROFEU_INTEGRATED&&t.id&&!t.kitsLoaded){
+const kitWords={
+ es:['Equipación','Equipación pendiente','Reutilizar camiseta de','Usar esta camiseta','El equipo seleccionado aún no tiene equipación.','Guardar equipación','Equipación guardada.'],
+ ca:['Equipació','Equipació pendent','Reutilitza la samarreta de','Utilitza aquesta samarreta','L’equip seleccionat encara no té equipació.','Desa l’equipació','Equipació desada.'],
+ en:['Kit','Kit pending','Reuse shirt from','Use this shirt','The selected team does not have a kit yet.','Save kit','Kit saved.'],
+ pt:['Equipamento','Equipamento pendente','Reutilizar camisola de','Usar esta camisola','A equipa selecionada ainda não tem equipamento.','Guardar equipamento','Equipamento guardado.'],
+ uz:['Libos','Libos kutilmoqda','Futbolkani qayta ishlatish','Bu futbolkani ishlatish','Tanlangan jamoaning hali libosi yo‘q.','Libosni saqlash','Libos saqlandi.']
+};
+const kitLabels=()=>kitWords[language.value]||kitWords.es;
+const validKit=url=>typeof url==='string'&&url.length<=180000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(url);
+function paintKit(host,url){
+ const [label,pending]=kitLabels();
+ const note=el('small',pending);note.className='team-kit-pending';
+ host.replaceChildren(note);
+ if(!validKit(url))return;
+ const image=el('img','');image.className='team-kit-image';image.alt=label;
+ image.loading='lazy';image.onerror=()=>image.replaceWith(note);image.src=url;host.replaceChildren(image);
+}
+function teamKits(t){
+ const section=el('section','');section.className='team-kit';
+ const preview=el('div','');
+ section.append(el('h3',kitLabels()[0]),preview);
+ paintKit(preview,t.home_kit_url);
+ if(window.TROFEU_INTEGRATED&&t.id){
   fetch('/api/equipaciones?team='+encodeURIComponent(t.id),{cache:'no-store'})
    .then(r=>r.ok?r.json():null).then(kits=>{
-    if(kits&&section.isConnected)section.replaceWith(teamKits({...t,...kits,kitsLoaded:true},labels));
+    if(kits&&section.isConnected)paintKit(preview,kits.home_kit_url);
    }).catch(()=>{});
  }
  return section;
 }
 function attachKitAdmin(host=area){
- const text=privateText(),token=session.access_token,form=el('form',''),status=el('p','');
+ const text=privateText(),words=kitLabels(),token=session.access_token;
+ const form=el('form',''),status=el('p',''),card=el('section',''),preview=el('div','');
+ const team=namedSelect(tr(10)),source=namedSelect(words[2]),reuse=el('button',words[3]);
+ const file=el('input',''),upload=el('button',text[21]),remove=el('button',text[23]),save=el('button',words[5]);
+ const entries=data.categories.flatMap(c=>c.teams.map(t=>({...t,category:c.name,category_id:c.id})));
+ const name=t=>t.name+' · '+t.category;
+ const club=t=>t.name.normalize('NFC').trim().replace(/\s+[AB]$/i,'').toLocaleLowerCase('es');
+ for(const t of entries)team.add(new Option(name(t),t.id));
+ const sourceLabel=labeled(words[2],source);
  status.setAttribute('role','status');
- const team=namedSelect(tr(10)),grid=el('div','');grid.className='private-grid';
- for(const c of data.categories)for(const t of c.teams)team.add(new Option(t.name+' · '+c.name,t.id));
- let displayed=null,loadVersion=0,busy=false;
- const fields=['home_kit_url','away_kit_url'].map((key,i)=>{
-  const card=el('section',''),preview=el('div',''),file=el('input',''),upload=el('button',text[21]),remove=el('button',text[23]);
-  card.className='private-card';preview.className='kit-admin-preview';file.className='kit-file';file.tabIndex=-1;
-  file.type='file';file.accept='image/png,image/jpeg,image/webp';file.setAttribute('aria-label',text[18+i]);
-  upload.type=remove.type='button';
-  const field={key,file,upload,remove,preview,removed:false,image:null,pending:false};
-  upload.onclick=()=>file.click();
-  file.onchange=async()=>{
-   if(!file.files[0])return;
-   const version=loadVersion, selected=file.files[0];
-   field.pending=save.disabled=true;
-   try{
-    const {normalizeKitImage}=await import('/lib/kit-image.mjs');
-    const image=await normalizeKitImage(selected);
-    if(version!==loadVersion||file.files[0]!==selected)return;
-    field.image=image;field.removed=false;status.textContent='';paint();
-   }catch{if(version===loadVersion)status.textContent=text[27]}
-   finally{if(version===loadVersion&&file.files[0]===selected){file.value='';field.pending=false;save.disabled=!displayed||busy||fields.some(f=>f.pending)}}
-  };
-  remove.onclick=()=>{
-   if(displayed?.[key]&&!confirm(text[24]))return;
-   field.removed=true;field.image=null;paint();
-  };
-  card.append(el('h3',text[18+i]),preview,file,upload,remove);grid.append(card);
-  return field;
- });
- const save=el('button',text[25]);save.type='submit';save.className='private-action';
- form.append(labeled(tr(10),team),grid,save,status);host.append(form);
+ card.className='private-card';preview.className='kit-admin-preview';file.className='kit-file';file.tabIndex=-1;
+ file.type='file';file.accept='image/png,image/jpeg,image/webp';file.setAttribute('aria-label',words[0]);
+ upload.type=remove.type=reuse.type='button';save.type='submit';save.className='private-action';
+ card.append(el('h3',words[0]),preview,file,upload,remove,sourceLabel,reuse);
+ form.append(labeled(tr(10),team),card,save,status);host.append(form);
+ let displayed=null,image=null,version=0,busy=false;
+ const read=id=>request('/api/equipaciones?team='+encodeURIComponent(id),'GET',undefined,token);
  function paint(){
-  for(const f of fields){
-   const image=f.removed?null:f.image||displayed?.[f.key];
-   f.preview.replaceChildren();
-   if(image){const img=el('img','');img.src=image;img.alt=f.file.getAttribute('aria-label');f.preview.append(img)}
-   else f.preview.append(el('span',text[20]));
-   f.upload.textContent=text[image?22:21];f.remove.hidden=!image;
-   f.upload.disabled=f.remove.disabled=!displayed||busy;
-  }
+  paintKit(preview,image);
+  upload.textContent=text[image?22:21];remove.hidden=!image;
+  save.disabled=upload.disabled=remove.disabled=source.disabled=!displayed||busy;
+  reuse.disabled=source.disabled||!source.value;
  }
  async function load(){
-  const version=++loadVersion;
-  displayed=null;save.disabled=true;status.textContent='';
-  for(const f of fields){f.image=null;f.removed=false;f.pending=false;f.file.value=''}
-  paint();
-  if(!team.value)return;
+  const stamp=++version;
+  const target=entries.find(t=>t.id===team.value);
+  const related=entries.filter(t=>target&&t.id!==target.id&&t.category_id!==target.category_id&&club(t)===club(target));
+  source.replaceChildren(new Option(text[0],''),...related.map(t=>new Option(name(t),t.id)));
+  sourceLabel.hidden=reuse.hidden=!related.length;
+  displayed=image=null;file.value='';status.textContent='';paint();
+  if(!target)return;
   try{
-   const value=await request('/api/equipaciones?team='+encodeURIComponent(team.value),'GET',undefined,token);
-   if(version===loadVersion&&session?.access_token===token){displayed=value;paint();save.disabled=false}
-  }catch{if(version===loadVersion)status.textContent=text[27]}
+   const value=await read(target.id);
+   if(stamp===version&&session?.access_token===token){displayed=value;image=value.home_kit_url;paint()}
+  }catch{if(stamp===version)status.textContent=text[27]}
  }
- team.onchange=load;
+ async function choose(getImage){
+  const stamp=version;
+  busy=true;paint();
+  try{
+   const next=await getImage();
+   if(stamp!==version)return;
+   if(validKit(next)){image=next;status.textContent=''}
+   else status.textContent=words[4];
+  }catch{if(stamp===version)status.textContent=text[27]}
+  finally{busy=false;paint()}
+ }
+ team.onchange=load;source.onchange=()=>{reuse.disabled=busy||!displayed||!source.value};
+ upload.onclick=()=>file.click();
+ file.onchange=()=>{
+  const selected=file.files[0];file.value='';
+  if(selected)choose(async()=>{const {normalizeKitImage}=await import('/lib/kit-image.mjs');return normalizeKitImage(selected)});
+ };
+ reuse.onclick=()=>choose(async()=>(await read(source.value)).home_kit_url);
+ remove.onclick=()=>{
+  if(displayed?.home_kit_url&&!confirm(text[24]))return;
+  image=null;paint();
+ };
  form.onsubmit=async e=>{
   e.preventDefault();
   if(save.disabled||!displayed||session?.access_token!==token)return;
-  busy=save.disabled=team.disabled=true;paint();
+  busy=team.disabled=true;paint();
   try{
-   const body={team:team.value,revision:displayed.revision};
-   for(const f of fields)body[f.key]=f.removed?null:f.image||displayed[f.key];
-   displayed=await request('/api/equipaciones','POST',body,token);
-   for(const f of fields){f.removed=false;f.image=null}
-   status.textContent=text[26];
+   displayed=await request('/api/equipaciones','POST',{team:team.value,revision:displayed.revision,home_kit_url:image},token);
+   image=displayed.home_kit_url;status.textContent=words[6];
   }catch(error){if(error.status===409)await load();status.textContent=text[27]}
-  finally{busy=team.disabled=false;save.disabled=!displayed;paint()}
+  finally{busy=team.disabled=false;paint()}
  };
  load();
 }
@@ -1037,7 +1048,7 @@ function renderTeamProfile(category,team){
   const next=matches.find(row=>row.match.status==='scheduled'&&Date.parse(row.match.kickoff_at)>=Date.now());
   if(next)details.append(resultCard(next,matchLabels(),{heading:labels[8]}));
   else details.append(el('p',labels[11]));
-  details.append(teamKits(team,labels));
+  details.append(teamKits(team));
   if(team.photo_url){
    const photo=el('img','');photo.className='team-official-photo';photo.alt=labels[19];photo.loading='lazy';
    photo.onerror=()=>photo.remove();photo.src=team.photo_url;details.append(photo);

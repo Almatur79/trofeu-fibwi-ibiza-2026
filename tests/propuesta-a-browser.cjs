@@ -94,7 +94,7 @@ const server = http.createServer(async (request, response) => {
   } else if (pathname === '/api/equipaciones') {
     if(request.method==='POST'){
       const body=await readBody(request);
-      kits.set(body.team,{...body,revision:String((Number(body.revision)||0)+1)});
+      kits.set(body.team,{...kits.get(body.team),...body,revision:String((Number(body.revision)||0)+1)});
       return json(kits.get(body.team));
     }
     json(kits.get(url.searchParams.get('team'))||{home_kit_url:null,away_kit_url:null,revision:null});
@@ -435,38 +435,47 @@ async function verify(browser, width, height, output) {
   await clickConfirm(incident,true,'calendario oficial');await visible.getByText('Incidencia registrada.',{exact:true}).waitFor();
   assert.equal(incidents.length,ni+1);incidents.pop();
   await open('Equipaciones');
-  const kitSave=visible.getByRole('button',{name:'Guardar equipaciones'});
+  const kitSave=visible.getByRole('button',{name:'Guardar equipación'});
   const image=await page.evaluate(()=>{
     const canvas=document.createElement('canvas');canvas.width=80;canvas.height=120;
     const ctx=canvas.getContext('2d');ctx.fillStyle='#ffcc22';ctx.fillRect(0,0,80,120);
     const first=canvas.toDataURL();ctx.fillStyle='#304899';ctx.fillRect(0,0,80,120);
     return [first,canvas.toDataURL()].map(url=>url.split(',')[1]);
   });
-  const put=async(i,color)=>{
-    const card=visible.locator('.private-card').nth(i);
-    const buffer=Buffer.from(image[color],'base64');
-    await card.locator('input[type=file]').setInputFiles({name:'ensayo.png',mimeType:'image/png',buffer});
-    await card.getByRole('button',{name:'Sustituir imagen'}).waitFor();
+  const put=async color=>{
+    await visible.locator('input[type=file]').setInputFiles({name:'ensayo.png',mimeType:'image/png',buffer:Buffer.from(image[color],'base64')});
+    await visible.getByRole('button',{name:'Sustituir imagen'}).waitFor();
     await page.waitForFunction(()=>!document.querySelector('.private-section:not([hidden]) button[type=submit]').disabled);
   };
-  await visible.getByText('Sin imagen',{exact:true}).first().waitFor();
-  await put(0,0);await put(1,1);
-  await kitSave.click();await visible.getByText('Equipaciones guardadas.').waitFor();
-  const kitKey=await visible.getByLabel('Equipo',{exact:true}).inputValue();
-  const saved=kits.get(kitKey);
-  assert(saved.home_kit_url&&saved.away_kit_url&&saved.home_kit_url!==saved.away_kit_url);
   const teamSelect=visible.getByLabel('Equipo',{exact:true});
-  await teamSelect.selectOption({index:1});await visible.getByText('Sin imagen',{exact:true}).first().waitFor();
-  await teamSelect.selectOption(kitKey);await visible.locator('.kit-admin-preview img').last().waitFor();
+  const candidates=snapshot.teams.filter(t=>t.name==='SD Portmany');
+  const [target,source]=candidates;
+  const legacy='data:image/png;base64,'+image[0];
+  const reused='data:image/png;base64,'+image[1];
+  kits.set(target.id,{home_kit_url:null,away_kit_url:legacy,revision:'1'});
+  kits.set(source.id,{home_kit_url:reused,away_kit_url:null,revision:'1'});
+  await teamSelect.selectOption(target.id);
+  await visible.getByText('Equipación pendiente',{exact:true}).waitFor();
+  assert.equal(await visible.locator('input[type=file]').count(),1);
+  const related=visible.getByLabel('Reutilizar camiseta de');
+  await related.selectOption(source.id);
+  assert(!(await related.locator('option').allTextContents()).some(label=>label.includes('PE Sant Jordi')));
+  await visible.getByRole('button',{name:'Usar esta camiseta'}).click();
+  await visible.locator('.kit-admin-preview img').waitFor();
+  await kitSave.click();await visible.getByText('Equipación guardada.').waitFor();
+  assert.equal(kits.get(target.id).home_kit_url,reused);
+  assert.equal(kits.get(target.id).away_kit_url,legacy);
   await screenshotSection('equipaciones');
-  await put(0,1);await put(1,0);await kitSave.click();await visible.getByText('Equipaciones guardadas.').waitFor();
-  assert.equal(kits.get(kitKey).home_kit_url,saved.away_kit_url);
-  assert.equal(kits.get(kitKey).away_kit_url,saved.home_kit_url);
-  const firstRemove=visible.getByRole('button',{name:'Quitar imagen'}).first();
-  await clickConfirm(firstRemove,false,'imagen guardada');assert.equal(await visible.locator('.kit-admin-preview img').count(),2);
-  for(let i=0;i<2;i++){await clickConfirm(visible.getByRole('button',{name:'Quitar imagen'}).first(),true,'imagen guardada');}
-  await kitSave.click();await visible.getByText('Equipaciones guardadas.').waitFor();
-  assert.equal(kits.get(kitKey).home_kit_url,null);assert.equal(kits.get(kitKey).away_kit_url,null);kits.delete(kitKey);
+  await put(0);await kitSave.click();await visible.getByText('Equipación guardada.').waitFor();
+  assert.notEqual(kits.get(target.id).home_kit_url,reused);
+  assert.equal(kits.get(source.id).home_kit_url,reused);
+  const remove=visible.getByRole('button',{name:'Quitar imagen'});
+  await clickConfirm(remove,false,'imagen guardada');assert.equal(await visible.locator('.kit-admin-preview img').count(),1);
+  await clickConfirm(remove,true,'imagen guardada');
+  await kitSave.click();await visible.getByText('Equipación guardada.').waitFor();
+  assert.equal(kits.get(target.id).home_kit_url,null);
+  assert.equal(kits.get(target.id).away_kit_url,legacy);
+  kits.delete(target.id);kits.delete(source.id);
   await open('Comité de competición');
   await assertFields(visible.getByLabel('Campo',{exact:true}));
   const cause=visible.getByLabel('Causa'),side=visible.getByLabel('Equipo afectado');
@@ -605,6 +614,8 @@ async function verifyCalendar145(browser){
     en:['Matches','Teams','More','Knockout stage'],pt:['Jogos','Equipas','Mais','Eliminatórias'],
     uz:['O‘yinlar','Jamoalar','Yana','Pley-off']
   };
+  const kitText={es:['Equipación','Equipación pendiente'],ca:['Equipació','Equipació pendent'],
+    en:['Kit','Kit pending'],pt:['Equipamento','Equipamento pendente'],uz:['Libos','Libos kutilmoqda']};
   for(const [width,height] of [[390,844],[820,1180],[1440,1000]]){
     const page=await browser.newPage({viewport:{width,height},isMobile:width<720,hasTouch:width<720});
     const errors=[];
@@ -626,6 +637,8 @@ async function verifyCalendar145(browser){
         const team=page.locator('#content').getByRole('button',{name:'AD Penya Independent',exact:true});
         await team.click();
         assert.equal(await page.locator('#content h1, #content h2').first().textContent(),'AD Penya Independent',id);
+        assert.deepEqual(await page.locator('.team-kit h3, .team-kit-pending').allTextContents(),kitText[locale]);
+
         await nav.getByRole('button',{name:teams,exact:true}).click();
       }
       await nav.getByRole('button',{name:more,exact:true}).click();

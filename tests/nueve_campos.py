@@ -277,7 +277,11 @@ def run(database,verify_panel=False):
                 second=call(kit_path,super_token,updated)
                 assert second['home_kit_url']==first['away_kit_url'] and second['away_kit_url']==first['home_kit_url']
                 call(kit_path,admin_token,updated,409)
-                removed=call(kit_path,admin_token,{**initial,'revision':second['revision'],'home_kit_url':None,'away_kit_url':None})
+                primary_only={'team':team,'revision':second['revision'],'home_kit_url':None}
+                single=call(kit_path,admin_token,primary_only)
+                assert single['home_kit_url'] is None and single['away_kit_url']==second['away_kit_url']
+                assert call(kit_url,admin_token)==single
+                removed=call(kit_path,admin_token,{**initial,'revision':single['revision'],'home_kit_url':None,'away_kit_url':None})
                 assert call(kit_url,admin_token)==removed and removed['home_kit_url'] is None and removed['away_kit_url'] is None
 
                 path=RPC+'adjudicate_match'

@@ -1,4 +1,4 @@
-name: Ensayar bienvenida privada
+name: Ensayar bienvenida, grupos y campos
 on:
   push:
     branches: [trabajo/certificacion-interna]
@@ -25,6 +25,8 @@ jobs:
           fi
       - name: Bienvenida, cinco idiomas, entrada y primera visita
         run: TROFEU_WELCOME=1 node tests/propuesta-a-browser.cjs capturas-bienvenida
+      - name: Grupos y campos, filtros y cinco idiomas
+        run: TROFEU_DIRECTORIES=1 node tests/propuesta-a-browser.cjs capturas-bienvenida
       - name: Regresión calendario de 145 partidos
         run: TROFEU_CALENDAR_145=1 node tests/propuesta-a-browser.cjs
       - name: Capturas de la bienvenida

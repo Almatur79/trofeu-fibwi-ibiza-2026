@@ -706,6 +706,84 @@ async function verifyCalendar145(browser){
   }
 }
 
+async function verifyDirectories(browser,output){
+  const calendar=require('../docs/certificacion/calendario-145/inventario.json');
+  const venueNames={'canto':'Can Cantó','antoni':'Sant Antoni','putxet':'Es Putxet','josep':'Sant Josep','rafel':'Sant Rafel','kiko':'Kiko Serra'};
+  Object.assign(snapshot,{teams:calendar.equipos,matches:calendar.partidos.map(match=>({
+    ...match,status:'scheduled',home_score:null,away_score:null
+  })),matchCount:145,groups:[],u11Second:null,venues:[...new Set(snapshot.pitches.map(p=>p.venue_id))].map(id=>({
+    id,name:venueNames[id],maps_url:'https://example.test/directions/'+id
+  }))});
+  const localized={
+    es:['Más','Grupos','Campos de juego','Fecha','Cómo llegar'],
+    ca:['Més','Grups','Camps de joc','Data','Com arribar-hi'],
+    en:['More','Groups','Venues','Date','Directions'],
+    pt:['Mais','Grupos','Campos de jogo','Data','Como chegar'],
+    uz:['Yana','Guruhlar','Maydonlar','Sana','Yo‘l-yo‘riq']
+  };
+  for(const [w,h] of [[320,720],[390,844],[1440,1000]]){
+    const page=await browser.newPage({viewport:{width:w,height:h},isMobile:w<720,hasTouch:w<720});
+    page.setDefaultTimeout(9000);
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
+    await page.goto('http://127.0.0.1:'+server.address().port+'/');
+    await enterWelcome(page);
+    await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='145');
+    const nav=page.locator('#nav');
+    for(const [lang,[more,groups,fields,date,directions]] of Object.entries(localized)){
+      await page.locator('#language').selectOption(lang);
+      await nav.getByRole('button',{name:more,exact:true}).click();
+      await page.locator('#content .more-option').filter({has:page.locator('strong',{hasText:new RegExp('^'+groups+'$')})}).click();
+      let total=0;
+      for(let i=0;i<6;i++){
+        await page.locator('#cat').selectOption(String(i));
+        const count=await page.locator('.group-members .teamlink').count();
+        const categoryId=snapshot.categories[i].id;
+        assert.equal(count,snapshot.teams.filter(t=>t.category_id===categoryId).length,categoryId);
+        total+=count;
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      }
+      assert.equal(total,53);
+      await page.locator('#cat').selectOption('0');
+      if(output&&lang==='es')await page.screenshot({path:path.join(output,w+'x'+h+'-grupos.jpg'),quality:92,animations:'disabled'});
+      const first=page.locator('.group-members .teamlink').first(),name=await first.locator('.team-name').textContent();
+      await first.click();
+      assert.equal(await page.locator('.team-profile-heading h2').textContent(),name);
+      await nav.getByRole('button',{name:more,exact:true}).click();
+      await page.locator('#content .more-option').filter({has:page.locator('strong',{hasText:new RegExp('^'+fields+'$')})}).click();
+      assert.equal(await page.locator('.venue-card').count(),snapshot.venues.length);
+      assert.equal(await page.locator('.venue-field').count(),9);
+      assert.equal(await page.locator('.venue-directions').count(),snapshot.venues.length);
+      assert.equal(await page.locator('.venue-map-all').getAttribute('href'),'https://maps.app.goo.gl/Mm9PNnyB1eFxcMzM6');
+      assert.equal(await page.locator('#cat').isVisible(),false);
+      assert.equal(await page.locator('.venue-directions').first().textContent(),directions);
+      assert.equal(await page.locator('.venue-filters label').last().textContent().then(t=>t.startsWith(date)),true);
+      assert.equal(await page.locator('.venue-schedule .match-card').count(),145);
+      assert.equal(await page.locator('.venue-schedule .match-card:visible').count(),0);
+      if(output&&lang==='es')await page.screenshot({path:path.join(output,w+'x'+h+'-campos.jpg'),quality:92,animations:'disabled'});
+      const firstPitch=page.locator('.venue-field').first();
+      await firstPitch.locator('summary').click();
+      const id=await firstPitch.getAttribute('data-pitch-id');
+      assert.equal(await firstPitch.locator('.match-card:visible').count(),snapshot.matches.filter(m=>m.pitch_id===id).length);
+      assert.equal(await firstPitch.locator('.match-location').count(),0);
+      if(output&&lang==='es')await page.screenshot({path:path.join(output,w+'x'+h+'-campo-abierto.jpg'),quality:92,animations:'disabled'});
+      await firstPitch.locator('summary').click();
+      const category=page.locator('#venue-filter-category'),day=page.locator('#venue-filter-day');
+      await category.selectOption('u9');
+      assert.equal(await page.locator('.venue-schedule .match-card').count(),snapshot.matches.filter(m=>m.category_id==='u9').length);
+      const firstDay=await day.locator('option').nth(1).getAttribute('value');
+      await day.selectOption(firstDay);
+      assert.equal(await page.locator('.venue-schedule .match-card').count(),snapshot.matches.filter(m=>m.category_id==='u9'&&m.kickoff_at?.startsWith(firstDay)).length);
+      await category.selectOption('');await day.selectOption('');
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    assert.deepEqual(errors,[]);
+    await page.close();
+    console.log('Grupos y campos '+w+'px: 53 equipos, 9 campos, 145 partidos, cinco idiomas y filtros OK');
+  }
+}
+
 (async () => {
   const output = process.argv[2];
   if (output) fs.mkdirSync(output, {recursive:true});
@@ -713,6 +791,7 @@ async function verifyCalendar145(browser){
   let browser;
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'});
+    if(process.env.TROFEU_DIRECTORIES){await verifyDirectories(browser,output);return;}
     if(process.env.TROFEU_WELCOME){await verifyWelcome(browser,output);return;}
     if(process.env.TROFEU_CALENDAR_145){await verifyCalendar145(browser);return;}
     const check=process.env.TROFEU_TEST_MORE?verifyMore:verify;

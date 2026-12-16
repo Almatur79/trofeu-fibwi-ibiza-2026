@@ -20,15 +20,19 @@ from aprovisionar import (
 )
 
 
-def unlock(phrase):
-    path = Path(os.environ['RUNNER_TEMP'])/'credencial-cifrada'/'cuentas.json.gpg'
+def decrypt_accounts(path,phrase):
     require(0<path.stat().st_size<=65536,'Tamaño del fichero cifrado inesperado.')
     with tempfile.TemporaryDirectory() as home:
         result = subprocess.run(['gpg','--homedir',home,'--batch','--pinentry-mode','loopback',
                                  '--passphrase-fd','0','--decrypt',str(path)],
                                 input=(phrase+'\n').encode(),capture_output=True,timeout=20)
     require(result.returncode==0,'No se pudo descifrar el artefacto con su frase custodiada.')
-    rows = json.loads(result.stdout)
+    return result.stdout
+
+
+def unlock(phrase):
+    path = Path(os.environ['RUNNER_TEMP'])/'credencial-cifrada'/'cuentas.json.gpg'
+    rows = json.loads(decrypt_accounts(path,phrase))
     require(len(rows)==len({a['user_id'] for a in rows})==11,'La dotación del artefacto no contiene 11 identidades distintas.')
     for row in rows:
         mask(row['password'])

@@ -1,17 +1,20 @@
 """Read-only, concurrent HTTPS certification using the eleven existing personal codes."""
 import base64
+import binascii
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import json
 import os
 import sys
+import tempfile
+from pathlib import Path
 from threading import Barrier
 from urllib.parse import urlencode
 from urllib.request import build_opener
 from uuid import UUID
 
 from aprovisionar import APP_FIELDS, NoRedirect, PROFILE, RENDER, ROOT, RPC, CheckFailed, http, mask, require
-from certificar import close, session
+from certificar import close, decrypt_accounts, session
 
 
 sys.path.insert(0,str(ROOT/'planificador'))
@@ -82,6 +85,28 @@ def config(raw):
     return invitation,accounts
 
 
+def encrypted_config(raw,encoded):
+    values=raw.splitlines()
+    for value in values:
+        mask(value)
+    require(len(values)==2 and all(value.strip() for value in values),
+            'Para el archivo GPG se necesita la invitación y la frase de cifrado en dos líneas.')
+    require(len(encoded)<=49152,'El secreto del archivo cifrado supera el tamaño admitido.')
+    try:
+        encrypted=base64.b64decode(''.join(encoded.split()),validate=True)
+    except (ValueError,binascii.Error):
+        raise CheckFailed('El secreto del archivo cifrado no contiene Base64 válido.') from None
+    with tempfile.TemporaryDirectory() as home:
+        path=Path(home)/'cuentas.json.gpg'
+        path.write_bytes(encrypted)
+        plaintext=decrypt_accounts(path,values[1])
+    try:
+        payload=plaintext.decode('utf-8-sig')
+    except UnicodeError:
+        raise CheckFailed('El archivo descifrado no contiene texto UTF-8 válido.') from None
+    return config(values[0]+'\n'+payload)
+
+
 def verify_identity(account,actor,role,token):
     try:
         encoded=token.split('.')[1]
@@ -128,7 +153,9 @@ def compare(state):
 
 
 def main():
-    invitation,accounts=config(os.environ.pop('TROFEU_PREPROD_145_TEST_INPUT',''))
+    raw=os.environ.pop('TROFEU_PREPROD_145_TEST_INPUT','')
+    encrypted=os.environ.pop('TROFEU_PREPROD_145_GPG','')
+    invitation,accounts=encrypted_config(raw,encrypted) if encrypted else config(raw)
     http(build_opener(NoRedirect()),RENDER,'/api/publico',status=401,stage='Acceso sin invitación')
     observer=session(invitation)
     picks=compare(http(observer,RENDER,'/api/publico',stage='Inventario HTTPS inicial'))

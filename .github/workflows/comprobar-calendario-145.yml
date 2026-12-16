@@ -19,4 +19,5 @@ jobs:
       - name: Cotejar el calendario y certificar las once sesiones reales
         env:
           TROFEU_PREPROD_145_TEST_INPUT: ${{ secrets.TROFEU_PREPROD_145_TEST_INPUT }}
+          TROFEU_PREPROD_145_GPG: ${{ secrets.TROFEU_PREPROD_145_GPG }}
         run: python3 .github/cuentas-preproduccion/verificar_145.py

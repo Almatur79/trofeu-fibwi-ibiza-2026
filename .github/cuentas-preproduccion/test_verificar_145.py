@@ -4,6 +4,8 @@ from contextlib import redirect_stdout, redirect_stderr
 from io import StringIO
 import json
 import os
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 from uuid import UUID
@@ -67,6 +69,25 @@ class SecretTests(unittest.TestCase):
                 runner.main()
         request.assert_not_called()
         self.assertEqual(output.getvalue(),'')
+
+    def test_encrypted_export_decrypts_without_plaintext_files(self):
+        phrase='Synthetic long phrase for isolated regression'
+        for with_codes in (True,False):
+            with tempfile.TemporaryDirectory() as home:
+                command=['gpg','--homedir',home,'--batch','--pinentry-mode','loopback',
+                         '--passphrase',phrase,'--symmetric','--cipher-algo','AES256']
+                encrypted=subprocess.run(command,input=json.dumps(sample(with_codes)).encode(),
+                                         capture_output=True,check=True).stdout
+            encoded=base64.encodebytes(encrypted).decode()
+            invitation,accounts=runner.encrypted_config('fixture-invitation\n'+phrase,encoded)
+            self.assertEqual(invitation,'fixture-invitation')
+            self.assertEqual(len(accounts),11)
+            with self.assertRaisesRegex(runner.CheckFailed,'No se pudo descifrar'):
+                runner.encrypted_config('fixture-invitation\nwrong phrase',encoded)
+
+    def test_rejects_invalid_ciphertext_transport(self):
+        with self.assertRaisesRegex(runner.CheckFailed,'Base64'):
+            runner.encrypted_config('fixture-invitation\nphrase','%%%')
 
     def test_auth_identity_and_role_mismatch(self):
         _,accounts=runner.config('fixture-invitation\n'+json.dumps(sample(False)))

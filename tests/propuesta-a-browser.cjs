@@ -402,6 +402,24 @@ async function verify(browser, width, height, output) {
   await screenshotSection('responsables');
   await open('Incidencias de campo');
   await assertFields(visible.getByLabel('Campo',{exact:true}));
+  const incidentForm=visible.locator('.field-incident form');
+  for(const control of await incidentForm.locator('input[type="time"]').all()){
+    for(const focused of [false,true]){
+      if(focused)await control.focus();else await control.blur();
+      const bounds=await control.evaluate(input=>{
+        const {left,right}=input.getBoundingClientRect();
+        const label=input.parentElement.getBoundingClientRect();
+        const form=input.form.getBoundingClientRect();
+        const css=getComputedStyle(input);
+        return {
+          contained:left>=label.left-1&&right<=label.right+1&&right<=form.right+1,
+          boxSizing:css.boxSizing,margin:[css.marginLeft,css.marginRight],
+          type:input.type
+        };
+      });
+      assert.deepEqual(bounds,{contained:true,boxSizing:'border-box',margin:['0px','0px'],type:'time'});
+    }
+  }
   await visible.getByLabel('Campo',{exact:true}).selectOption('kiko1');
   await visible.getByLabel('Fecha',{exact:true}).selectOption('2');
   await visible.getByLabel('Hora de inicio').fill('12:00');

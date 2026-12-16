@@ -1,0 +1,6 @@
+Chromium 320 px OK
+Chromium 375 px OK
+Chromium 390 px OK
+Chromium 430 px OK
+Chromium 820 px OK
+Chromium 1440 px OK

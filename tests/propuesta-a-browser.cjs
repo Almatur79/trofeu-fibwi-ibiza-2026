@@ -709,6 +709,15 @@ async function verifyCalendar145(browser){
 async function verifyDirectories(browser,output){
   const calendar=require('../docs/certificacion/calendario-145/inventario.json');
   const venueNames={'canto':'Can Cantó','antoni':'Sant Antoni','putxet':'Es Putxet','josep':'Sant Josep','rafel':'Sant Rafel','kiko':'Kiko Serra'};
+  const officialMap={
+    antoni:'https://maps.app.goo.gl/c3k27EStoTjqomMh7?g_st=ic',
+    rafel:'https://maps.app.goo.gl/PWieVVZTsBruk1yv7?g_st=ic',
+    josep:'https://maps.app.goo.gl/R6cg3ahxRzwrRMBs5?g_st=ic',
+    kiko:'https://maps.app.goo.gl/gzXPY1JYPwHLGr427?g_st=ic',
+    putxet:'https://maps.app.goo.gl/66aWg6UDmqBmN3vG6?g_st=ic',
+    canto:'https://maps.app.goo.gl/AHuFXCd3tjC5bdkD6?g_st=ic'
+  };
+
   Object.assign(snapshot,{teams:calendar.equipos,matches:calendar.partidos.map(match=>({
     ...match,status:'scheduled',home_score:null,away_score:null
   })),matchCount:145,groups:[],u11Second:null,venues:[...new Set(snapshot.pitches.map(p=>p.venue_id))].map(id=>({
@@ -756,6 +765,11 @@ async function verifyDirectories(browser,output){
       assert.equal(await page.locator('.venue-card').count(),snapshot.venues.length);
       assert.equal(await page.locator('.venue-field').count(),9);
       assert.equal(await page.locator('.venue-directions').count(),snapshot.venues.length);
+      for(const id of Object.keys(officialMap)){
+        const link=page.locator('.venue-card[data-venue-id="'+id+'"] .venue-directions');
+        assert.equal(await link.getAttribute('href'),officialMap[id]);
+      }
+
       assert.equal(await page.locator('.venue-map-all').getAttribute('href'),'https://maps.app.goo.gl/Mm9PNnyB1eFxcMzM6');
       assert.equal(await page.locator('#cat').isVisible(),false);
       assert.equal(await page.locator('.venue-directions').first().textContent(),directions);
@@ -778,6 +792,14 @@ async function verifyDirectories(browser,output){
       assert.equal(await page.locator('.venue-schedule .match-card').count(),snapshot.matches.filter(m=>m.category_id==='u9'&&m.kickoff_at?.startsWith(firstDay)).length);
       await category.selectOption('');await day.selectOption('');
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await nav.locator('button').nth(1).click();
+      const anchors=await page.locator('.result-card .match-location').evaluateAll(nodes=>nodes.map(a=>[a.closest('.result-card').dataset.matchId,a.getAttribute('href')]));
+      assert.equal(anchors.length,145);
+      for(const [id,url] of anchors){
+        const m=snapshot.matches.find(m=>m.id===id);
+        const pitch=snapshot.pitches.find(p=>p.id===m.pitch_id);
+        assert.equal(url,officialMap[pitch.venue_id],id);
+      }
     }
     assert.deepEqual(errors,[]);
     await page.close();

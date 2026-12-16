@@ -1309,8 +1309,8 @@ function renderVenueDirectory(){
    heading.append(title,link(words[1],url,'venue-directions'));card.append(heading);
    for(const {field,rows:matches} of fields){
     const details=el('details','');details.className='venue-field';details.dataset.pitchId=field.id;details.open=openVenuePitches.has(field.id);
-    details.ontoggle=()=>{if(details.open)openVenuePitches.add(field.id);else openVenuePitches.delete(field.id)};
-    const summary=el('summary',''),name=el('span','');name.className='venue-field-name';name.append(el('strong',field.name));
+    
+    const summary=el('summary',''),name=el('span','');summary.addEventListener('click',()=>{if(details.open)openVenuePitches.delete(field.id);else openVenuePitches.add(field.id)});name.className='venue-field-name';name.append(el('strong',field.name));
     if(field.formats?.length)name.append(el('small',field.formats.map(n=>'F'+n).join(' · ')));
     const count=el('span',plural(matches.length,4,5));count.className='venue-match-count';
     const arrow=el('span','›');arrow.className='venue-chevron';arrow.setAttribute('aria-hidden','true');

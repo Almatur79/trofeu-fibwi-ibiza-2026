@@ -185,7 +185,9 @@ def main():
 if __name__=='__main__':
     try:
         main()
-    except CheckFailed as error:
-        raise SystemExit(str(error)) from None
     except Exception as error:
-        raise SystemExit('Falló la prueba HTTPS: '+type(error).__name__) from None
+        # Only fixed verifier messages and exception types enter runner annotations.
+        message=str(error) if isinstance(error,CheckFailed) else 'Falló la prueba HTTPS: '+type(error).__name__
+        if os.environ.get('GITHUB_ACTIONS')=='true':
+            print('::error::'+message.replace('%','%25').replace('\r','%0D').replace('\n','%0A'),flush=True)
+        raise SystemExit(message) from None

@@ -24,7 +24,7 @@ LOCAL_PREFIX='127.0.0.1:55432/'
 RPC='/sandbox/rest/v1/rpc/'
 
 
-def run(database):
+def run(database,verify_panel=False):
     if not re.fullmatch(r'trofeu_cert_nueve_campos(?:_[a-z0-9_]+)?',database):
         raise ValueError('Usa una base desechable local de certificación.')
     local=LOCAL_PREFIX+database
@@ -232,6 +232,68 @@ def run(database):
                               'reenvios_tras_reautenticacion':11,'goles_persistidos':11,'tarjetas_persistidas':9,
                               'actas_cerradas':9,'conflictos_revision_admin_409':1,
                               'autoria_y_auditoria_verificadas':True,'segundos':round(time.monotonic()-began,2)}))
+            if verify_panel:
+                import base64
+                from io import BytesIO
+
+                from PIL import Image
+
+                admin_token=sessions[admins[0]]
+                field_token=sessions[operators[0]]
+                superintendent=str(uuid4())
+                with psycopg.connect('postgresql://postgres@'+local) as db:
+                    db.execute('insert into auth.users(id) values (%s)',(superintendent,))
+                    db.execute("insert into public.user_roles(user_id,role) values (%s,'superadmin')",(superintendent,))
+                accounts[superintendent+'@ensayo.test']=superintendent
+                super_token=sign_in(superintendent)
+                assignment_path='/sandbox/rest/v1/field_assignments'
+                assert len(call(assignment_path,admin_token))==len(call(assignment_path,super_token))==9
+                assert len(call(assignment_path,field_token))==1
+                fixtures=lambda: [(r['id'],r['kickoff_at'],r['pitch_id']) for r in call('/api/publico')['matches']]
+                schedule_before=fixtures()
+                incident_path='/api/organizacion/incidencias'
+                proposal={'pitch':'putxet-1','start':600,'end':660,'description':'Ensayo aislado de incidencias'}
+                call(incident_path,field_token,{**proposal,'pitch':'putxet-2'},403)
+                call(incident_path,admin_token,{**proposal,'end':599},422)
+                with ThreadPoolExecutor(2) as pool:
+                    registered,replayed_incident=pool.map(lambda _:call(incident_path,admin_token,proposal),range(2))
+                assert registered==replayed_incident
+                assert [row['id'] for row in call(incident_path,super_token)]==[registered['id']]
+
+                def kit(color):
+                    image=BytesIO()
+                    Image.new('RGB',(90,140),color).save(image,format='PNG')
+                    return 'data:image/png;base64,'+base64.b64encode(image.getvalue()).decode()
+
+                team=games[0][2]
+                kit_path='/api/equipaciones'
+                kit_url=kit_path+'?team='+team
+                before=call(kit_url,admin_token)
+                initial={'team':team,'revision':before['revision'],'home_kit_url':kit('yellow'),'away_kit_url':kit('blue')}
+                call(kit_path,field_token,initial,403)
+                first=call(kit_path,admin_token,initial)
+                assert call(kit_url,admin_token)==first and first['home_kit_url']!=first['away_kit_url']
+                updated={**initial,'home_kit_url':initial['away_kit_url'],'away_kit_url':initial['home_kit_url'],'revision':first['revision']}
+                second=call(kit_path,super_token,updated)
+                assert second['home_kit_url']==first['away_kit_url'] and second['away_kit_url']==first['home_kit_url']
+                call(kit_path,admin_token,updated,409)
+                removed=call(kit_path,admin_token,{**initial,'revision':second['revision'],'home_kit_url':None,'away_kit_url':None})
+                assert call(kit_url,admin_token)==removed and removed['home_kit_url'] is None and removed['away_kit_url'] is None
+
+                path=RPC+'adjudicate_match'
+                resolution={'p_match_id':mid,'p_updated_at':match_revision(mid,admin_token),
+                            'cause':'incomparecencia','loser':'away','reference':'RES-ENSAYO-01'}
+                call(path,field_token,resolution,403)
+                applied=call(path,admin_token,resolution)
+                assert (applied['status'],applied['home_score'],applied['away_score'])==('finished',3,0)
+                call(path,super_token,resolution,409)
+                assert fixtures()==schedule_before
+                with psycopg.connect('postgresql://postgres@'+local) as db:
+                    assert db.execute('select actor::text from trofeu_private.corrections where match_id=%s and reason=%s',
+                                      (mid,'incomparecencia · RES-ENSAYO-01')).fetchall()==[(admins[0],)]
+                print(json.dumps({'ensayo':'panel privado','incidencias':1,'equipaciones_subidas_sustituidas_y_retiradas':2,
+                                  'resoluciones_auditadas':1,'rechazos':5,'calendario_intacto':True}))
+
         finally:
             server.shutdown()
             thread.join()
@@ -240,4 +302,6 @@ def run(database):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--database',default='trofeu_cert_nueve_campos')
-    run(parser.parse_args().database)
+    parser.add_argument('--verify-panel',action='store_true')
+    args=parser.parse_args()
+    run(args.database,args.verify_panel)

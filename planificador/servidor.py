@@ -372,6 +372,11 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(422,'Incidencia inválida.')
             if user['role'] not in SPORT and pitch not in fields:
                 raise ApiError(403,'Ese terreno no está asignado a tu cuenta.')
+            existing=db.execute('''select id from incidents
+                where actor=? and pitch=? and starts=? and ends=? and description=?
+                order by id limit 1''',(user['id'],pitch,start,end,description.strip())).fetchone()
+            if existing:
+                return existing
             result=db.execute('insert into incidents(actor,pitch,starts,ends,description) values (?,?,?,?,?) returning id',
                               (user['id'],pitch,start,end,description.strip())).fetchone()
             self.audit(db,user,'Incidencia · '+pitch)

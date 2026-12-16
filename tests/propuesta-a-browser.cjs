@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
 const demo = require('../docs/certificacion/calendario-oficial/integracion.json');
@@ -19,7 +19,7 @@ const snapshot = {
   groups: [],
   matchCount: demo.partidos.length
 };
-const assets = new Set(['/planner-core.js', '/planner-ui.js', '/lib/acta-pendiente.mjs']);
+const assets = new Set(['/planner-core.js', '/planner-ui.js', '/lib/acta-pendiente.mjs', '/lib/kit-image.mjs']);
 const fixture = { ...snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group'),
   status:'live', scoring_mode:'events', home_score:1, away_score:0, home_fair_play:0, away_fair_play:0 };
 const liveMatch = snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group' && match.category_id==='u10');
@@ -43,6 +43,12 @@ const demoSquadTeam=u9.find(team=>team.name==='PE Sant Jordi');
 const demoNext=snapshot.matches.find(match=>match.id==='u9-sf2');
 Object.assign(demoNext,{home_team_id:demoSquadTeam.id,away_team_id:u9[2].id});
 const localIdentity = { admin:'admin-ficticio', field_operator:'operador-ficticio' };
+const kits = new Map(), incidents = [], rulings = [], starts = [];
+const readBody = async request=>{
+  const chunks=[];
+  for await (const chunk of request) chunks.push(chunk);
+  return JSON.parse(Buffer.concat(chunks).toString());
+};
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const { pathname } = url;
@@ -75,9 +81,26 @@ const server = http.createServer(async (request, response) => {
     const role = request.headers.authorization?.slice(7);
     json([{ role, user_id:localIdentity[role] }]);
   } else if (pathname === '/sandbox/rest/v1/field_assignments') {
-    json([{ pitch_id:'kiko1' }]);
+    json(request.headers.authorization==='Bearer field_operator'?[{ pitch_id:'kiko1' }]:snapshot.pitches.map((p,i)=>({pitch_id:p.id,user_id:'id-interno-'+i})));
   } else if (pathname === '/sandbox/rest/v1/matches') {
-    json([snapshot.matches.find(match=>match.id===url.searchParams.get('id')?.slice(3) && match.id!==fixture.id) || fixture]);
+    if(request.method==='PATCH'){starts.push(await readBody(request));return json([{}]);}
+    const match=snapshot.matches.find(match=>match.id===url.searchParams.get('id')?.slice(3) && match.id!==fixture.id) || fixture;
+    json([{scoring_mode:'manual',updated_at:'2026-12-15T12:00:00Z',...match,...(match.id==='oficial-083'?{status:'scheduled',home_score:null,away_score:null}:{})}]);
+  } else if (pathname === '/api/equipaciones') {
+    if(request.method==='POST'){
+      const body=await readBody(request);
+      kits.set(body.team,{...body,revision:String((Number(body.revision)||0)+1)});
+      return json(kits.get(body.team));
+    }
+    json(kits.get(url.searchParams.get('team'))||{home_kit_url:null,away_kit_url:null,revision:null});
+  } else if (pathname === '/api/organizacion/incidencias') {
+    if(request.method==='POST'){
+      const body=await readBody(request);incidents.push({...body,starts:body.start,ends:body.end});
+      return json({id:incidents.length});
+    }
+    json(incidents);
+  } else if (pathname.endsWith('/adjudicate_match')) {
+    rulings.push(await readBody(request));json({});
   } else if (pathname.endsWith('/can_manage_match')) {
     json(true);
   } else if (pathname.startsWith('/sandbox/rest/v1/') || pathname.startsWith('/api/')) {
@@ -89,6 +112,7 @@ const server = http.createServer(async (request, response) => {
 
 async function verify(browser, width, height, output) {
   const page = await browser.newPage({ viewport: { width, height }, isMobile: width < 720, hasTouch: width < 720 });
+  page.setDefaultTimeout(9000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*', route => route.request().url().startsWith('http://127.0.0.1:') ? route.continue() : route.abort());
@@ -312,15 +336,103 @@ async function verify(browser, width, height, output) {
   await filter.getByRole('combobox',{name:'Categoría',exact:true}).selectOption('u11');
   await filter.getByRole('combobox',{name:'Campo',exact:true}).selectOption('kiko1');
   assert(await page.getByLabel('Partido para gestionar en directo').locator('option').count()>0);
-  for(const name of ['Clasificaciones y eliminatorias','Responsables de campo','Incidencias de campo','Equipaciones','Comité de competición']){
+  const visible=page.locator('.private-section:visible');
+  const screenshotSection=async name=>{
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(output)await visible.screenshot({path:path.join(output,width+'-admin-'+name+'.jpg'),quality:86,style:'#nav{visibility:hidden}'});
+  };
+  const open=async name=>{
     await privateNav.getByRole('button',{name,exact:true}).click();
-    assert.equal(await page.locator('.private-section:visible').count(),1);
+    assert.equal(await visible.count(),1);
+  };
+  const clickConfirm=async(button,accept,message)=>{
+    await Promise.all([page.waitForEvent('dialog').then(async dialog=>{
+      assert(dialog.message().includes(message));
+      await (accept?dialog.accept():dialog.dismiss());
+    }),button.click()]);
+  };
+  const start=visible.getByRole('button',{name:'Iniciar partido',exact:true});
+  if(await start.count()===0){
+    const select=visible.getByLabel('Partido para gestionar en directo');
+    await select.selectOption('oficial-083');
   }
-  assert(await page.getByRole('button',{name:'Registrar resolución del Comité'}).isVisible());
-  await privateNav.getByRole('button',{name:'Control de competición',exact:true}).click();
-
-  await page.locator('.organization').scrollIntoViewIfNeeded();
-  await screenshot('direccion');
+  await start.waitFor();
+  const before=starts.length;
+  await clickConfirm(start,false,'0–0');await start.waitFor();
+  assert.equal(starts.length,before);
+  await screenshotSection('control');
+  await clickConfirm(start,true,'0–0');await visible.getByText('Operación guardada.').waitFor();
+  assert.equal(starts.length,before+1);
+  await open('Clasificaciones y eliminatorias');
+  await visible.getByLabel('Categoría').selectOption('cadete');
+  assert(await visible.getByText('Sin partidos disputados',{exact:true}).isVisible());
+  await screenshotSection('clasificaciones');
+  await open('Responsables de campo');
+  await visible.getByText('Responsable de Kiko Serra 1',{exact:true}).waitFor();
+  assert.equal(await visible.locator('article').count(),9);
+  assert(!(await visible.innerText()).includes('id-interno'));
+  await screenshotSection('responsables');
+  await open('Incidencias de campo');
+  await visible.getByLabel('Campo',{exact:true}).selectOption('kiko1');
+  await visible.getByLabel('Fecha',{exact:true}).selectOption('2');
+  await visible.getByLabel('Hora de inicio').fill('12:00');
+  await visible.getByLabel('Hora de finalización').fill('11:00');
+  await visible.getByLabel('Descripción').fill('Ensayo sin impacto en el calendario');
+  const incident=visible.getByRole('button',{name:'Registrar incidencia'});
+  const ni=incidents.length;
+  await incident.click();await visible.getByText('Revisa los campos y las horas.').waitFor();
+  await visible.getByLabel('Hora de finalización').fill('13:00');
+  await screenshotSection('incidencias');
+  await clickConfirm(incident,false,'calendario oficial');
+  assert.equal(incidents.length,ni);
+  await clickConfirm(incident,true,'calendario oficial');await visible.getByText('Incidencia registrada.',{exact:true}).waitFor();
+  assert.equal(incidents.length,ni+1);incidents.pop();
+  await open('Equipaciones');
+  const kitSave=visible.getByRole('button',{name:'Guardar equipaciones'});
+  const image=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=80;canvas.height=120;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#ffcc22';ctx.fillRect(0,0,80,120);
+    const first=canvas.toDataURL();ctx.fillStyle='#304899';ctx.fillRect(0,0,80,120);
+    return [first,canvas.toDataURL()].map(url=>url.split(',')[1]);
+  });
+  const put=async(i,color)=>{
+    const card=visible.locator('.private-card').nth(i);
+    const buffer=Buffer.from(image[color],'base64');
+    await card.locator('input[type=file]').setInputFiles({name:'ensayo.png',mimeType:'image/png',buffer});
+    await card.getByRole('button',{name:'Sustituir imagen'}).waitFor();
+    await page.waitForFunction(()=>!document.querySelector('.private-section:not([hidden]) button[type=submit]').disabled);
+  };
+  await visible.getByText('Sin imagen',{exact:true}).first().waitFor();
+  await put(0,0);await put(1,1);
+  await kitSave.click();await visible.getByText('Equipaciones guardadas.').waitFor();
+  const kitKey=await visible.getByLabel('Equipo',{exact:true}).inputValue();
+  const saved=kits.get(kitKey);
+  assert(saved.home_kit_url&&saved.away_kit_url&&saved.home_kit_url!==saved.away_kit_url);
+  const teamSelect=visible.getByLabel('Equipo',{exact:true});
+  await teamSelect.selectOption({index:1});await visible.getByText('Sin imagen',{exact:true}).first().waitFor();
+  await teamSelect.selectOption(kitKey);await visible.locator('.kit-admin-preview img').last().waitFor();
+  await screenshotSection('equipaciones');
+  await put(0,1);await put(1,0);await kitSave.click();await visible.getByText('Equipaciones guardadas.').waitFor();
+  assert.equal(kits.get(kitKey).home_kit_url,saved.away_kit_url);
+  assert.equal(kits.get(kitKey).away_kit_url,saved.home_kit_url);
+  const firstRemove=visible.getByRole('button',{name:'Quitar imagen'}).first();
+  await clickConfirm(firstRemove,false,'imagen guardada');assert.equal(await visible.locator('.kit-admin-preview img').count(),2);
+  for(let i=0;i<2;i++){await clickConfirm(visible.getByRole('button',{name:'Quitar imagen'}).first(),true,'imagen guardada');}
+  await kitSave.click();await visible.getByText('Equipaciones guardadas.').waitFor();
+  assert.equal(kits.get(kitKey).home_kit_url,null);assert.equal(kits.get(kitKey).away_kit_url,null);kits.delete(kitKey);
+  await open('Comité de competición');
+  const cause=visible.getByLabel('Causa'),side=visible.getByLabel('Equipo afectado');
+  assert.equal(await cause.inputValue(),'');assert.equal(await side.inputValue(),'');
+  assert(!(await side.innerText()).includes('Visitante'));
+  await cause.selectOption('incomparecencia');await side.selectOption('away');
+  await visible.getByLabel('Referencia').fill('RES-ENSAYO-01');
+  await screenshotSection('comite');
+  const ruling=visible.getByRole('button',{name:'Registrar resolución del Comité'});
+  const nr=rulings.length;
+  await clickConfirm(ruling,false,'RES-ENSAYO-01');await ruling.waitFor();
+  assert.equal(rulings.length,nr);
+  await clickConfirm(ruling,true,'3–0');await visible.getByText('Resolución registrada.',{exact:true}).waitFor();
+  assert.equal(rulings.length,nr+1);assert.equal(rulings.at(-1).loser,'away');rulings.pop();
   assert.deepEqual(errors,[]);
   await page.close();
 }
@@ -414,11 +526,16 @@ async function verifyMore(browser,width,height,output){
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'});
     const check=process.env.TROFEU_TEST_MORE?verifyMore:verify;
-    await check(browser,390,844,output);
-    await check(browser,820,1180,output);
-    await check(browser,1440,1000,output);
+    for(const [w,h] of [[320,720],[375,812],[390,844],[430,932],[820,1180],[1440,1000]]){
+      if(process.env.TROFEU_ONLY_WIDTH && w!==Number(process.env.TROFEU_ONLY_WIDTH))continue;
+      await check(browser,w,h,output);
+      console.log('Chromium '+w+' px OK');
+    }
     if(process.env.TROFEU_BRACKET_SIMULATION)await verifyResolved(browser,process.env.TROFEU_BRACKET_SIMULATION,output);
-    console.log('3 recorridos Chromium, 5 idiomas, sin desbordamiento ni errores de JavaScript.');
+    if(process.env.TROFEU_WEBKIT){
+      const safari=await webkit.launch();
+      try{await verify(safari,390,844,null);console.log('WebKit 390 px OK');}finally{await safari.close();}
+    }
   } finally {
     if (browser) await browser.close();
     server.close();

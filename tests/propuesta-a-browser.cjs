@@ -115,6 +115,10 @@ const server = http.createServer(async (request, response) => {
   }
 });
 
+async function enterWelcome(page){
+  const welcome=page.locator('#tournament-welcome');
+  if(await welcome.isVisible())await welcome.locator('.welcome-enter').click();
+}
 async function verify(browser, width, height, output) {
   const page = await browser.newPage({ viewport: { width, height }, isMobile: width < 720, hasTouch: width < 720 });
   page.setDefaultTimeout(9000);
@@ -122,6 +126,7 @@ async function verify(browser, width, height, output) {
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*', route => route.request().url().startsWith('http://127.0.0.1:') ? route.continue() : route.abort());
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await enterWelcome(page);
   await page.waitForFunction(() => document.querySelector('#total-matches').textContent === '140');
   const nav = page.locator('#nav');
   const screenshot = async label => {
@@ -501,6 +506,7 @@ async function verifyResolved(browser, directory, output){
     const simulation=JSON.parse(fs.readFileSync(path.join(directory,branch+'.json'),'utf8'));
     await page.route('**/api/publico',route=>route.fulfill({json:{...snapshot,...simulation,groups:[]}}));
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await enterWelcome(page);
     await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='140');
     const nav=page.locator('#nav');
     await nav.getByRole('button',{name:'Más',exact:true}).click();
@@ -535,6 +541,7 @@ async function verifyMore(browser,width,height,output){
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await enterWelcome(page);
   await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='140');
   const nav=page.locator('#nav'),screen=page.locator('.more-screen');
   const more=name=>nav.getByRole('button',{name,exact:true});
@@ -586,6 +593,7 @@ async function verifyPrivateLocales(browser){
     page.setDefaultTimeout(9000);
     await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
+  await enterWelcome(page);
     await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='140');
     await page.locator('#language').selectOption(lang);
     await page.locator('#nav .nav-more').click();
@@ -604,6 +612,51 @@ async function verifyPrivateLocales(browser){
   }
 }
 
+async function verifyWelcome(browser, output){
+  for(const [width,height] of [[320,568],[390,844],[844,390],[1440,1000]]){
+    const page=await browser.newPage({viewport:{width,height},isMobile:width<720,hasTouch:width<720});
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
+    await page.goto('http://127.0.0.1:'+server.address().port+'/');
+    const welcome=page.locator('#tournament-welcome');
+    await welcome.waitFor({state:'visible'});
+    assert(await welcome.getByRole('button',{name:'Entrar al torneo'}).isVisible());
+    assert.equal(await welcome.locator('img').count(),5);
+    await page.waitForFunction(()=>[...document.querySelectorAll('#tournament-welcome img')].every(img=>img.complete&&img.naturalWidth>0));
+    const bounds=await welcome.evaluate(node=>{
+      const c=node.getBoundingClientRect(),button=node.querySelector('.welcome-enter').getBoundingClientRect();
+      return {viewport:window.innerWidth,overflow:node.scrollWidth>node.clientWidth,buttonFits:button.left>=c.left&&button.right<=c.right,buttonHeight:button.height};
+    });
+    assert.equal(bounds.overflow,false);
+    assert(bounds.buttonFits&&bounds.buttonHeight>=44);
+    if(output)await page.screenshot({path:path.join(output,width+'x'+height+'-bienvenida.jpg'),quality:92,animations:'disabled'});
+    for(const [locale,button] of [['ca','Accedeix al torneig'],['en','Enter the tournament'],['pt','Entrar no torneio'],['uz','Turnirga kirish'],['es','Entrar al torneo']]){
+      await welcome.locator('#welcome-language').selectOption(locale);
+      assert.equal(await welcome.locator('.welcome-enter').textContent(),button);
+      assert.equal(await page.locator('#language').inputValue(),locale);
+    }
+    await welcome.locator('.welcome-enter').click();
+    assert.equal(await welcome.isVisible(),false);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('trofeu-welcome-2026-v1')),'seen');
+    await page.locator('#nav').getByRole('button',{name:'Partidos',exact:true}).click();
+    assert(await page.locator('.match-card').count()>0);
+    await page.reload();
+    assert.equal(await welcome.isVisible(),false);
+    assert.deepEqual(errors,[]);
+    await page.close();
+    console.log('Bienvenida '+width+'x'+height+': marcas, idiomas, acceso y persistencia OK');
+  }
+  const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
+  await page.goto('http://127.0.0.1:'+server.address().port+'/');
+  await page.locator('#tournament-welcome').waitFor({state:'visible'});
+  assert.equal(await page.locator('.welcome-main').evaluate(e=>getComputedStyle(e).animationName),'none');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#tournament-welcome').isVisible(),false);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('trofeu-welcome-2026-v1')),'seen');
+  await page.close();
+}
 async function verifyCalendar145(browser){
   const calendar=require('../docs/certificacion/calendario-145/inventario.json');
   Object.assign(snapshot,{teams:calendar.equipos,matches:calendar.partidos.map(match=>({
@@ -622,6 +675,7 @@ async function verifyCalendar145(browser){
     page.on('pageerror',error=>errors.push(error.message));
     await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
+  await enterWelcome(page);
     await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='145');
     assert.equal(await page.locator('#total-teams').textContent(),'53');
     const nav=page.locator('#nav');
@@ -659,6 +713,7 @@ async function verifyCalendar145(browser){
   let browser;
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'});
+    if(process.env.TROFEU_WELCOME){await verifyWelcome(browser,output);return;}
     if(process.env.TROFEU_CALENDAR_145){await verifyCalendar145(browser);return;}
     const check=process.env.TROFEU_TEST_MORE?verifyMore:verify;
     for(const [w,h] of [[320,720],[375,812],[390,844],[430,932],[820,1180],[1440,1000]]){

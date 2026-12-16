@@ -1,14 +1,95 @@
 """Read-only, concurrent HTTPS certification using the eleven existing personal codes."""
+import base64
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import json
 import os
+import sys
 from threading import Barrier
 from urllib.parse import urlencode
 from urllib.request import build_opener
+from uuid import UUID
 
 from aprovisionar import APP_FIELDS, NoRedirect, PROFILE, RENDER, ROOT, RPC, CheckFailed, http, mask, require
 from certificar import close, session
+
+
+sys.path.insert(0,str(ROOT/'planificador'))
+from codigo_acceso import decode, encode
+
+
+def mask_strings(value):
+    if isinstance(value,str):
+        mask(value)
+    elif isinstance(value,list):
+        for entry in value:
+            mask_strings(entry)
+    elif isinstance(value,dict):
+        for entry in value.values():
+            mask_strings(entry)
+
+
+def config(raw):
+    invitation,separator,payload=raw.partition('\n')
+    invitation=invitation.strip()
+    mask(invitation)
+    require(separator and invitation and payload.strip(),'Se requiere la invitación seguida de cuentas.json.')
+    try:
+        rows=json.loads(payload)
+    except ValueError:
+        raise CheckFailed('El contenido de cuentas.json no es JSON válido.') from None
+    mask_strings(rows)
+    require(isinstance(rows,list) and len(rows)==11,'Se requieren once cuentas en la lista JSON.')
+    accounts=[]
+    registered=set()
+    for row in rows:
+        require(isinstance(row,dict) and row.get('role') in ('admin','field_operator'),'El perfil del JSON no es válido.')
+        pitch_id=row.get('pitch_id')
+        if row['role']=='field_operator':
+            require(isinstance(pitch_id,str),'Operador sin campo válido.')
+            pitch=APP_FIELDS.get(pitch_id,pitch_id)
+            require(pitch in APP_FIELDS.values(),'Campo ajeno al inventario autorizado.')
+        else:
+            require(pitch_id is None,'La administración general no debe tener un campo asignado.')
+            pitch=None
+        uid=row.get('user_id')
+        try:
+            if 'code' in row:
+                code=row['code']
+                email,password=decode(code)
+                code=code.strip()
+            else:
+                code=encode(row['email'],row['password'])
+                email,password=decode(code)
+            if uid is not None:
+                uid=str(UUID(uid))
+                require(uid not in registered,'Identificador repetido en cuentas.json.')
+                registered.add(uid)
+        except (ValueError,TypeError,KeyError,AttributeError):
+            raise CheckFailed('Código, identidad o credencial con formato inválido.') from None
+        for secret in (code,email,password,uid):
+            mask(secret)
+        require(row.get('email',email)==email and row.get('password',password)==password,
+                'El código no coincide con su identidad en cuentas.json.')
+        accounts.append({'code':code,'email':email,'uid':uid,'role':row['role'],'pitch':pitch})
+    fields=[a['pitch'] for a in accounts if a['role']=='field_operator']
+    require(len({a['email'].casefold() for a in accounts})==11 and len(fields)==9 and set(fields)==set(APP_FIELDS.values()),
+            'Se requieren once identidades distintas, nueve campos y dos administradores.')
+    return invitation,accounts
+
+
+def verify_identity(account,actor,role,token):
+    try:
+        encoded=token.split('.')[1]
+        claims=json.loads(base64.urlsafe_b64decode(encoded+'='*(-len(encoded)%4)))
+        email=claims['email']
+        if isinstance(email,str):
+            mask(email)
+        agrees=isinstance(email,str) and email.casefold()==account['email'].casefold() and claims.get('sub')==actor
+    except (ValueError,TypeError,KeyError,IndexError,AttributeError):
+        agrees=False
+    require(agrees and role==account['role'] and (account['uid'] is None or actor==account['uid']),
+            'La sesión no coincide con la identidad del archivo.')
 
 
 def compare(state):
@@ -43,34 +124,33 @@ def compare(state):
 
 
 def main():
-    values=os.environ.pop('TROFEU_PREPROD_145_TEST_INPUT','').splitlines()
-    for value in values:
-        mask(value)
-    require(len(values)==12 and all(values) and len(set(values[1:]))==11,
-            'Falta el secreto de prueba: invitación y once códigos personales distintos.')
-    invitation,*codes=values
+    invitation,accounts=config(os.environ.pop('TROFEU_PREPROD_145_TEST_INPUT',''))
     http(build_opener(NoRedirect()),RENDER,'/api/publico',status=401,stage='Acceso sin invitación')
     observer=session(invitation)
     picks=compare(http(observer,RENDER,'/api/publico',stage='Inventario HTTPS inicial'))
     barrier=Barrier(11,timeout=45)
 
-    def verify(code):
+    def verify(account):
         opener=session(invitation)
         auth=http(opener,RENDER,'/sandbox/auth/v1/token',headers={'Origin':RENDER},
-                  value={'code':code},stage='Autenticación real por código')
-        token=auth['access_token'];mask(token)
+                  value={'code':account['code']},stage='Autenticación real por código')
+        mask_strings(auth)
+        token=auth['access_token']
         actor=auth['user']['id'];mask(actor)
         headers={'Authorization':'Bearer '+token,'Origin':RENDER}
         try:
             roles=http(opener,RENDER,PROFILE,headers=headers,stage='Perfil real')
             require(len(roles)==1 and roles[0]['user_id']==actor,'Perfil inesperado.')
             role=roles[0]['role']
-            require(role in ('admin','field_operator'),'Se recibió un perfil ajeno al ensayo.')
+            # The protected profile call has already validated the bearer with the server.
+            verify_identity(account,actor,role,token)
             barrier.wait()
             assigned=http(opener,RENDER,'/sandbox/rest/v1/field_assignments',headers=headers,stage='Campos asignados')
             fields={row['pitch_id'] for row in assigned}
             require(fields<=picks.keys() and len(assigned)==len(fields)==(1 if role=='field_operator' else 9),
                     'Asignaciones incorrectas.')
+            if role=='field_operator':
+                require(fields=={account['pitch']},'El campo real no coincide con el archivo.')
             for pitch,mid in picks.items():
                 allowed=role=='admin' or pitch in fields
                 management=http(opener,RENDER,RPC,headers=headers,value={'p_match_id':mid},stage='Permiso de gestión')
@@ -93,7 +173,7 @@ def main():
             http(opener,RENDER,PROFILE,headers=headers,status=401,stage='Rechazar sesión cerrada')
 
     with ThreadPoolExecutor(max_workers=11) as pool:
-        results=list(pool.map(verify,codes))
+        results=list(pool.map(verify,accounts))
     require(len({actor for actor,_,_ in results})==11 and sum(role=='admin' for _,role,_ in results)==2 and
             {next(iter(fields)) for _,role,fields in results if role=='field_operator'}==set(picks),
             'Las identidades o la cobertura de campo no coinciden.')

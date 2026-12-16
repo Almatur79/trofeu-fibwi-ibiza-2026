@@ -4,7 +4,9 @@ El ensayo usa las cuentas y códigos existentes. Solo contacta el Render privado
 
 ## Acceso temporal
 
-En el entorno GitHub `cuentas-preproduccion` crear `TROFEU_PREPROD_145_TEST_INPUT` con doce líneas. La primera es la invitación privada de Render. Las once siguientes son los códigos personales existentes, uno por línea y en cualquier orden. Sin nombres, espacios adicionales ni etiquetas. El entorno admite exclusivamente la rama `trabajo/certificacion-interna`. Cada valor se enmascara por separado y las respuestas de autenticación no se imprimen.
+En el entorno GitHub `cuentas-preproduccion` crear `TROFEU_PREPROD_145_TEST_INPUT`. Pegar la invitación privada de Render en la primera línea, pulsar Intro y pegar el contenido completo del archivo descifrado `cuentas.json`, incluidos los corchetes. Se admite JSON en una sola línea o con sangría. Se admite el archivo de códigos y el exporte original que contiene correo y contraseña. El verificador deriva el código del segundo formato en memoria.
+
+El entorno admite exclusivamente la rama `trabajo/certificacion-interna`. El flujo enmascara por separado la invitación, los valores del JSON, los códigos derivados, las credenciales extraídas y los tokens de sesión. Antes de contactar con Render comprueba que haya once identidades distintas, dos administradores generales y un operador para cada campo. Después coteja rol, identidad autenticada y campo asignado. Los errores se registran sin los valores introducidos.
 
 El flujo se inicia con un cambio en `.github/cuentas-preproduccion/verificar-145.txt`. Tras guardar los resultados, eliminar exclusivamente `TROFEU_PREPROD_145_TEST_INPUT`. Las claves vigentes y los códigos originales se conservan.
 

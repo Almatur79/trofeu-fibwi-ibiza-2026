@@ -41,5 +41,13 @@
   "comprobacionHTTPS": "https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/49405456088/job/153655703593",
   "commitRender": "9ac15cae22c7bf5b0070390f18b952b229fa7cb0",
   "respaldoRestauradoAnterior": "https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/49399785353",
-  "revisionAutenticada": "Pendiente de acceso temporal para el inventario de 145"
+  "revisionAutenticada": {
+    "resultado": "superada",
+    "sesionesSimultaneas": 11,
+    "operadores": 9,
+    "administradores": 2,
+    "lecturasActaAjenaRechazadas": 72,
+    "partidosCotejadosAntesYDespues": 145,
+    "ejecucion": "https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/49873781734/job/153690735993"
+  }
 }

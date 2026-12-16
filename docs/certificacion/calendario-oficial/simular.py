@@ -34,6 +34,11 @@ def exercise(db,target,teams,groups,fixtures,expected):
     session = PostgresSession(db)
     starters = alojado.match_inventory(session)
     assert len(starters)==140
+    catalogue=alojado.pitch_catalog(session)
+    operational=alojado.operational_pitches(session,starters)
+    assert len(catalogue)>len(operational)==9
+    assert {field['id'] for field in operational}=={
+        'canto-0','putxet-1','putxet-2','kiko-1','kiko-2','antoni-0','josep-0','rafel-1','rafel-2'}
     results = {}
     regular = sorted(fixtures,key=lambda mid:fixtures[mid][2:4])
     for mid in regular:
@@ -79,7 +84,7 @@ def exercise(db,target,teams,groups,fixtures,expected):
         assert row['status']=='finished'
         assert (row['home_team_id'],row['away_team_id'])==(rows[mid]['home_team_id'],rows[mid]['away_team_id'])
         assert row['kickoff_at']==starters[mid]['kickoff_at'] and row['pitch_id']==starters[mid]['pitch_id']
-    return dict(rama=target,partidos_finalizados=len(persisted),equipos=len(teams),
+    return dict(rama=target,partidos_finalizados=len(persisted),equipos=len(teams),campos_operativos=len(operational),
                 cruces_sub11=len(expected),consolaciones_sub11=len(expected)-2,
                 coeficiente_determinante=decision['criterion'],clasificaciones=len(tables),
                 simulacion='Resultados ficticios sobre el inventario real. No certifica viabilidad horaria.')

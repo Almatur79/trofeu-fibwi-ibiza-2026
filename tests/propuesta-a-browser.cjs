@@ -14,12 +14,12 @@ const snapshot = {
   })),
   venues: [],
   pitches: demo.campos.map(field => ({
-    id: field.id_ensayo, name: field.etiqueta, venue_id: field.venue_id_ensayo, formats: [7]
+    id: field.id_ensayo, name: ({'Can Cantó':'Can Cantó · F11','Portmany':'Sant Antoni','Putxet 1':'Es Putxet 1','Putxet 2':'Es Putxet 2','Sant Josep':'Sant Josep · F11'})[field.etiqueta]||field.etiqueta, venue_id: field.venue_id_ensayo, formats: [7]
   })),
   groups: [],
   matchCount: demo.partidos.length
 };
-const assets = new Set(['/planner-core.js', '/planner-ui.js', '/lib/acta-pendiente.mjs', '/lib/kit-image.mjs']);
+const assets = new Set(['/planner-core.js', '/planner-ui.js', '/lib/acta-pendiente.mjs', '/lib/kit-image.mjs', '/planificador/interfaz.js']);
 const fixture = { ...snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group'),
   status:'live', scoring_mode:'events', home_score:1, away_score:0, home_fair_play:0, away_fair_play:0 };
 const liveMatch = snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group' && match.category_id==='u10');
@@ -86,6 +86,11 @@ const server = http.createServer(async (request, response) => {
     if(request.method==='PATCH'){starts.push(await readBody(request));return json([{}]);}
     const match=snapshot.matches.find(match=>match.id===url.searchParams.get('id')?.slice(3) && match.id!==fixture.id) || fixture;
     json([{scoring_mode:'manual',updated_at:'2026-12-15T12:00:00Z',...match,...(match.id==='oficial-083'?{status:'scheduled',home_score:null,away_score:null}:{})}]);
+  } else if (pathname === '/api/planificador/meta') {
+    json({fields:snapshot.pitches.map(p=>({id:p.id,label:p.name,site:p.venue_id})),
+      sites:{},categories:snapshot.categories,matches:{}});
+  } else if (pathname === '/api/planificador/state') {
+    json({book:{},locks:[],closures:[],conflicts:[],edit:false,sporting:false});
   } else if (pathname === '/api/equipaciones') {
     if(request.method==='POST'){
       const body=await readBody(request);
@@ -161,6 +166,13 @@ async function verify(browser, width, height, output) {
   assert.equal(await page.locator('.stats').isVisible(),false);
   assert.equal(await page.locator('.match-card').count(),140);
   const scope=page.locator('.match-filters');
+  const assertFields=async select=>{
+    assert.deepEqual((await select.locator('option').allTextContents()).filter(name=>
+      snapshot.pitches.some(p=>p.name===name)).sort(),snapshot.pitches.map(p=>p.name).sort());
+    const options=await select.locator('option').count();
+    assert.equal(options,9+(await select.locator('option[value=""]').count()));
+  };
+  await assertFields(scope.getByRole('combobox',{name:'Campo',exact:true}));
   await scope.getByRole('button',{name:'27 dic',exact:false}).click();
   await scope.getByRole('combobox',{name:'Categoría',exact:true}).selectOption(liveMatch.category_id);
   await scope.getByRole('combobox',{name:'Equipo',exact:true}).selectOption(liveMatch.home_team_id);
@@ -331,11 +343,22 @@ async function verify(browser, width, height, output) {
     'Incidencias de campo','Equipaciones','Comité de competición'
   ]);
   assert(await page.getByRole('button',{name:'Planificador',exact:true}).isVisible());
+  await page.getByRole('button',{name:'Planificador',exact:true}).click();
+  await page.locator('.planner-filters').waitFor();
+  await assertFields(page.locator('.planner-filters select').nth(2));
   const filter=page.locator('.private-filters:visible');
+  await assertFields(filter.getByRole('combobox',{name:'Campo',exact:true}));
   await filter.getByRole('combobox',{name:'Día',exact:true}).selectOption('2026-12-29');
   await filter.getByRole('combobox',{name:'Categoría',exact:true}).selectOption('u11');
   await filter.getByRole('combobox',{name:'Campo',exact:true}).selectOption('kiko1');
-  assert(await page.getByLabel('Partido para gestionar en directo').locator('option').count()>0);
+  const list=page.getByLabel('Partido para gestionar en directo');
+  const date=id=>Date.parse(snapshot.matches.find(m=>m.id===id).kickoff_at);
+  const kiko1=await list.locator('option').evaluateAll(options=>options.map(o=>o.value));
+  assert(kiko1.length>0&&kiko1.every((id,i)=>i===0||date(kiko1[i-1])<=date(id)));
+  await filter.getByRole('combobox',{name:'Campo',exact:true}).selectOption('kiko2');
+  const kiko2=await list.locator('option').evaluateAll(options=>options.map(o=>o.value));
+  assert(kiko2.length>0&&kiko2.every(id=>!kiko1.includes(id)));
+  await filter.getByRole('combobox',{name:'Campo',exact:true}).selectOption('kiko1');
   const visible=page.locator('.private-section:visible');
   const screenshotSection=async name=>{
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -360,6 +383,10 @@ async function verify(browser, width, height, output) {
   const before=starts.length;
   await clickConfirm(start,false,'0–0');await start.waitFor();
   assert.equal(starts.length,before);
+  const preview=visible.locator('.private-match-card');
+  assert.equal(await preview.locator('strong').count(),2);
+  assert.match(await preview.locator('.private-match-meta').innerText(),/29.*09:50.*Sub-11.*Grupo C.*Kiko Serra 1/);
+  assert.equal(await visible.locator('.private-score').innerText(),'Programado');
   await screenshotSection('control');
   await clickConfirm(start,true,'0–0');await visible.getByText('Operación guardada.').waitFor();
   assert.equal(starts.length,before+1);
@@ -370,9 +397,11 @@ async function verify(browser, width, height, output) {
   await open('Responsables de campo');
   await visible.getByText('Responsable de Kiko Serra 1',{exact:true}).waitFor();
   assert.equal(await visible.locator('article').count(),9);
+  assert(await visible.getByText('9 responsables asignados',{exact:true}).isVisible());
   assert(!(await visible.innerText()).includes('id-interno'));
   await screenshotSection('responsables');
   await open('Incidencias de campo');
+  await assertFields(visible.getByLabel('Campo',{exact:true}));
   await visible.getByLabel('Campo',{exact:true}).selectOption('kiko1');
   await visible.getByLabel('Fecha',{exact:true}).selectOption('2');
   await visible.getByLabel('Hora de inicio').fill('12:00');
@@ -421,6 +450,7 @@ async function verify(browser, width, height, output) {
   await kitSave.click();await visible.getByText('Equipaciones guardadas.').waitFor();
   assert.equal(kits.get(kitKey).home_kit_url,null);assert.equal(kits.get(kitKey).away_kit_url,null);kits.delete(kitKey);
   await open('Comité de competición');
+  await assertFields(visible.getByLabel('Campo',{exact:true}));
   const cause=visible.getByLabel('Causa'),side=visible.getByLabel('Equipo afectado');
   assert.equal(await cause.inputValue(),'');assert.equal(await side.inputValue(),'');
   assert(!(await side.innerText()).includes('Visitante'));
@@ -518,6 +548,35 @@ async function verifyMore(browser,width,height,output){
   await page.close();
 }
 
+async function verifyPrivateLocales(browser){
+  const words={
+    es:['Campo','9 responsables asignados'],ca:['Camp','9 responsables assignats'],
+    en:['Pitch','9 operators assigned'],pt:['Campo','9 responsáveis atribuídos'],
+    uz:['Maydon','9 nafar maydon mas’uli tayinlangan']
+  };
+  for(const [lang,[field,count]] of Object.entries(words)){
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    page.setDefaultTimeout(9000);
+    await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
+    await page.goto('http://127.0.0.1:'+server.address().port+'/');
+    await page.waitForFunction(()=>document.querySelector('#total-matches').textContent==='140');
+    await page.locator('#language').selectOption(lang);
+    await page.locator('#nav .nav-more').click();
+    await page.locator('#content button').last().click();
+    await page.getByLabel('Código personal').fill(localIdentity.admin);
+    await page.getByRole('button',{name:'Iniciar sesión'}).click();
+    const tabs=page.locator('.private-nav button');
+    const control=page.locator('.private-section:visible');
+    const pitch=control.getByRole('combobox',{name:field,exact:true});
+    await pitch.waitFor();
+    assert.equal(await pitch.locator('option').count(),10);
+    await tabs.nth(2).click();
+    await control.getByText(count,{exact:true}).waitFor();
+    await page.close();
+    console.log('Panel privado '+lang+' OK');
+  }
+}
+
 (async () => {
   const output = process.argv[2];
   if (output) fs.mkdirSync(output, {recursive:true});
@@ -531,6 +590,7 @@ async function verifyMore(browser,width,height,output){
       await check(browser,w,h,output);
       console.log('Chromium '+w+' px OK');
     }
+    if(process.env.TROFEU_PRIVATE_LOCALES)await verifyPrivateLocales(browser);
     if(process.env.TROFEU_BRACKET_SIMULATION)await verifyResolved(browser,process.env.TROFEU_BRACKET_SIMULATION,output);
     if(process.env.TROFEU_WEBKIT){
       const safari=await webkit.launch();

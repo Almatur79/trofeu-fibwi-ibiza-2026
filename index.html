@@ -186,6 +186,16 @@ body[data-tournament-page="11"] :is(footer,.published-content){display:none}
 .private-card .kit-file{position:absolute;width:1px;height:1px;min-height:0;opacity:0;pointer-events:none}
 body[data-tournament-page="11"] main{padding-bottom:calc(105px + env(safe-area-inset-bottom))}
 @media(max-width:520px){.private-panel .private-filters label:nth-child(2){grid-column:1/-1;grid-row:2}.private-grid{grid-template-columns:minmax(0,1fr)}}
+/* Keep native iOS time inputs while limiting their intrinsic content width. */
+.field-incident form,.field-incident .private-grid,.field-incident label{min-width:0;max-width:100%}
+.field-incident input[type=time]{display:block;inline-size:100%;min-inline-size:0;max-inline-size:100%}
+.field-incident input[type=time]::-webkit-date-and-time-value{min-width:0;text-align:start}
+.private-filters output,.private-match-meta{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.private-match-card{display:grid;gap:4px;padding:10px;margin-block:8px;background:#202d52;border-radius:8px}
+.private-match-card strong,.private-score{color:#ffdc6a}
+.private-match-card p{margin:0}
+.assignment-card{padding:9px;margin:0}
+.assignment-card p{margin:0}
 .private-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-block:8px}
 .private-filters label{display:grid;gap:3px;color:var(--muted);font-size:.84rem;min-width:0}
 .private-filters select{width:100%;min-width:0;margin:0}
@@ -488,6 +498,13 @@ const privateCopy={
 const privateText=()=>privateCopy[language.value]||privateCopy.es;
 const privateTeam=id=>data.categories.flatMap(c=>c.teams).find(t=>t.id===id)?.name||tr(8);
 const privateMatch=m=>[privateTeam(m.home_team_id),privateTeam(m.away_team_id)].join(' – ');
+const assignedWords={
+ es:n=>n+' '+(n===1?'responsable asignado':'responsables asignados'),
+ ca:n=>n+' '+(n===1?'responsable assignat':'responsables assignats'),
+ en:n=>n+' '+(n===1?'operator assigned':'operators assigned'),
+ pt:n=>n+' '+(n===1?'responsável atribuído':'responsáveis atribuídos'),
+ uz:n=>n+' nafar maydon mas’uli tayinlangan'
+};
 function adminView(roles){
  const labels=adminLabels(),role=roles[0]?.role,direction=!window.TROFEU_INTEGRATED||role!=='competition';
  const shell=el('div','');shell.className='private-panel';
@@ -1120,10 +1137,15 @@ function buildLive(host=area){
  const text=privateText();
  const box=el('section','');box.className='panel';host.append(box);box.append(el('h3','Gestión en directo · grupos y eliminatorias'));
  const pick=namedSelect('Partido para gestionar en directo'), detail=el('div',''), msg=el('p','');box.append(pick,msg,detail);pick.style.maxWidth='100%';
- const selector=privateMatchSelector(pick);box.insertBefore(selector.filters,pick);
+ const selector=privateMatchSelector(pick);box.insertBefore(selector.filters,pick);pick.after(selector.chosen);
  let working=false,queued=false;const token=()=>session.access_token;const query=()=>endpoint+'matches?id=eq.'+encodeURIComponent(pick.value);
  async function patch(m,body){let r=await fetch(endpoint+'matches?id=eq.'+encodeURIComponent(m.id)+'&updated_at=eq.'+encodeURIComponent(m.updated_at),{method:'PATCH',headers:{apikey:apiKey,Authorization:'Bearer '+token(),'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({...body,updated_at:new Date().toISOString()})});if(!r.ok||(await r.json()).length!==1)throw Error('Cambio rechazado o partido modificado.');}
- async function load(){if(working){queued=true;return}if(!session)return;queued=false;detail.replaceChildren();if(!pick.value){detail.append(el('p',matchLabels()[7]));return}working=true;pick.disabled=true;try{let [m]=await request(query(),'GET',undefined,token());if(!m)throw Error('Partido no encontrado');let c=data.categories.find(c=>c.id===m.category_id),name=id=>c.teams.find(t=>t.id===id)?.name||id;detail.append(el('h2',name(m.home_team_id)+' '+(m.home_score??'–')+' : '+(m.away_score??'–')+' '+name(m.away_team_id)),el('p','Estado: '+privateState(m.status)+' · Fair Play: '+(m.home_fair_play??0)+' / '+(m.away_fair_play??0)));
+ async function load(){if(working){queued=true;return}if(!session)return;queued=false;detail.replaceChildren();if(!pick.value){detail.append(el('p',matchLabels()[7]));return}working=true;pick.disabled=true;try{let [m]=await request(query(),'GET',undefined,token());if(!m)throw Error('Partido no encontrado');let c=data.categories.find(c=>c.id===m.category_id),name=id=>c.teams.find(t=>t.id===id)?.name||id;if(pick.value!==m.id)return;
+ selector.describe(m);
+ const score=m.status!=='scheduled'&&m.home_score!=null&&m.away_score!=null?m.home_score+' – '+m.away_score:'';
+ const result=el('p',[privateState(m.status),score].filter(Boolean).join(' · '));result.className='private-score';
+ detail.append(result);
+ if(score)detail.append(el('p','Fair Play: '+(m.home_fair_play??0)+' / '+(m.away_fair_play??0)));
  function action(label,fn){let b=el('button',label);detail.append(b);b.onclick=async()=>{if(working)return;working=true;pick.disabled=true;for(let x of detail.querySelectorAll('button'))x.disabled=true;try{if(await fn()===false)return;msg.textContent='Operación guardada.';await refresh();window.reloadManualEditor?.()}catch(e){msg.textContent=e.message+' · Comprueba el historial antes de repetir.'}finally{working=false;pick.disabled=false;await load()}};return b}
  if(m.scoring_mode==='manual'){if(m.status==='scheduled'&&m.home_score===null&&m.away_score===null)action(text[1],async()=>{if(!confirm(privateMatch(m)+'\n'+text[2]))return false;await patch(m,{scoring_mode:'events',status:'live',home_score:0,away_score:0,home_fair_play:0,away_fair_play:0})}).classList.add('private-action');else detail.append(el('p','Partido en modo manual con datos existentes.'));return}
  if(window.TROFEU_SANDBOX&&m.status==='finished'&&(!window.TROFEU_INTEGRATED||['admin','superadmin'].includes(session.role)))action('Reabrir para rectificar',async()=>{if(confirm('¿Reabrir el acta para rectificar?')){const reason=window.TROFEU_INTEGRATED?prompt('Motivo de la rectificación'):null;if(window.TROFEU_INTEGRATED&&!reason)return;await rpc('reopen_match_score',{p_match_id:m.id,p_updated_at:m.updated_at,p_reason:reason})}});
@@ -1139,42 +1161,52 @@ function buildLive(host=area){
 
 function privateMatchSelector(pick,allowedRows=null){
  const ui=adminLabels(),labels=matchLabels(),filters=el('div','');filters.className='private-filters';
- const chosen=el('output','');chosen.className='chosen-match';
- const selector={filters,onchange:null,row:null,replaceRows(rows){allowedRows=rows;fill()}};
+ const chosen=el('div','');chosen.className='private-match-card';chosen.setAttribute('aria-live','polite');
  const available=new Map();
+ function describe(m){
+  chosen.hidden=!m;chosen.replaceChildren();
+  if(!m)return;
+  const phase={semifinal:14,final:15,third_place:16,consolation:17}[m.phase];
+  const info=[m.kickoff_at?formatKickoff(m.kickoff_at):labels[19],data.categories.find(c=>c.id===m.category_id)?.name,
+   phase?labels[phase]:m.group_name?tr(7)+' '+m.group_name:tr(7),pitches.find(p=>p.id===m.pitch_id)?.name||m.venue];
+  const meta=el('p',info.filter(Boolean).join(' · '));meta.className='private-match-meta';
+  chosen.append(el('strong',privateTeam(m.home_team_id)),el('strong',privateTeam(m.away_team_id)),meta);
+ }
+ const selector={filters,chosen,describe,onchange:null,row:null,replaceRows(rows){allowedRows=rows;fill()}};
  function changed(){
   selector.row=available.get(pick.value)||null;
-  chosen.textContent=selector.row?privateMatch(selector.row):'';
+  if(allowedRows===null)describe(selector.row);
   selector.onchange?.();
  }
  pick.addEventListener('change',changed);
  const options=(label,all,rows)=>{
-  const select=namedSelect(label),wrap=el('label',label);
+  const select=namedSelect(label),wrap=el('label',label),selection=el('output','');
+  selection.className='selected-category';
   select.add(new Option(all,''));
   for(const [id,name] of rows)select.add(new Option(name,id));
-  wrap.append(select);filters.append(wrap);select.onchange=fill;return select;
+  wrap.append(select,selection);filters.append(wrap);select.onchange=fill;return select;
  };
  const day=options(ui[13],labels[0],tournamentDays.map(date=>[date,date.slice(-2)]));
  const category=options(tr(27),labels[1],data.categories.map(c=>[c.id,c.name]));
- const field=options(labels[4],labels[3],pitches.map(p=>[p.id,p.name]));
- const categoryText=el('output','');categoryText.className='selected-category';
- category.after(categoryText);filters.append(chosen);
- chosen.style.gridColumn='1/-1';
+ const field=options(labels[4],labels[3],[]);
  function fill(){
-  const previous=pick.value;
+  const previous=pick.value,fieldBefore=field.value;
+  const permitted=allowedRows===null?null:new Set(allowedRows.map(m=>m.pitch_id));
+  field.replaceChildren(new Option(labels[3],''),...pitches.filter(p=>!permitted||permitted.has(p.id)).map(p=>new Option(p.name,p.id)));
+  if([...field.options].some(o=>o.value===fieldBefore))field.value=fieldBefore;
+  for(const select of [day,category,field])select.nextElementSibling.textContent=select.value?select.selectedOptions[0].textContent:'';
   pick.replaceChildren();available.clear();
-  categoryText.textContent=category.value?category.selectedOptions[0].textContent:'';
-  for(const c of data.categories){
-   if(category.value&&category.value!==c.id)continue;
-   const teams=new Map(c.teams.map(t=>[t.id,t.name]));
-   for(const m of (allowedRows?allowedRows.filter(row=>row.category_id===c.id):c.serverRows||[])){
-    if(!m.home_team_id||!m.away_team_id||(field.value&&field.value!==m.pitch_id))continue;
-    if(day.value&&(!m.kickoff_at||madridDay.format(new Date(m.kickoff_at))!==day.value))continue;
-    available.set(m.id,m);
-    pick.add(new Option(teams.get(m.home_team_id)+' – '+teams.get(m.away_team_id)+' · '+c.name,m.id));
-   }
+  const inputs=allowedRows??data.categories.flatMap(c=>c.serverRows||[]);
+  const time=m=>m.kickoff_at?Date.parse(m.kickoff_at):Infinity;
+  for(const m of [...inputs].sort((a,b)=>time(a)-time(b)||a.id.localeCompare(b.id))){
+   if(category.value&&category.value!==m.category_id)continue;
+   if(!m.home_team_id||!m.away_team_id||(field.value&&field.value!==m.pitch_id))continue;
+   if(day.value&&(!m.kickoff_at||madridDay.format(new Date(m.kickoff_at))!==day.value))continue;
+   available.set(m.id,m);
+   const kickoff=m.kickoff_at?formatKickoff(m.kickoff_at):labels[19];
+   pick.add(new Option(kickoff+' · '+privateMatch(m),m.id));
   }
-  if([...pick.options].some(option=>option.value===previous))pick.value=previous;
+  if(available.has(previous))pick.value=previous;
   changed();
  }
  fill();return selector;
@@ -1263,7 +1295,7 @@ function buildCommitteeRuling(host){
  for(const [id,index] of [['incomparecencia',33],['equipacion',34],['inferioridad',35]])cause.add(new Option(text[index],id));
  cause.required=side.required=reference.required=true;reference.minLength=5;reference.maxLength=260;
  const save=el('button',text[31]);save.className='private-action';save.type='submit';
- section.append(selector.filters,labeled(tr(1),pick),labeled(text[28],cause),labeled(text[29],side),labeled(text[30],reference),save,message);
+ section.append(selector.filters,labeled(tr(1),pick),selector.chosen,labeled(text[28],cause),labeled(text[29],side),labeled(text[30],reference),save,message);
  function reset(){
   const m=selector.row;cause.value='';side.replaceChildren(new Option(text[0],''));
   if(m)for(const id of ['home','away'])side.add(new Option(privateTeam(m[id+'_team_id']),id));
@@ -1308,10 +1340,10 @@ function buildAssignments(roles,host=area){
    rows.sort((a,b)=>(field(a.pitch_id)?.name||'').localeCompare(field(b.pitch_id)?.name||'',language.value,{numeric:true}));
    for(const a of rows){
     const p=field(a.pitch_id);if(!p)continue;
-    const card=el('article','');card.className='private-card';
+    const card=el('article','');card.className='private-card assignment-card';
     card.append(el('h3',p.name),el('p',text[6]+' '+p.name));list.append(card);
    }
-   msg.textContent=String(rows.length);
+   msg.textContent=(assignedWords[language.value]||assignedWords.es)(list.childElementCount);
   }catch{msg.textContent=text[7]}
  }
  load();

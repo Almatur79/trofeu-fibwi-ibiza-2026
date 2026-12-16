@@ -226,7 +226,7 @@ class Handler(BaseHTTPRequestHandler):
                 catalogue[kind]=[json.loads(row['payload']) for row in
                     db.execute('select payload from catalog where kind=? order by id',(kind,))]
             if self.server.integrated:
-                catalogue['pitches']=alojado.pitch_catalog(db)
+                catalogue['pitches']=alojado.operational_pitches(db,matches)
                 catalogue['teams']=[dict(row) for row in db.execute(
                     'select id,name,category_id,group_name,crest_url,photo_url from public.teams order by id')]
                 if db.execute("select to_regclass('trofeu_private.team_crests') as installed").fetchone()['installed']:
@@ -1240,8 +1240,19 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(403,'El calendario interno requiere un rol deportivo.')
             if self.server.integrated:
                 with connect(self.server.db_path) as db:
-                    return self.json(metadata(alojado.match_inventory(db),{row['id']:row for row in
-                        db.execute('select id,name from public.teams')}))
+                    inventory=alojado.match_inventory(db)
+                    result=metadata(inventory,{row['id']:row for row in db.execute('select id,name from public.teams')})
+                    fields=alojado.operational_pitches(db,inventory)
+                    if user['role']=='field_operator':
+                        assigned=self.assigned_fields(db,user)
+                        fields=[field for field in fields if field['id'] in assigned]
+                    result['fields']=[
+                        {'id':field['id'],'label':field['name'],'site':field['venue_id'],
+                         'pitch':int(field['id'].rsplit('-',1)[1])} for field in fields
+                    ]
+                    sites={field['site'] for field in result['fields']}
+                    result['sites']={site:name for site,name in result['sites'].items() if site in sites}
+                    return self.json(result)
             return self.json(metadata())
         if method=='POST' and path=='/api/planificador/change':
             return self.change()
@@ -1375,7 +1386,7 @@ class Handler(BaseHTTPRequestHandler):
                     if self.server.integrated:
                         alojado.add_revisions(db,matches)
                 if table=='pitches' and self.server.integrated:
-                    catalog=alojado.pitch_catalog(db)
+                    catalog=alojado.operational_pitches(db,alojado.match_inventory(db))
                 elif table in ('categories','teams','venues','pitches'):
                     catalog=[json.loads(r['payload']) for r in
                              db.execute('select payload from catalog where kind=? order by id',(table,))]

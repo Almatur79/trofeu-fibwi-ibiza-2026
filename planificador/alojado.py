@@ -26,6 +26,15 @@ def pitch_catalog(db):
         if row['id'] in PITCHES]
 
 
+def operational_pitches(db, fixtures):
+    """Expose the pitches in the installed schedule without changing the historical catalogue."""
+    used = {match['pitch_id'] for match in fixtures.values() if match.get('pitch_id')}
+    catalogue = pitch_catalog(db)
+    if not used or supports_historical_schedule(fixtures):
+        return catalogue
+    return [pitch for pitch in catalogue if pitch['id'] in used]
+
+
 def active_pitch(db,key):
     return key in PITCHES.values() and bool(db.execute(
         'select 1 from public.pitches where id=? and active', (hosted_pitch(key),)).fetchone())

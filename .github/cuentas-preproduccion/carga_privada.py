@@ -1,0 +1,107 @@
+"""Conservative HTTPS check for the Render private gateway, without sports writes."""
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from time import monotonic,sleep
+from urllib.error import HTTPError
+from urllib.request import build_opener
+
+from aprovisionar import CheckFailed, NoRedirect, PROFILE, RENDER, http, mask, require
+from certificar import close, session
+from verificar_145 import compare, encrypted_config, mask_strings
+
+
+def evidence(value):
+    encoded=json.dumps(value)
+    print(encoded,flush=True)
+    if os.environ.get('GITHUB_ACTIONS')=='true':
+        print('::notice::'+encoded,flush=True)
+
+
+def health():
+    began=monotonic()
+    with build_opener(NoRedirect()).open(RENDER+'/healthz',timeout=95) as response:
+        require(response.status==200 and response.headers.get('X-Trofeu-Gateway')=='private-v1',
+                'El servicio HTTPS no está atendido por la pasarela privada.')
+    return round((monotonic()-began)*1000,1)
+
+
+def denied():
+    http(build_opener(NoRedirect()),RENDER,'/api/publico',status=401,stage='Acceso al calendario sin invitación')
+
+
+def main():
+    first=health()
+    denied()
+    evidence({'pasarela_https':True,'primer_health_ms':first,'arranque_frio_controlado':False})
+    raw=os.environ.pop('TROFEU_PREPROD_145_TEST_INPUT','')
+    archive=os.environ.pop('TROFEU_PREPROD_145_GPG','')
+    invitation=os.environ.pop('TROFEU_GATEWAY_TEST_INVITATION','').strip()
+    operator=os.environ.pop('TROFEU_GATEWAY_TEST_CODE','').strip()
+    for item in (invitation,operator):
+        mask(item)
+    if raw and archive and not invitation:
+        invitation,accounts=encrypted_config(raw,archive)
+        operator=next(a['code'] for a in accounts if a['role']=='field_operator')
+    observer=session(invitation) if invitation else None
+
+    def snapshot():
+        return http(observer,RENDER,'/api/publico',stage='Calendario con invitación')
+
+    credentials=None
+    try:
+        if observer:
+            compare(snapshot())
+            denied()
+        if observer and operator:
+            auth=http(observer,RENDER,'/sandbox/auth/v1/token',headers={'Origin':RENDER},
+                      value={'code':operator},stage='Autenticación del operador')
+            mask_strings(auth)
+            credentials={'Authorization':'Bearer '+auth['access_token'],'Origin':RENDER}
+        # Only invited readers receive the cached snapshot. Stop on the first failure
+        # or on sustained degradation, and never write sports records in hosted preprod.
+        levels=((1,15),(2,20),(4,60)) if observer else ((1,60),)
+        for rate,seconds in levels:
+            observed=[];controls=[]
+            with ThreadPoolExecutor(max_workers=rate) as pool:
+                for tick in range(seconds):
+                    began=monotonic()
+                    def read(_):
+                        start=monotonic()
+                        if observer:
+                            value=snapshot()
+                            require(value['matchCount']==145 and len(value['teams'])==53,'Inventario diferente durante la carga.')
+                        else:
+                            denied()
+                        return (monotonic()-start)*1000
+                    futures=[pool.submit(read,i) for i in range(rate)]
+                    if credentials and tick%5==0:
+                        started=monotonic()
+                        profile=http(observer,RENDER,PROFILE,headers=credentials,stage='Lectura operativa durante la carga')
+                        require(len(profile)==1 and profile[0]['role']=='field_operator','Rol operativo inesperado.')
+                        controls.append((monotonic()-started)*1000)
+                    batch=[f.result() for f in futures]
+                    observed.extend(batch)
+                    require(len(observed)<8 or sum(ms>2000 for ms in observed[-8:])<4,
+                            'Carga interrumpida por degradación sostenida.')
+                    sleep(max(0,1-(monotonic()-began)))
+            evidence({'ruta':'calendario privado' if observer else 'denegacion sin invitacion',
+                'solicitudes':len(observed),'duracion_minima_s':seconds,
+                'p95_ms':round(sorted(observed)[(95*len(observed)+99)//100-1],1),
+                'controles_operativos':len(controls),'operacion_max_ms':round(max(controls),1) if controls else None})
+        if observer:
+            compare(snapshot())
+        denied()
+    finally:
+        if credentials:
+            close(observer,credentials)
+
+
+if __name__=='__main__':
+    try:
+        main()
+    except Exception as error:
+        message=str(error) if isinstance(error,CheckFailed) else (
+            f'Sonda HTTPS: HTTP {error.code}.' if isinstance(error,HTTPError) else 'Sonda HTTPS: '+type(error).__name__)
+        print('::error::'+message.replace('%','%25').replace('\r','%0D').replace('\n','%0A'),flush=True)
+        raise SystemExit(1) from None

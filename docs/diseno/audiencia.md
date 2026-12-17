@@ -12,7 +12,7 @@ Render Free usa almacenamiento efímero. Exportar al terminar cada jornada y ant
 
 - Dos pruebas SQLite con datos ficticios para deduplicación, separación de tráfico, picos, caducidad y ausencia de IP.
 - API HTTP en contenedor sin red. Administración y superadministración admitidas, cuatro roles denegados, anónimo 401 y exclusión mediante Global Privacy Control.
-- Nueve pruebas Go con detector de carreras, incluido acceso de escritura estadística voluntario de demostración y denegación del informe.
+- Diez pruebas Go con detector de carreras, incluido acceso de escritura estadística voluntario de demostración y denegación del informe.
 - Chromium móvil y escritorio con 72 sesiones ficticias, verificación de indicadores y descarga CSV.
 
 [Captura móvil](capturas/audiencia-movil.jpg) · [Captura escritorio](capturas/audiencia-escritorio.jpg)

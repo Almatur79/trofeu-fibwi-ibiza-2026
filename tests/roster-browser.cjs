@@ -54,8 +54,20 @@ mountRosterAdmin(document.querySelector('main'),{
   assert.equal(body.p_coaches[0].category_id,'u9');
   assert.equal('published' in body.p_players[0],false);
   console.log('1 recorrido Chromium móvil: montaje, descarga, rechazo por fila, confirmación y envío privado.');
+  await page.getByText('Importar varias plantillas (JSON)',{exact:true}).click();
+  const bulk=page.getByLabel('Lote de plantillas JSON');const bulkSave=page.getByRole('button',{name:'Guardar lote'});
+  const data={format:'trofeu-rosters-v1',teams:[{p_team:'u9-demo',p_category:'u9',p_players:[{team_id:'u9-demo',category_id:'u9',full_name:'Jugador ficticio',shirt_number:8}],p_coaches:[{team_id:'u9-demo',category_id:'u9',full_name:'Técnico ficticio',role:'Técnico'}]}]};
+  await bulk.setInputFiles({name:'lote.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await page.getByText('Lote validado: 1 equipos',{exact:true}).waitFor();assert.equal(await bulkSave.isDisabled(),true);
+  assert.equal((await page.evaluate(()=>window.importCalls)).length,1);
+  await page.getByRole('checkbox',{name:'Confirmo importar todos los equipos validados sin publicar'}).check();
+  await bulkSave.click();await page.getByText('Confirmados: 1 de 1 equipos.',{exact:false}).waitFor();
+  const calls=await page.evaluate(()=>window.importCalls);assert.equal(calls.length,2);assert.equal(calls[1][1].p_players[0].shirt_number,8);assert.equal(calls[1][1].p_coaches[0].role,'Técnico');
+  assert.equal('published' in calls[1][1].p_players[0],false);
+  console.log('1 recorrido Chromium móvil de carga masiva JSON con datos ficticios.');
  } finally {
   if(browser) await browser.close();
   server.close();
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});
+

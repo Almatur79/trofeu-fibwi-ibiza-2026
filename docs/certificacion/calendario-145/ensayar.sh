@@ -20,6 +20,10 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 SQL
 psql -v ON_ERROR_STOP=1 -d "$database" -f planificador/preproduccion/render/semilla-plantilla.sql >"$cluster/seed.log"
+if [[ ${TROFEU_CERT_CACHE:-} == 1 ]]; then
+    python docs/certificacion/operativa-final/ensayar_cache.py
+    exit
+fi
 psql -v ON_ERROR_STOP=1 -d "$database" -f fixes/team_kits_schema.sql >"$cluster/kits.log"
 createdb -T "$database" trofeu_cert_nueve_campos_panel
 python docs/certificacion/calendario-145/simular_145.py

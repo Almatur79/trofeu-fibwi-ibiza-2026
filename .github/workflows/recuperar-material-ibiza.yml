@@ -11,50 +11,40 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Obtener solo fuentes públicas
+      - name: Optimizar recursos originales del torneo
         run: |
-          mkdir -p "$RUNNER_TEMP/ibiza"
-          cd "$RUNNER_TEMP/ibiza"
-          curl -fLsS --max-time 25 'https://www.trofeuibiza.com/' -o inicio.html || true
-          curl -fLsS --max-time 25 'https://www.trofeuibiza.com/sitemap.xml' -o sitemap.xml || true
-          curl -fLsSG --max-time 25 'https://commons.wikimedia.org/w/api.php' -A 'TrofeuIbizaEditorial/1.0 (public photo attribution)' --data-urlencode action=query --data-urlencode generator=search --data-urlencode 'gsrsearch=Dalt Vila Ibiza filetype:bitmap' --data-urlencode gsrnamespace=6 --data-urlencode gsrlimit=7 --data-urlencode prop=imageinfo --data-urlencode 'iiprop=url|extmetadata' --data-urlencode iiurlwidth=768 --data-urlencode format=json -o commons.json || true
-          curl -fLsS --max-time 25 'https://www.trofeuibiza.com/acompanantes' -o acompanantes.html || true
+          python3 -m pip -q install Pillow==12.1.1
           python3 - <<'PY'
-          from pathlib import Path
-          import json,re
-          from html.parser import HTMLParser
-          def out(value):
-              print('::notice::'+json.dumps(value,ensure_ascii=False).replace('%','%25'),flush=True)
-          class Page(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.images=[]
-                  self.extra=[]
-              def handle_starttag(self,tag,attrs):
-                  attrs=dict(attrs)
-                  if tag=='img':
-                      m=re.search(r'/media/([^/]+)',attrs.get('src',''))
-                      if m:
-                          self.images.append([m[1],attrs.get('alt',''),attrs.get('width',''),attrs.get('height','')])
-              def handle_data(self,value):
-                  value=value.strip()
-                  if 0<len(value)<600 and re.search(r'descubre ibiza|tu participación|agua cristalina|aguas cristalinas|durante estas fechas|aeropuerto|la magia|organizan|tribuna sol|cofinanciado',value,re.I):
-                      self.extra.append(value)
-          for file in ('inicio.html','acompanantes.html'):
-              if not Path(file).exists():
-                  continue
-              source=Path(file).read_text()
-              page=Page()
-              page.feed(source)
-              out({'file':file,'text':list(dict.fromkeys(page.extra))[:20]})
-              out({'file':file,'images':page.images[-90:]})
-              matches=re.findall(r'"((?:https?://www.trofeuibiza.com)?/[a-z][a-z0-9-]+)"',source)
-              out({'file':file,'paths':list(dict.fromkeys(matches))[:45]})
-          if Path('commons.json').exists():
-              data=[]
-              for page in json.loads(Path('commons.json').read_text()).get('query',{}).get('pages',{}).values():
-                  image=page['imageinfo'][0]
-                  meta=image['extmetadata']
-                  data.append((page['title'],image['url'],image.get('thumburl'),meta.get('LicenseShortName',{}).get('value'),meta.get('Artist',{}).get('value','')[:300]))
-              out({'commons':data})
+          import base64, hashlib, io, json, urllib.request
+          from PIL import Image,ImageOps
+          filenames={
+              'marca':'311fade3d08043ed92e47d1507fc6c97',
+              'ultima-hora':'8a278b1885d64ec19f5b94acf657d16b',
+              'afb':'9cff583b2a044edd8ef4b7d8d16307a2',
+              'tribuna-sol':'ac3b4cf7e0534106badb9991f58cd2bb',
+              'veloviajes':'77e867c9e8d542d9b3a40eaf25a6926e',
+              'génova':'5c37aa6a788541a5b9d37f5de27db02b',
+              'dalt-vila':'233ecb61f4e8409c9c86745d40bbe6a4',
+          }
+          for name,identifier in filenames.items():
+              url=f'https://static.wixstatic.com/media/e7f2df_{identifier}~mv2.png'
+              with urllib.request.urlopen(url,timeout=15) as response:
+                  original=response.read(12*1024*1024)
+              image=ImageOps.exif_transpose(Image.open(io.BytesIO(original)))
+              if name=='dalt-vila':
+                  image.thumbnail((720,300))
+                  image=image.convert('RGB')
+              else:
+                  image=image.convert('RGBA')
+                  crop=image.getchannel('A').getbbox()
+                  if crop:
+                      image=image.crop(crop)
+                  image.thumbnail((310,180),Image.Resampling.LANCZOS)
+              asset=io.BytesIO()
+              image.save(asset,'WEBP',quality=72 if name=='dalt-vila' else 88,method=6)
+              data=asset.getvalue()
+              assert len(data)<40000
+              value={'key':name,'url':url,'dimensions':image.size,'sha256':hashlib.sha256(original).hexdigest(),
+                     'webp':base64.b64encode(data).decode()}
+              print('::notice::'+json.dumps(value),flush=True)
           PY

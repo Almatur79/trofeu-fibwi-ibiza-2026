@@ -26,3 +26,9 @@ El banner de Dalt Vila procede de la web oficial del torneo y mantiene su identi
 Chromium a 320, 390, 820 y 1440 px. Se verificaron 22 logotipos, sus filas y el orden de los medios y organizadores, las tres imágenes editoriales, los seis bloques, los cinco idiomas y la ausencia de desplazamiento horizontal. La pasarela superó nueve pruebas Go con detector de carreras, incluido el acceso de solo lectura al contenido editorial desde la demostración.
 
 Reproducción desde la raíz con `python3 tests/editorial_ibiza_browser.py`.
+
+## Resultado en preproducción
+
+Render dejó activo `dep-dchrhllbedkc73fuqok0` con el commit `858521c0cc6ace14edbd4cb6c1284b2fdae940cd`. El ensayo HTTPS de la demostración cotejó fila a fila 145 partidos, 53 equipos y nueve campos. Descargó el módulo, los nueve WebP editoriales y tres muestras de escudos y equipaciones. También comprobó que la invitación general sigue siendo necesaria y que la demostración rechaza la descarga de plantillas y la autenticación privada. Los tres destinos turísticos de la guía respondieron HTTP 200.
+
+[Comprobación HTTPS](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/50031472875/job/154230058231) · [Patrocinadores en móvil](capturas/patrocinadores-22-movil.jpg) · [Descubre Ibiza en móvil](capturas/descubre-ibiza-movil.jpg)

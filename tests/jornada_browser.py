@@ -97,7 +97,7 @@ def run(out,database,desktop=False):
                 def login(page,role):
                     page.get_by_role('button',name='Acceso organización',exact=True).click()
                     page.locator('input[type=email]').fill(role+'@ensayo.test')
-                    page.locator('input[type=password]').fill('jornada-ficticia')
+                    page.get_by_label('Contraseña',exact=True).fill('jornada-ficticia')
                     page.get_by_role('button',name='Iniciar sesión',exact=True).click()
 
                 def shot(page,name,target=None,crop=False):

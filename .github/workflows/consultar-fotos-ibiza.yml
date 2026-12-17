@@ -1,0 +1,25 @@
+name: Localizar fotos con licencia abierta de Ibiza
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/workflows/consultar-fotos-ibiza.yml]
+permissions:
+  contents: read
+jobs:
+  licencias:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json, urllib.parse, urllib.request
+          for term in ('Dalt Vila Ibiza','Ses Salines Ibiza'):
+              query=urllib.parse.urlencode({'q':term,'page_size':5,'license':'cc0,pdm,by,by-sa'})
+              try:
+                  request=urllib.request.Request('https://api.openverse.org/v1/images/?'+query,headers={'User-Agent':'TrofeuIbizaEditorial/1.0'})
+                  data=json.load(urllib.request.urlopen(request,timeout=12))
+                  print('::notice::'+json.dumps([{k:r.get(k) for k in ('title','url','foreign_landing_url','creator','license','license_version','license_url')} for r in data['results']]),flush=True)
+              except Exception as error:
+                  print('::notice::'+term+' '+str(error),flush=True)
+          PY

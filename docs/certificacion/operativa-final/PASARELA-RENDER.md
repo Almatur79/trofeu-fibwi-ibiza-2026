@@ -31,3 +31,17 @@ Se ejecutó la pasarela privada real con el servidor Python y PostgreSQL desecha
 Reproducción con los binarios PostgreSQL en PATH, las dependencias Python del proyecto y la pasarela compilada. Ejecutar `TROFEU_CERT_CACHE=1 TROFEU_CERT_PASARELA=/ruta/a/pasarela bash docs/certificacion/calendario-145/ensayar.sh`. El escenario usa loopback y una base efímera. No carga datos en preproducción.
 
 El entorno `cuentas-preproduccion` sigue restringido a `trabajo/certificacion-interna`. GitHub deniega al conector la enumeración de secretos y el artefacto GPG previo ya no está disponible. La última sonda alojada registró cero controles autenticados. Hasta habilitar de nuevo solo la invitación y el código de un operador, la certificación alojada bajo carga sigue bloqueada. Para la comprobación positiva alojada de superadministración, Dirección utiliza su cuenta existente directamente en la aplicación privada.
+
+## Sonda autenticada del 17 de diciembre
+
+La primera ejecución autenticó la cuenta, pero se detuvo porque la sonda esperaba un operador con un solo campo. El servicio registró el arranque de una nueva instancia a las 07:52:58 UTC, dentro de esa primera petición de salud de 12,425 s. La conexión TLS a la base quedó establecida a las 07:52:59 UTC. Se observó el arranque de proceso durante la petición. El motivo de la sustitución de instancia queda sin confirmar. [Primera ejecución](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/49996751438/job/154139010909)
+
+La sonda corregida verificó la identidad y el perfil real de administración general, con acceso a los nueve campos. Comparó los 145 partidos y los 53 equipos con la referencia antes y después, verificó la denegación sin invitación y el rechazo de la sesión cerrada. La primera petición de salud tardó 217,2 ms. Todas las peticiones del ensayo siguiente se completaron. [Ejecución autenticada](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/50004863173/job/154139726997)
+
+| Lecturas por segundo | Duración | Consultas al calendario | p95 calendario | Lecturas de acta | Máximo acta |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 15 s | 15 | 252,4 ms | 3 | 427,6 ms |
+| 2 | 20 s | 40 | 344,4 ms | 4 | 744,5 ms |
+| 4 | 60 s | 240 | 311,6 ms | 12 | 505,1 ms |
+
+La sonda alojada fue de solo lectura y no alcanzó saturación. Queda pendiente comprobar en este despliegue el aislamiento bajo carga con un operador y verificar superadministración alojada con su cuenta existente. La prioridad efectiva de escrituras durante una saturación real de Render y la recuperación posterior no están certificadas. Las escrituras, reenvíos y sincronización de caché se probaron en la copia desechable. Dictamen operativo para depender exclusivamente de la aplicación durante el torneo: **NO APTO** con la evidencia actual.

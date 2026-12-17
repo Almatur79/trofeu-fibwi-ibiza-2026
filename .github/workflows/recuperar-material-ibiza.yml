@@ -18,9 +18,29 @@ jobs:
           curl -fLsS --max-time 25 'https://www.trofeuibiza.com/' -o inicio.html || true
           curl -fLsS --max-time 25 'https://www.trofeuibiza.com/sitemap.xml' -o sitemap.xml || true
           curl -fLsSG --max-time 25 'https://commons.wikimedia.org/w/api.php' -A 'TrofeuIbizaEditorial/1.0 (public photo attribution)' --data-urlencode action=query --data-urlencode generator=search --data-urlencode 'gsrsearch=Dalt Vila Ibiza filetype:bitmap' --data-urlencode gsrnamespace=6 --data-urlencode gsrlimit=7 --data-urlencode prop=imageinfo --data-urlencode 'iiprop=url|extmetadata' --data-urlencode iiurlwidth=768 --data-urlencode format=json -o commons.json || true
-          ls -l
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: fuentes-publicas-ibiza
-          path: ${{ runner.temp }}/ibiza
-          retention-days: 1
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re
+          from html.parser import HTMLParser
+          def out(value):
+              print('::notice::'+str(value).replace('%','%25').replace('\r','').replace('\n',' '),flush=True)
+          class Page(HTMLParser):
+              def handle_starttag(self,tag,attrs):
+                  attrs=dict(attrs)
+                  if tag=='a' and re.search(r'descubre|invierno|patrocin',attrs.get('href',''),re.I):
+                      out(attrs.get('href'))
+                  if tag=='img' and (attrs.get('alt') or attrs.get('src')):
+                      out((attrs.get('alt',''),attrs.get('src','')[:240]))
+          if Path('inicio.html').exists():
+              source=Path('inicio.html').read_text()
+              out(('HTML',len(source)))
+              Page().feed(source)
+          if Path('sitemap.xml').exists():
+              for url in re.findall(r'<loc>([^<]+)',Path('sitemap.xml').read_text()):
+                  out(url)
+          if Path('commons.json').exists():
+              for page in json.loads(Path('commons.json').read_text()).get('query',{}).get('pages',{}).values():
+                  image=page['imageinfo'][0]
+                  meta=image['extmetadata']
+                  out((page['title'],image['url'],image.get('thumburl'),meta.get('LicenseShortName',{}).get('value'),meta.get('Artist',{}).get('value','')[:300]))
+          PY

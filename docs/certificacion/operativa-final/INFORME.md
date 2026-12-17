@@ -4,6 +4,11 @@
 
 ## Resultados
 
+Aplicación activa cotejada en Render. Commit `1542785ee1c5fe2eb6c3594743a86cd8da37176a`, despliegue `dep-dchigcivcj2c73c3mbs0`. Esta versión mantiene intactos el servidor y el motor de competición del despliegue con el que se certificaron las once cuentas. Se repitieron los recorridos de interfaz después de recuperar la rama remota.
+
+La primera regresión de interfaz falló porque la prueba solo reconocía URLs largas de Google Maps. Se adaptó a los enlaces cortos aprobados y la repetición pasó. La prueba de directorios además coteja los seis destinos. No se modificaron los enlaces de la aplicación.
+
+
 | Prueba | Resultado | Alcance |
 |---|---|---|
 | Regresiones Node | 106/106 | Núcleo del planificador, acta pendiente, plantillas y validadores |
@@ -13,7 +18,7 @@
 | Simulaciones PostgreSQL | 3/3 | 435 partidos finalizados, 33 clasificaciones contrastadas con un oráculo independiente, tres mejores segundos Sub-11 comprobados con fracciones, 27 cruces condicionales comprobados. Goleadas, penaltis, ascenso de ganadores y perdedores y rectificación antes del cruce frente a bloqueo tras su inicio |
 | Ensayos HTTP de operaciones | 2/2 tras recuperación | Copias desechables de 145 partidos. Se abrieron nueve actas, con dos administradores simultáneos. Por ejecución se comprobaron 72 denegaciones de escritura ajena y 72 de lectura, 11 recuperaciones de sesión simulada y reenvíos, un conflicto de revisión, suspensión y reanudación, rechazo de eventos en suspensión y resoluciones de incomparecencia y equipación |
 | Migración y recuperación | 2/2 | Migración reversible 140→145 con guardas probadas. Restauración real de un pg_dump con cotejo de 13 tablas, incluyendo actas, roles, resultados, historial y correcciones |
-| Chromium | 4 recorridos superados | Calendario de 145 a 390, 820 y 1440 px, cinco idiomas, filtros y equipos nuevos. Importación de Excel ficticio en móvil con descarga, errores por fila, confirmación y envío al doble de la API |
+| Chromium | 8 recorridos superados en la ejecución final | Calendario de 145 a 390, 820 y 1440 px. Directorios a 320, 390 y 1440 px. Panel y navegación a 390 px. Importador Excel ficticio con descarga, errores por fila, confirmación y envío al doble de la API |
 | HTTPS de cuentas reales | Evidencia previa vigente | 11 sesiones simultáneas autenticadas por código, permisos por campo y rechazo tras el cierre de sesión. Sin cambios en el código de ejecución desde el despliegue certificado |
 | Preproducción actual | Solo lectura | 145 partidos, 53 equipos, 12 cuentas y 9 asignaciones. Cero eventos y partidos con actividad. La huella del calendario coincide con la certificada. Sin privilegios directos de lectura o escritura para anon y authenticated en las cinco tablas consultadas |
 

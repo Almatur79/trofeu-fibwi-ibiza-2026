@@ -1,0 +1,27 @@
+Inventario 145: Chromium 390 px, cinco idiomas, filtros y dos fichas OK
+Inventario 145: Chromium 820 px, cinco idiomas, filtros y dos fichas OK
+Inventario 145: Chromium 1440 px, cinco idiomas, filtros y dos fichas OK
+Grupos y campos 320px: 53 equipos, 9 campos, 145 partidos, cinco idiomas y filtros OK
+Grupos y campos 390px: 53 equipos, 9 campos, 145 partidos, cinco idiomas y filtros OK
+Grupos y campos 1440px: 53 equipos, 9 campos, 145 partidos, cinco idiomas y filtros OK
+Chromium 390 px OK
+Importador Chromium móvil: montaje, descarga, rechazo por fila, confirmación y envío privado.
+ℹ tests 106
+ℹ suites 0
+ℹ pass 106
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1058.666138
+.................................
+----------------------------------------------------------------------
+Ran 33 tests in 0.276s
+
+OK
+........
+----------------------------------------------------------------------
+Ran 8 tests in 4.146s
+
+OK
+ok  	command-line-arguments	1.041s

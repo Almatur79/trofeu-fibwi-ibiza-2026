@@ -186,7 +186,7 @@ async function verify(browser, width, height, output) {
   const liveCard=page.locator('.result-card');
   assert.equal(await liveCard.count(),1);
   assert.equal(await liveCard.getAttribute('data-match-id'),liveMatch.id);
-  assert.match(await liveCard.getByRole('link',{name:'Kiko Serra 1'}).getAttribute('href'),/^https:\/\/www\.google\.com\/maps/);
+  assert.match(await liveCard.getByRole('link',{name:'Kiko Serra 1'}).getAttribute('href'),/^https:\/\/(?:www\.google\.com\/maps|maps\.app\.goo\.gl\/)/);
   assert.equal(await liveCard.getByRole('link').getAttribute('target'),'_blank');
   await screenshot('partidos-filtrados');
   await liveCard.locator('.teamlink').first().click();

@@ -27,6 +27,7 @@ def benchmark():
         'PATH': f'{pg.parent}:/usr/local/bin:/usr/bin:/bin',
         'TROFEU_CERT_OPERATIVA': '1',
         'TROFEU_CERT_CARGA_SOSTENIDA': '1',
+        'TROFEU_CERT_VENTANA_LLEGADA': '10',
         'TROFEU_CERT_PASARELA': '/usr/local/bin/trofeu-gateway',
     }
     command = ['bash', 'docs/certificacion/calendario-145/ensayar.sh']

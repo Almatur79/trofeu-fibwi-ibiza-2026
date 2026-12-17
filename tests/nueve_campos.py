@@ -104,6 +104,7 @@ def run(database,verify_panel=False,official_inventory=None):
         backend_origin=f'http://127.0.0.1:{server.server_port}'
         origin=backend_origin
         sustained=os.environ.get('TROFEU_CERT_CARGA_SOSTENIDA')=='1'
+        arrival_window=int(os.environ.get('TROFEU_CERT_VENTANA_LLEGADA','1'))
 
         class UnexpectedStatus(AssertionError):
             def __init__(self,path,actual,expected,raw):
@@ -226,7 +227,7 @@ def run(database,verify_panel=False,official_inventory=None):
                                 {m['id']:(m['kickoff_at'],m['pitch_id']) for m in snapshot['matches']}==schedule)
                         return validated[digest]
                     def reader_wave(count):
-                        return asyncio.run(burst(count,reader_port,None,validate,spread=1 if sustained and count>1 else 0))
+                        return asyncio.run(burst(count,reader_port,None,validate,spread=arrival_window if sustained and count>1 else 0))
                     def timed_event(actor):
                         began=time.monotonic()
                         try:
@@ -271,7 +272,7 @@ def run(database,verify_panel=False,official_inventory=None):
                         for wave in waves:
                             codes.update(wave['resultados'])
                         print(json.dumps({'duracion_minima_s':60,'lecturas':500*len(waves),
-                                          'lectores_por_tanda':500,'ventana_llegada_s':1,'http_lecturas':dict(codes),'escrituras_iniciales':len(first),
+                                          'lectores_por_tanda':500,'ventana_llegada_s':arrival_window,'http_lecturas':dict(codes),'escrituras_iniciales':len(first),
                                           'reenvios_idempotentes_durante_carga':len(replay),
                                           'verificaciones_posteriores':len(baseline),
                                           'acta_max_ms':max(ms for _,ms,_ in first+replay)}),flush=True)

@@ -33,3 +33,7 @@ Una opción gratuita sería una base GeoIP Lite consultada localmente, usando en
 ### Reversión
 
 Volver en Render a `dep-dchvaklg1s2s73d9j4n0` si falla la aplicación. La reversión de código conserva las estadísticas en el esquema separado. Mantener el esquema privado es reversible y evita destruir el histórico. Eliminarlo exigiría preservar previamente sus datos y autorización específica.
+
+### Evidencia del cierre
+
+Despliegue privado `dep-dci007t9fdbs73e488b0`, SHA de aplicación `520119dab728a7e75ddce5c3eeb14eec978f7ce4`. La prueba aislada de PostgreSQL cubrió reapertura desde otro proceso, repetición idempotente y conservación del lote ante fallo temporal de conexión. Tras el despliegue, un único envío HTTPS ficticio quedó confirmado en Supabase como visita técnica, sesión técnica y lote. La demostración siguió operativa, el informe siguió restringido y las huellas de las 145 filas de partidos y las 53 de equipos coincidieron antes y después. [Ejecución HTTPS](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/50089427481/job/154431300840)

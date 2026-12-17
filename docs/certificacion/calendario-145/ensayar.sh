@@ -42,7 +42,8 @@ if official:
     import subprocess
     subprocess.run(['createdb','-T','trofeu_cert_nueve_campos_panel','trofeu_cert_nueve_campos_pasarela'],check=True)
     gateway=os.environ.pop('TROFEU_CERT_PASARELA',None)
-    nine.run('trofeu_cert_nueve_campos_panel',True,official)
+    if os.environ.get('TROFEU_CERT_CARGA_SOSTENIDA')!='1':
+        nine.run('trofeu_cert_nueve_campos_panel',True,official)
     if gateway:
         os.environ['TROFEU_CERT_PASARELA']=gateway
         nine.run('trofeu_cert_nueve_campos_pasarela',True,official)
@@ -51,6 +52,7 @@ else:
 PY
 if [[ ${TROFEU_CERT_OPERATIVA:-} == 1 ]]; then
     source_db=trofeu_cert_nueve_campos_panel
+    if [[ ${TROFEU_CERT_CARGA_SOSTENIDA:-} == 1 ]]; then source_db=trofeu_cert_nueve_campos_pasarela; fi
     restored_db=trofeu_cert_recuperacion_operativa
     pg_dump --format=custom "$source_db" > "$cluster/recovery.dump"
     createdb "$restored_db"

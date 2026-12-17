@@ -1,0 +1,31 @@
+name: Escritura deportiva sostenida en PostgreSQL desechable
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/workflows/ensayar-escrituras-aisladas.yml, tests/nueve_campos.py]
+permissions:
+  contents: read
+concurrency: trofeu-escrituras-aisladas
+jobs:
+  comprobar:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          pg_bin=$(find /usr/lib/postgresql -name pg_ctl -printf '%h\n' | sort -V | tail -1)
+          test -x "$pg_bin/pg_ctl"
+          export PATH="$pg_bin:$PATH"
+          python -m venv "$RUNNER_TEMP/trofeu-python"
+          source "$RUNNER_TEMP/trofeu-python/bin/activate"
+          pip -q install -r planificacion/requirements.txt -r planificador/preproduccion/requisitos.txt
+          go build -o "$RUNNER_TEMP/trofeu-gateway" planificador/fiabilidad/gateway/main.go
+          export TROFEU_CERT_OPERATIVA=1 TROFEU_CERT_CARGA_SOSTENIDA=1
+          export TROFEU_CERT_PASARELA="$RUNNER_TEMP/trofeu-gateway"
+          bash docs/certificacion/calendario-145/ensayar.sh | tee "$RUNNER_TEMP/trofeu-summary"
+          grep -E '^\{"(duracion_minima_s|campos)"|^Restauración local:' "$RUNNER_TEMP/trofeu-summary" |
+            while IFS= read -r line; do printf '%s\n' "$line" >> "$GITHUB_STEP_SUMMARY"; printf '::notice::%s\n' "$line"; done

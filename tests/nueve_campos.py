@@ -219,26 +219,58 @@ def run(database,verify_panel=False,official_inventory=None):
                     call(RPC+'operator_add_event',body=requests[operators[0]],expect=401)
                     from collections import Counter
 
+                    sustained=os.environ.get('TROFEU_CERT_CARGA_SOSTENIDA')=='1'
                     baseline=None
-                    with ThreadPoolExecutor(1) as readers:
-                        for count in (100,500,1000,2000):
-                            cpu=time.process_time()
-                            wave=readers.submit(reader_wave,count)
+                    if sustained:
+                        assert gateway, 'La carga sostenida requiere la pasarela privada.'
+                        ready=threading.Event()
+                        waves=[]
+                        def sustained_readers():
+                            deadline=time.monotonic()+60
+                            ready.set()
+                            while time.monotonic()<deadline:
+                                began=time.monotonic()
+                                waves.append(reader_wave(500))
+                                time.sleep(max(0, .5-(time.monotonic()-began)))
+                        with ThreadPoolExecutor(1) as readers:
+                            load=readers.submit(sustained_readers)
+                            assert ready.wait(5)
                             time.sleep(.025)
-                            operations=list(pool.map(timed_event,all_actors))
-                            load=wave.result()
-                            confirmed=[event(requests[actor],sessions[actor]) for actor in all_actors]
-                            if baseline is None:
-                                baseline=confirmed
-                            assert confirmed==baseline
-                            assert all(row is None or row==want for (row,_,_),want in zip(operations,baseline))
-                            writes=Counter(str(code) for _,_,code in operations)
-                            print(json.dumps({**load,'ruta':'pasarela local' if gateway else 'backend directo',
-                                              'actas':dict(writes),'acta_max_ms':max(ms for _,ms,_ in operations),
-                                              'cpu_python_s':round(time.process_time()-cpu,3),
-                                              'rss_python_max_kib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}),flush=True)
-                            if count==1000 and (load['resultados']!={'200':1000} or writes!={'200':11}):
-                                break
+                            first=list(pool.map(timed_event,all_actors))
+                            time.sleep(20)
+                            # Assume the first responses were lost by the clients.
+                            replay=list(pool.map(timed_event,all_actors))
+                            load.result()
+                        baseline=[event(requests[actor],sessions[actor]) for actor in all_actors]
+                        assert all(row==want and code==200
+                                   for operations in (first,replay)
+                                   for (row,_,code),want in zip(operations,baseline))
+                        assert waves and all(wave['resultados']=={'200':500} for wave in waves)
+                        print(json.dumps({'duracion_minima_s':60,'lecturas':500*len(waves),
+                                          'lectores_por_tanda':500,'escrituras_iniciales':len(first),
+                                          'reenvios_idempotentes_durante_carga':len(replay),
+                                          'verificaciones_posteriores':len(baseline),
+                                          'acta_max_ms':max(ms for _,ms,_ in first+replay)}),flush=True)
+                    else:
+                        with ThreadPoolExecutor(1) as readers:
+                            for count in (100,500,1000,2000):
+                                cpu=time.process_time()
+                                wave=readers.submit(reader_wave,count)
+                                time.sleep(.025)
+                                operations=list(pool.map(timed_event,all_actors))
+                                load=wave.result()
+                                confirmed=[event(requests[actor],sessions[actor]) for actor in all_actors]
+                                if baseline is None:
+                                    baseline=confirmed
+                                assert confirmed==baseline
+                                assert all(row is None or row==want for (row,_,_),want in zip(operations,baseline))
+                                writes=Counter(str(code) for _,_,code in operations)
+                                print(json.dumps({**load,'ruta':'pasarela local' if gateway else 'backend directo',
+                                                  'actas':dict(writes),'acta_max_ms':max(ms for _,ms,_ in operations),
+                                                  'cpu_python_s':round(time.process_time()-cpu,3),
+                                                  'rss_python_max_kib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}),flush=True)
+                                if count==1000 and (load['resultados']!={'200':1000} or writes!={'200':11}):
+                                    break
                     submitted=dict(zip(all_actors,baseline))
                 else:
                     submitted=dict(zip(all_actors,pool.map(simultaneous_goal,all_actors)))

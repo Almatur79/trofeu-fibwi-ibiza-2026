@@ -10,13 +10,15 @@ import time
 from urllib.request import urlopen
 
 
-async def burst(users,port,digest,validate=None, *, tls=None):
+async def burst(users,port,digest,validate=None, *, tls=None, spread=0):
     gate=asyncio.Event()
     entered=0
     peak=0
-    async def request():
+    async def request(index):
         nonlocal entered,peak
         await gate.wait()
+        if spread:
+            await asyncio.sleep(spread*index/users)
         entered+=1
         peak=max(peak,entered)
         start=time.perf_counter()
@@ -44,7 +46,7 @@ async def burst(users,port,digest,validate=None, *, tls=None):
             entered-=1
             if writer:
                 writer.close()
-    tasks=[asyncio.create_task(request()) for _ in range(users)]
+    tasks=[asyncio.create_task(request(index)) for index in range(users)]
     await asyncio.sleep(0)
     start=time.perf_counter()
     gate.set()

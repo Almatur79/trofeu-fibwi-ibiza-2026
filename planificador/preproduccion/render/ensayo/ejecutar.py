@@ -30,14 +30,13 @@ def benchmark():
         'TROFEU_CERT_PASARELA': '/usr/local/bin/trofeu-gateway',
     }
     command = ['bash', 'docs/certificacion/calendario-145/ensayar.sh']
-    result = subprocess.run(command, env=environment, check=False, timeout=360)
-    print(f'Escrituras bajo carga terminadas con código {result.returncode}', flush=True)
-    if result.returncode == 0:
-        environment['TROFEU_CERT_CACHE'] = '1'
-        result = subprocess.run(command, env=environment, check=False, timeout=180)
-        print(f'Sincronización de resultados, clasificaciones y cruces terminada con código {result.returncode}',
-              flush=True)
-    print(f'Ensayo PostgreSQL aislado terminado con código {result.returncode}', flush=True)
+    load = subprocess.run(command, env=environment, check=False, timeout=360)
+    print(f'Escrituras bajo carga terminadas con código {load.returncode}', flush=True)
+    environment['TROFEU_CERT_CACHE'] = '1'
+    cache = subprocess.run(command, env=environment, check=False, timeout=180)
+    print(f'Sincronización de resultados, clasificaciones y cruces terminada con código {cache.returncode}',
+          flush=True)
+    print(f'Ensayo PostgreSQL aislado terminado con código {load.returncode or cache.returncode}', flush=True)
 
 
 if __name__ == '__main__':

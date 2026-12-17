@@ -24,12 +24,13 @@ def main():
         when=datetime.fromisoformat(row['kickoff_at'])
         tokens=tuple(compact(row[k]) for k in ('home_source','away_source')) if row['phase']!='group' else ('','')
         fixtures[row['id']]=(row,number,when.day,when.hour*60+when.minute,0,*tokens)
-    with psycopg.connect('postgresql://postgres@127.0.0.1:55439/trofeu_cert_calendario_oficial_local',row_factory=dict_row) as db:
+    with psycopg.connect('postgresql://postgres@127.0.0.1:55439/trofeu_cert_calendario_oficial_local',row_factory=dict_row,
+                         options='-c search_path=trofeu_private,pg_catalog') as db:
         initial=db.execute('select * from public.matches order by id').fetchall()
         assert len(initial)==146 and all(row['kickoff_at'] is None for row in initial)
         db.rollback()
         for branch in 'ABC':
-            result=exercise(db,branch,teams,groups,fixtures,audit['sub11'][branch])
+            result=exercise(db,branch,teams,groups,fixtures,audit['sub11'][branch],independent=True)
             db.rollback()
             assert initial==db.execute('select * from public.matches order by id').fetchall()
             db.rollback()

@@ -1,0 +1,26 @@
+waiting for server to start.... done
+server started
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE SCHEMA
+CREATE TABLE
+CREATE FUNCTION
+{"rama": "A", "partidos_finalizados": 145, "equipos": 53, "campos_operativos": 9, "cruces_sub11": 9, "consolaciones_sub11": 7, "coeficiente_determinante": "points", "clasificaciones": 11, "verificador_independiente": true, "rectificacion_y_bloqueo": true, "simulacion": "Resultados ficticios sobre el inventario real. No certifica viabilidad horaria.", "reversion_verificada": true}
+{"rama": "B", "partidos_finalizados": 145, "equipos": 53, "campos_operativos": 9, "cruces_sub11": 9, "consolaciones_sub11": 7, "coeficiente_determinante": "points", "clasificaciones": 11, "verificador_independiente": true, "rectificacion_y_bloqueo": true, "simulacion": "Resultados ficticios sobre el inventario real. No certifica viabilidad horaria.", "reversion_verificada": true}
+{"rama": "C", "partidos_finalizados": 145, "equipos": 53, "campos_operativos": 9, "cruces_sub11": 9, "consolaciones_sub11": 7, "coeficiente_determinante": "points", "clasificaciones": 11, "verificador_independiente": true, "rectificacion_y_bloqueo": true, "simulacion": "Resultados ficticios sobre el inventario real. No certifica viabilidad horaria.", "reversion_verificada": true}
+Migración local: 145 filas cotejadas; reversión exacta de 140 partidos y 51 equipos. Guardas de proyecto y cambio posterior verificadas.
+{"usuarios": 100, "solapamiento_cliente": 100, "resultados": {"200": 100}, "p50_ms_ok": 73.2, "p95_ms_ok": 156.1, "p99_ms_ok": 159.6, "total_s": 0.166, "ruta": "backend directo", "actas": {"200": 11}, "acta_max_ms": 311.4, "cpu_python_s": 0.311, "rss_python_max_kib": 124968}
+{"usuarios": 500, "solapamiento_cliente": 500, "resultados": {"200": 413, "503": 87}, "p50_ms_ok": 360.5, "p95_ms_ok": 435.8, "p99_ms_ok": 444.7, "total_s": 0.52, "ruta": "backend directo", "actas": {"503": 11}, "acta_max_ms": 83.0, "cpu_python_s": 0.66, "rss_python_max_kib": 142348}
+{"usuarios": 1000, "solapamiento_cliente": 1000, "resultados": {"200": 128, "503": 872}, "p50_ms_ok": 241.0, "p95_ms_ok": 270.4, "p99_ms_ok": 273.4, "total_s": 0.287, "ruta": "backend directo", "actas": {"503": 11}, "acta_max_ms": 34.7, "cpu_python_s": 0.372, "rss_python_max_kib": 142348}
+{"campos": 9, "operadores": 9, "administradores": 2, "cuentas": 11, "rechazos_escritura_campo_ajeno": 72, "rechazos_lectura_acta_ajena": 72, "accesos_admin_a_campo": 18, "solicitudes_concurrentes_iniciales": 11, "sesiones_caducadas_401": 11, "reenvios_tras_reautenticacion": 11, "goles_persistidos": 11, "tarjetas_persistidas": 9, "actas_cerradas": 9, "conflictos_revision_admin_409": 1, "autoria_y_auditoria_verificadas": true, "segundos": 4.05}
+{"ensayo": "panel privado", "incidencias": 1, "equipaciones_subidas_sustituidas_y_retiradas": 2, "resoluciones_auditadas": 1, "rechazos": 5, "calendario_intacto": true}
+{"ensayo": "interrupci\u00f3n y rectificaci\u00f3n", "suspension_y_reanudacion": true, "evento_en_suspension_rechazado": true, "resolucion_equipacion": true, "rectificacion_solo_direccion": true, "calendario_intacto": true}
+{"usuarios": 100, "solapamiento_cliente": 100, "resultados": {"200": 100}, "p50_ms_ok": 129.7, "p95_ms_ok": 164.2, "p99_ms_ok": 167.6, "total_s": 0.178, "ruta": "pasarela local", "actas": {"200": 11}, "acta_max_ms": 281.9, "cpu_python_s": 0.279, "rss_python_max_kib": 142348}
+{"usuarios": 500, "solapamiento_cliente": 500, "resultados": {"200": 500}, "p50_ms_ok": 289.6, "p95_ms_ok": 463.9, "p99_ms_ok": 477.2, "total_s": 0.535, "ruta": "pasarela local", "actas": {"200": 11}, "acta_max_ms": 185.8, "cpu_python_s": 0.572, "rss_python_max_kib": 142348}
+{"usuarios": 1000, "solapamiento_cliente": 1000, "resultados": {"200": 1000}, "p50_ms_ok": 501.3, "p95_ms_ok": 807.7, "p99_ms_ok": 849.9, "total_s": 0.945, "ruta": "pasarela local", "actas": {"200": 11}, "acta_max_ms": 138.8, "cpu_python_s": 1.023, "rss_python_max_kib": 142348}
+{"usuarios": 2000, "solapamiento_cliente": 2000, "resultados": {"200": 2000}, "p50_ms_ok": 1048.1, "p95_ms_ok": 1526.7, "p99_ms_ok": 1692.6, "total_s": 1.854, "ruta": "pasarela local", "actas": {"200": 11}, "acta_max_ms": 228.3, "cpu_python_s": 1.899, "rss_python_max_kib": 145748}
+{"campos": 9, "operadores": 9, "administradores": 2, "cuentas": 11, "rechazos_escritura_campo_ajeno": 72, "rechazos_lectura_acta_ajena": 72, "accesos_admin_a_campo": 18, "solicitudes_concurrentes_iniciales": 11, "sesiones_caducadas_401": 11, "reenvios_tras_reautenticacion": 11, "goles_persistidos": 11, "tarjetas_persistidas": 9, "actas_cerradas": 9, "conflictos_revision_admin_409": 1, "autoria_y_auditoria_verificadas": true, "segundos": 6.69}
+{"ensayo": "panel privado", "incidencias": 1, "equipaciones_subidas_sustituidas_y_retiradas": 2, "resoluciones_auditadas": 1, "rechazos": 5, "calendario_intacto": true}
+{"ensayo": "interrupci\u00f3n y rectificaci\u00f3n", "suspension_y_reanudacion": true, "evento_en_suspension_rechazado": true, "resolucion_equipacion": true, "rectificacion_solo_direccion": true, "calendario_intacto": true}
+Restauración local: 13 tablas cotejadas por recuento y huella, incluidos inventario, actas, correcciones y roles.

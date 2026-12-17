@@ -16,7 +16,7 @@ from servidor import PostgresSession
 DSN = 'postgresql://postgres@127.0.0.1:55432/trofeu_cert_calendario_oficial_local'
 
 
-def exercise(db,target,teams,groups,fixtures,expected):
+def exercise(db,target,teams,groups,fixtures,expected,independent=False):
     # The source provides neither internal IDs nor a twin Kiko pitch in the existing schema.
     for pitch in ('kiko1','kiko2'):
         db.execute("""insert into public.pitches(id,venue_id,name,formats)
@@ -49,6 +49,8 @@ def exercise(db,target,teams,groups,fixtures,expected):
         participants = groups[category,group]
         x,y = (participants.index(fixture[side+'_team_id']) for side in ('home','away'))
         margin = 4 if category=='u11' and group==target else 1
+        if independent and category=='u11' and group==target and {x,y}=={0,4}:
+            margin=12
         score = (margin,0) if x<y else (0,margin)
         if category=='u11' and len(participants)==5 and group!=target and {x,y}=={1,4}:
             score = (1,1)
@@ -62,6 +64,48 @@ def exercise(db,target,teams,groups,fixtures,expected):
     for cat,group in groups:
         assert tables[cat,group]['complete'] and not any(r['unresolved'] for r in tables[cat,group]['rows'])
         assert [r['team'] for r in tables[cat,group]['rows']]==groups[cat,group]
+    if independent:
+        from fractions import Fraction
+        from fiabilidad.oraculo import rankings
+
+        record={mid:tuple(score[k] for k in ('home_score','away_score','home_fair_play','away_fair_play'))
+                for mid,score in results.items()}
+        candidates={}
+        for key in groups:
+            ranked,totals=rankings(key,record,fixtures=starters,groups=groups)
+            assert all(len(tier)==1 for tier in ranked)
+            order=[next(iter(tier)) for tier in ranked]
+            assert order==[row['team'] for row in tables[key]['rows']]
+            for row in tables[key]['rows']:
+                assert totals[row['team']]==tuple(row[k] for k in ('points','gd','against','fp','played'))
+            if key[0]=='u11':
+                pts,gd,ga,fp,played=totals[order[1]]
+                candidates[key[1]]=tuple(Fraction(value,played) for value in (pts,gd,-fp,-ga))
+        assert max(candidates,key=candidates.get)==target
+    if independent:
+        from types import SimpleNamespace
+        from servidor import ApiError, Handler
+
+        # Invert the match between the top two U9 teams before their semifinal.
+        top_two=set(groups['u9','A'][:2])
+        source=next(mid for mid in results if starters[mid]['category_id']=='u9' and
+                    {starters[mid]['home_team_id'],starters[mid]['away_team_id']}==top_two)
+        controller=object.__new__(Handler)
+        controller.server=SimpleNamespace(integrated=True)
+        changed={mid:dict(score) for mid,score in results.items()}
+        controller.clear_dependencies(session,source,changed,{})
+        changed[source]['home_score'],changed[source]['away_score']=(
+            changed[source]['away_score'],changed[source]['home_score'])
+        new_rows,new_tables=matches_with_results(None,changed,{},starters)
+        assert new_tables['u9','A']['rows'][0]['team']==groups['u9','A'][1]
+        assert new_rows['u9-sf1']['home_team_id']!=rows['u9-sf1']['home_team_id']
+        changed['u9-sf1']={'status':'live','home_score':0,'away_score':0}
+        try:
+            controller.clear_dependencies(session,source,changed,{})
+        except ApiError as error:
+            assert error.status==422
+        else:
+            raise AssertionError('Se permitió rectificar con un cruce ya iniciado.')
     by_row = {data[1]:mid for mid,data in fixtures.items()}
     for match in expected:
         mid = by_row[match['fila']]
@@ -84,9 +128,18 @@ def exercise(db,target,teams,groups,fixtures,expected):
         assert row['status']=='finished'
         assert (row['home_team_id'],row['away_team_id'])==(rows[mid]['home_team_id'],rows[mid]['away_team_id'])
         assert row['kickoff_at']==starters[mid]['kickoff_at'] and row['pitch_id']==starters[mid]['pitch_id']
+        if independent:
+            for side in ('home','away'):
+                source=row[side+'_source']
+                if source and source.startswith(('W:','L:')):
+                    parent=persisted[source[2:]]
+                    local_wins=parent['home_penalties']>parent['away_penalties']
+                    pick_home=local_wins==(source[0]=='W')
+                    assert row[side+'_team_id']==parent[('home' if pick_home else 'away')+'_team_id']
     return dict(rama=target,partidos_finalizados=len(persisted),equipos=len(teams),campos_operativos=len(operational),
                 cruces_sub11=len(expected),consolaciones_sub11=len(expected)-2,
                 coeficiente_determinante=decision['criterion'],clasificaciones=len(tables),
+                verificador_independiente=independent,rectificacion_y_bloqueo=independent,
                 simulacion='Resultados ficticios sobre el inventario real. No certifica viabilidad horaria.')
 
 

@@ -1,5 +1,8 @@
 """Nine operators and two administrators using a disposable loopback PostgreSQL fixture."""
 import argparse
+import os
+import socket
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 import json
 import re
@@ -24,7 +27,7 @@ LOCAL_PREFIX='127.0.0.1:55432/'
 RPC='/sandbox/rest/v1/rpc/'
 
 
-def run(database,verify_panel=False):
+def run(database,verify_panel=False,official_inventory=None):
     if not re.fullmatch(r'trofeu_cert_nueve_campos(?:_[a-z0-9_]+)?',database):
         raise ValueError('Usa una base desechable local de certificación.')
     local=LOCAL_PREFIX+database
@@ -41,9 +44,23 @@ def run(database,verify_panel=False):
         assert db.execute('select count(*) from public.matches where kickoff_at is not null').fetchone()[0]==0
         db.execute(sql.SQL('create role {} login password {}').format(sql.Identifier(login),sql.Literal(password)))
         db.execute(sql.SQL('grant trofeu_worker to {}').format(sql.Identifier(login)))
+        if official_inventory:
+            db.execute("insert into public.pitches(id,venue_id,name,formats) values "
+                       "('kiko1','kiko','Kiko Serra 1','{7,8}'),('kiko2','kiko','Kiko Serra 2','{7,8}')")
+            db.execute('delete from public.matches')
+            db.execute('delete from public.teams')
+            for table,rows in [('teams',official_inventory['equipos']),('matches',official_inventory['partidos'])]:
+                for row in rows:
+                    query=sql.SQL('insert into public.{} ({}) values ({})').format(sql.Identifier(table),
+                        sql.SQL(',').join(map(sql.Identifier,row)),sql.SQL(',').join(sql.Placeholder() for _ in row))
+                    db.execute(query,list(row.values()))
+            lanes=[('canto',0),('putxet',1),('putxet',2),('kiko',1),('kiko',2),('antoni',0),
+                   ('josep',0),('rafel',1),('rafel',2)]
+        inventory=({row['id']:{**row,'pitch_id':alojado.PITCHES[row['pitch_id']]}
+                    for row in official_inventory['partidos']} if official_inventory else MATCHES)
         for venue,pitch in lanes:
-            match=next(row for row in MATCHES.values() if row['phase']=='group'
-                and (row['category_id'] in F11)==(pitch==0)
+            match=next(row for row in inventory.values() if row['phase']=='group'
+                and (row['pitch_id']==f'{venue}-{pitch}' if official_inventory else (row['category_id'] in F11)==(pitch==0))
                 and not (selected & {row['home_team_id'],row['away_team_id']}))
             selected.update((match['home_team_id'],match['away_team_id']))
             field=alojado.hosted_pitch(f'{venue}-{pitch}')
@@ -52,7 +69,8 @@ def run(database,verify_panel=False):
             db.execute('insert into auth.users(id) values (%s)',(actor,))
             db.execute("insert into public.user_roles(user_id,role) values (%s,'field_operator')",(actor,))
             db.execute('insert into public.field_assignments(user_id,pitch_id) values (%s,%s)',(actor,field))
-            db.execute("""update public.matches set kickoff_at='2026-12-28T10:00:00+01:00',
+            if not official_inventory:
+                db.execute("""update public.matches set kickoff_at='2026-12-28T10:00:00+01:00',
                           pitch_id=%s,venue=%s where id=%s""",(field,field_label(venue,pitch),match['id']))
             games.append((actor,match['id'],match['home_team_id']))
         for _ in range(2):
@@ -104,6 +122,16 @@ def run(database,verify_panel=False):
                 if reply.status!=expect:
                     raise UnexpectedStatus(path,reply.status,expect,raw)
                 return json.loads(raw)
+
+        gateway=None
+        reader_port=server.server_port
+        if official_inventory and os.environ.get('TROFEU_CERT_PASARELA'):
+            with socket.socket() as listener:
+                listener.bind(('127.0.0.1',0))
+                reader_port=listener.getsockname()[1]
+            gateway=subprocess.Popen([os.environ['TROFEU_CERT_PASARELA'],'-listen',f'127.0.0.1:{reader_port}',
+                                      '-backend',f'127.0.0.1:{server.server_port}','-public-only'],
+                                     stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
         def sign_in(actor):
             session=call('/sandbox/auth/v1/token',body={'email':actor+'@ensayo.test','password':test_password})
@@ -162,7 +190,58 @@ def run(database,verify_panel=False):
                     barrier.wait(timeout=10)
                     return event(requests[actor],sessions[actor])
 
-                submitted=dict(zip(all_actors,pool.map(simultaneous_goal,all_actors)))
+                if official_inventory:
+                    import asyncio
+                    import resource
+                    from fiabilidad.carga import burst
+
+                    before=call('/api/publico')
+                    schedule={m['id']:(m['kickoff_at'],m['pitch_id']) for m in before['matches']}
+                    assert len(schedule)==145
+                    def validate(payload,_):
+                        snapshot=json.loads(payload)
+                        return (len(snapshot['teams'])==53 and len(snapshot['groups'])==11 and
+                                {m['id']:(m['kickoff_at'],m['pitch_id']) for m in snapshot['matches']}==schedule)
+                    def reader_wave(count):
+                        return asyncio.run(burst(count,reader_port,None,validate))
+                    def timed_event(actor):
+                        began=time.monotonic()
+                        try:
+                            row=event(requests[actor],sessions[actor])
+                            code=200
+                        except UnexpectedStatus as error:
+                            row=None
+                            code=error.actual
+                        except OSError:
+                            row=None
+                            code='transporte'
+                        return row,round((time.monotonic()-began)*1000,1),code
+                    call(RPC+'operator_add_event',body=requests[operators[0]],expect=401)
+                    from collections import Counter
+
+                    baseline=None
+                    with ThreadPoolExecutor(1) as readers:
+                        for count in (100,500,1000,2000):
+                            cpu=time.process_time()
+                            wave=readers.submit(reader_wave,count)
+                            time.sleep(.025)
+                            operations=list(pool.map(timed_event,all_actors))
+                            load=wave.result()
+                            confirmed=[event(requests[actor],sessions[actor]) for actor in all_actors]
+                            if baseline is None:
+                                baseline=confirmed
+                            assert confirmed==baseline
+                            assert all(row is None or row==want for (row,_,_),want in zip(operations,baseline))
+                            writes=Counter(str(code) for _,_,code in operations)
+                            print(json.dumps({**load,'ruta':'pasarela local' if gateway else 'backend directo',
+                                              'actas':dict(writes),'acta_max_ms':max(ms for _,ms,_ in operations),
+                                              'cpu_python_s':round(time.process_time()-cpu,3),
+                                              'rss_python_max_kib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}),flush=True)
+                            if count==1000 and (load['resultados']!={'200':1000} or writes!={'200':11}):
+                                break
+                    submitted=dict(zip(all_actors,baseline))
+                else:
+                    submitted=dict(zip(all_actors,pool.map(simultaneous_goal,all_actors)))
                 assert all(item['actor']==actor for actor,item in submitted.items())
                 tokens.clear()
                 list(pool.map(lambda actor:event(requests[actor],sessions[actor],401),all_actors))
@@ -297,8 +376,31 @@ def run(database,verify_panel=False):
                                       (mid,'incomparecencia · RES-ENSAYO-01')).fetchall()==[(admins[0],)]
                 print(json.dumps({'ensayo':'panel privado','incidencias':1,'equipaciones_subidas_sustituidas_y_retiradas':2,
                                   'resoluciones_auditadas':1,'rechazos':5,'calendario_intacto':True}))
+                if official_inventory:
+                    operator,affected,team_id=games[2]
+                    token=sessions[operator]
+                    correction={'p_match_id':affected,'p_updated_at':match_revision(affected,admin_token),
+                                'p_reason':'Acta corregida en simulacro'}
+                    call(RPC+'reopen_match_score',token,correction,403)
+                    reopened=call(RPC+'reopen_match_score',admin_token,correction)
+                    assert reopened['status']=='live'
+                    paused=status(affected,'suspended',token,match_revision(affected,token))
+                    assert paused['status']=='suspended'
+                    event(event_body(affected,team_id,'goal','ensayo-en-suspension'),token,422)
+                    status(affected,'live',token,match_revision(affected,token))
+                    status(affected,'finished',token,match_revision(affected,token))
+                    _,affected,_=games[3]
+                    equipment=call(path,admin_token,{'p_match_id':affected,'p_updated_at':match_revision(affected,admin_token),
+                        'cause':'equipacion','loser':'home','reference':'RES-ENSAYO-EQUIPACION'})
+                    assert (equipment['status'],equipment['home_score'],equipment['away_score'])==('finished',0,3)
+                    assert fixtures()==schedule_before
+                    print(json.dumps({'ensayo':'interrupción y rectificación','suspension_y_reanudacion':True,
+                                      'evento_en_suspension_rechazado':True,'resolucion_equipacion':True,
+                                      'rectificacion_solo_direccion':True,'calendario_intacto':True}))
 
         finally:
+            if gateway:
+                gateway.terminate();gateway.wait(timeout=5)
             server.shutdown()
             thread.join()
 

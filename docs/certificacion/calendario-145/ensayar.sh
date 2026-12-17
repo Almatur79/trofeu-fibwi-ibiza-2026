@@ -25,9 +25,40 @@ createdb -T "$database" trofeu_cert_nueve_campos_panel
 python docs/certificacion/calendario-145/simular_145.py
 python docs/certificacion/calendario-145/ensayar_migracion.py
 python - <<'PY'
+import json
+import os
+from pathlib import Path
 import sys
 sys.path.insert(0,'tests')
 import nueve_campos as nine
 nine.LOCAL_PREFIX=nine.LOCAL_PREFIX.replace(':55432',':55439')
-nine.run('trofeu_cert_nueve_campos_panel',True)
+official=(json.loads(Path('docs/certificacion/calendario-145/inventario.json').read_text())
+          if os.environ.get('TROFEU_CERT_OPERATIVA')=='1' else None)
+if official:
+    import subprocess
+    subprocess.run(['createdb','-T','trofeu_cert_nueve_campos_panel','trofeu_cert_nueve_campos_pasarela'],check=True)
+    gateway=os.environ.pop('TROFEU_CERT_PASARELA',None)
+    nine.run('trofeu_cert_nueve_campos_panel',True,official)
+    if gateway:
+        os.environ['TROFEU_CERT_PASARELA']=gateway
+        nine.run('trofeu_cert_nueve_campos_pasarela',True,official)
+else:
+    nine.run('trofeu_cert_nueve_campos_panel',True)
 PY
+if [[ ${TROFEU_CERT_OPERATIVA:-} == 1 ]]; then
+    source_db=trofeu_cert_nueve_campos_panel
+    restored_db=trofeu_cert_recuperacion_operativa
+    pg_dump --format=custom "$source_db" > "$cluster/recovery.dump"
+    createdb "$restored_db"
+    pg_restore --exit-on-error --dbname="$restored_db" "$cluster/recovery.dump"
+    for table in public.matches public.teams public.match_events public.group_qualifications \
+                 public.field_assignments public.user_roles auth.users trofeu_private.scores \
+                 trofeu_private.history trofeu_private.corrections trofeu_private.incidents \
+                 trofeu_private.official trofeu_private.workspace; do
+        fingerprint="select count(*),md5(string_agg(to_jsonb(t)::text,'|' order by to_jsonb(t)::text)) from $table t"
+        original=$(psql -At -v ON_ERROR_STOP=1 -d "$source_db" -c "$fingerprint")
+        restored=$(psql -At -v ON_ERROR_STOP=1 -d "$restored_db" -c "$fingerprint")
+        [[ "$original" == "$restored" ]]
+    done
+    printf '%s\n' 'Restauración local: 13 tablas cotejadas por recuento y huella, incluidos inventario, actas, correcciones y roles.'
+fi

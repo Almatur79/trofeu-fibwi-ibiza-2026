@@ -1,0 +1,76 @@
+{
+  "partidos": 145,
+  "equipos": 53,
+  "asignaciones": 9,
+  "cuentas": 12,
+  "eventos": 0,
+  "partidos_con_actividad": 0,
+  "huella": "1e6ab86642500a3d7508788b5862963d",
+  "roles": {
+    "admin": 2,
+    "superadmin": 1,
+    "field_operator": 9
+  },
+  "privilegios": [
+    {
+      "rol": "anon",
+      "tabla": "public.matches",
+      "lectura": false,
+      "escritura": false
+    },
+    {
+      "rol": "authenticated",
+      "tabla": "public.matches",
+      "lectura": false,
+      "escritura": false
+    },
+    {
+      "rol": "anon",
+      "tabla": "public.players",
+      "lectura": false,
+      "escritura": false
+    },
+    {
+      "rol": "authenticated",
+      "tabla": "public.players",
+      "lectura": false,
+      "escritura": false
+    },
+    {
+      "rol": "anon",
+      "tabla": "public.coaches",
+      "lectura": false,
+      "escritura": false
+    },
+    {
+      "rol": "authenticated",
+      "tabla": "public.coaches",
+      "lectura": false,
+      "escritura": false
+    },
+    {
+      "rol": "anon",
+      "tabla": "public.match_events",
+      "lectura": false,
+      "escritura": false
+    },
+    {
+      "rol": "authenticated",
+      "tabla": "public.match_events",
+      "lectura": false,
+      "escritura": false
+    },
+    {
+      "rol": "anon",
+      "tabla": "public.user_roles",
+      "lectura": false,
+      "escritura": false
+    },
+    {
+      "rol": "authenticated",
+      "tabla": "public.user_roles",
+      "lectura": false,
+      "escritura": false
+    }
+  ]
+}

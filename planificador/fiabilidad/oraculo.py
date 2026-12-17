@@ -154,11 +154,11 @@ def timestamp(local_minute):
     return local.astimezone(timezone.utc)
 
 
-def rankings(group,record):
-    members=GROUPS[group]
+def rankings(group,record,*,fixtures=FIXTURES,groups=GROUPS):
+    members=groups[group]
     table={member:[] for member in members}
     for k,(local,away,local_fp,away_fp) in record.items():
-        m=FIXTURES[k]
+        m=fixtures[k]
         if m['phase']!='group' or (m['category_id'],m['group_name'])!=group:
             continue
         a,b=m['home_team_id'],m['away_team_id']

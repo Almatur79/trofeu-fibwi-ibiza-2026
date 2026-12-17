@@ -1,6 +1,7 @@
 """Generate print-ready, offline operations documents from the approved snapshot."""
 import argparse
-from datetime import datetime
+from collections import defaultdict
+from datetime import datetime, timedelta
 import hashlib
 from itertools import groupby
 import json
@@ -86,9 +87,15 @@ def sheet(book,title,headers,rows):
     return ws
 
 
-def run(output, *, calendar=None, source_sha256=None):
+def run(output, *, calendar=None, source_sha256=None, fixtures=None, teams=None):
     output.mkdir(parents=True,exist_ok=True)
     label='Calendario candidato.'
+    if fixtures is None:
+        fixtures,teams,groups=ref.FIXTURES,ref.TEAMS,ref.GROUPS
+    else:
+        groups=defaultdict(list)
+        for tid,team in teams.items():
+            groups[team['category_id'],team['group_name']].append(tid)
     if calendar is None:
         file=ROOT/'planificacion/candidato/resultados/Calendario-candidato.xlsx'
         with file.open('rb') as raw:
@@ -99,7 +106,7 @@ def run(output, *, calendar=None, source_sha256=None):
     else:
         headers,rows=calendar
         label=f'Calendario importado · Excel SHA-256 {source_sha256}.'
-    assert len(rows)==146 and {r[-1] for r in rows}==ref.FIXTURES.keys()
+    assert len(rows)==len(fixtures) and {r[-1] for r in rows}==fixtures.keys()
     book=Workbook()
     del book[book.sheetnames[0]]
     book.properties.created=book.properties.modified=FIXED
@@ -141,30 +148,29 @@ def run(output, *, calendar=None, source_sha256=None):
     pdf(output/'Actas-y-conciliacion.pdf',forms,'Actas y conciliación')
     sheet(book,'Acta imprimible',('Dato','Registro','Dato','Registro'),fields)
     sheet(book,'Acontecimientos',event_headers,[(n,'','','','','') for n in range(1,31)])
-    sheet(book,'Conciliación',reconcile,[('','','','','','','') for _ in range(146)])
+    sheet(book,'Conciliación',reconcile,[('','','','','','','') for _ in range(len(rows))])
 
     bracket_pdf=[]
     g_headers=('Equipo','PJ','PG','PE','PP','Pts','DG máx. 9','GC ajust.','Fair Play','Orden','Acta sorteo')
-    groups=[]
-    for (category,group),teams in sorted(ref.GROUPS.items()):
-        group_rows=[(ref.TEAMS[t]['name'],*['']*10) for t in sorted(teams)]
-        groups.extend([(category,group,*r) for r in group_rows])
+    ranking_rows=[]
+    for (category,group),members in sorted(groups.items()):
+        group_rows=[(teams[t]['name'],*['']*10) for t in sorted(members)]
+        ranking_rows.extend([(category,group,*r) for r in group_rows])
         if bracket_pdf:
             bracket_pdf.append(Spacer(1,16))
         bracket_pdf.extend(section(f'Clasificación · {category} · grupo {group}'))
         bracket_pdf.append(table(g_headers,group_rows,(220,38,38,38,38,38,70,69,69,50,96)))
-    sheet(book,'Clasificación',('Categoría','Grupo',*g_headers),groups)
+    sheet(book,'Clasificación',('Categoría','Grupo',*g_headers),ranking_rows)
     b_headers=('ID','Categoría','Fase','Origen local','Origen visitante','Inicio CET','Resultado','Penaltis','Ganador')
     knockout=[]
     for r in rows:
-        m=ref.FIXTURES[r[-1]]
+        m=fixtures[r[-1]]
         if m['phase']!='group':
             knockout.append((m['id'],r[6],r[7],m['home_source'],m['away_source'],f'{r[0]} {r[1]}','','',''))
-    assert len(knockout)==32
     sheet(book,'Cuadro de eliminatorias',b_headers,knockout)
     bracket_pdf.append(PageBreak())
-    bracket_pdf+=section('Cuadro de eliminatorias · 32 partidos',
-                         '1A indica primero de grupo A. W identifica al ganador y L al perdedor del partido indicado.')
+    bracket_pdf+=section(f'Cuadro de eliminatorias · {len(knockout)} partidos',
+                         '1A indica primero del grupo A. W y L indican ganador y perdedor. BR usa opciones A/B/C del mejor segundo de Sub-11. SF:1H/1V/2H/2V se resuelve con el cuadro aprobado.')
     bracket_pdf.append(table(b_headers,knockout,(95,78,66,100,100,94,63,59,105)))
     pdf(output/'Clasificaciones-y-eliminatorias.pdf',bracket_pdf,'Clasificaciones y eliminatorias')
     manual_file=Path(__file__).with_name('CONTINGENCIA.md')
@@ -187,10 +193,45 @@ def run(output, *, calendar=None, source_sha256=None):
         bundle.writestr(ZipInfo('Manual-de-contingencia.md',(2026,12,2,12,0,0)),
                         manual_file.read_bytes(),compress_type=ZIP_DEFLATED)
 
-    print(json.dumps({'partidos':len(rows),'grupos':len(ref.GROUPS),'cruces':len(knockout),'archivos':list(manifest)},ensure_ascii=False))
+    print(json.dumps({'partidos':len(rows),'grupos':len(groups),'cruces':len(knockout),'archivos':list(manifest)},ensure_ascii=False))
+
+
+def generate_official(output, source):
+    batch=json.loads(source.read_text())
+    fixtures={row['id']:row for row in batch['partidos']}
+    teams={row['id']:row for row in batch['equipos']}
+    assert len(fixtures)==145 and len(teams)==53
+    headers=('Fecha','Inicio','Fin reglamentario','Fin con reserva','Sede','Campo','Categoría','Fase',
+             'Local u origen','Visitante u origen','ID')
+    category_names=dict(zip(('u9','u10','u11','u12','infantil','cadete'),
+        ('Benjamín Sub-9','Benjamín Sub-10','Alevín Sub-11','Alevín Sub-12','Infantil','Cadete')))
+    phases={'semifinal':'Semifinal','final':'Final','third_place':'Tercer puesto','consolation':'Consolación'}
+    pitch_names={'canto-0':'Can Cantó · F11','antoni':'Sant Antoni','josep-0':'Sant Josep · F11',
+                 'kiko1':'Kiko Serra 1','kiko2':'Kiko Serra 2','putxet1':'Es Putxet 1','putxet2':'Es Putxet 2',
+                 'rafel1':'Sant Rafel 1','rafel2':'Sant Rafel 2'}
+    rows=[]
+    for match in sorted(fixtures.values(),key=lambda m:(m['kickoff_at'],m['pitch_id'],m['id'])):
+        start=datetime.fromisoformat(match['kickoff_at'])
+        regular=43 if match['category_id'] in ref.BIG else 39
+        reserve={'group':0,'final':12}.get(match['phase'],8)
+        phase=phases.get(match['phase']) or 'Grupo '+match['group_name']
+        def name(side):
+            tid=match[side+'_team_id']
+            return teams[tid]['name'] if tid else match[side+'_source']
+        rows.append((start.strftime('%d/%m/%Y'),start.strftime('%H:%M'),
+                     (start+timedelta(minutes=regular)).strftime('%H:%M'),
+                     (start+timedelta(minutes=regular+reserve)).strftime('%H:%M'),
+                     match['venue'],pitch_names[match['pitch_id']],category_names[match['category_id']],
+                     phase,name('home'),name('away'),match['id']))
+    run(output,calendar=(headers,rows),source_sha256=batch['sha256_excel'],fixtures=fixtures,teams=teams)
 
 
 if __name__=='__main__':
     args=argparse.ArgumentParser()
     args.add_argument('output',type=Path)
-    run(args.parse_args().output)
+    args.add_argument('--inventario',type=Path)
+    options=args.parse_args()
+    if options.inventario:
+        generate_official(options.output,options.inventario)
+    else:
+        run(options.output)

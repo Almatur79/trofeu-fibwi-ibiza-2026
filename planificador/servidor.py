@@ -1244,6 +1244,8 @@ class Handler(BaseHTTPRequestHandler):
                 result=self.server.audience.report(start,end,query.get('channel',['all'])[0],time.time())
             except (KeyError,ValueError,OverflowError):
                 raise ApiError(400,'Intervalo o tráfico inválido.') from None
+            except (sqlite3.Error,OSError):
+                raise ApiError(503,'Las estadísticas no están disponibles temporalmente.') from None
             return self.json(result)
         if self.server.integrated:
             if method=='GET' and path=='/api/escudos':

@@ -112,8 +112,10 @@ def main():
         if not mark or mark['project_ref']!=ref:
             raise RuntimeError('La base no está identificada como este proyecto de pruebas.')
     print('Arranque: identidad de pruebas validada', flush=True)
+    from audiencia_pg import PersistentAudience
     with App(('127.0.0.1',0),dsn,None,origin,f'https://{ref}.supabase.co/auth/v1',True,key) as app:
         app.invitation=invitation
+        app.audience=PersistentAudience(dsn)
         app.RequestHandlerClass=PrivateHandler
         serving=Thread(target=app.serve_forever,daemon=True)
         serving.start()
@@ -140,6 +142,7 @@ def main():
                     gateway.wait()
             app.shutdown()
             serving.join()
+            app.audience.close()
 
 
 if __name__=='__main__':

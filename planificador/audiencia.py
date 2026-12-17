@@ -15,6 +15,17 @@ DAYS = 30
 MAX_ROWS = 100_000
 
 
+def event_from_request(channel, body, now):
+    if not isinstance(body,dict):
+        return None
+    visitor, page, device, language = (body.get(k) for k in ('visitor','page','device','language'))
+    if channel not in CHANNELS or not isinstance(visitor,str) or not re.fullmatch('[a-f0-9]{32}',visitor):
+        return None
+    if page not in (*PAGES,'active') or device not in DEVICES or language not in LANGUAGES:
+        return None
+    return channel, hashlib.sha256(visitor.encode()).hexdigest(), int(now)//60, page, device, language
+
+
 class Audience:
     def __init__(self, path):
         self.path = Path(path)
@@ -33,15 +44,10 @@ class Audience:
             yield db
 
     def track(self, channel, body, now):
-        if not isinstance(body,dict):
+        event=event_from_request(channel,body,now)
+        if event is None:
             return False
-        visitor, page, device, language = (body.get(k) for k in ('visitor','page','device','language'))
-        if channel not in CHANNELS or not isinstance(visitor,str) or not re.fullmatch('[a-f0-9]{32}',visitor):
-            return False
-        if page not in (*PAGES,'active') or device not in DEVICES or language not in LANGUAGES:
-            return False
-        visitor=hashlib.sha256(visitor.encode()).hexdigest()
-        minute = int(now)//60
+        channel,visitor,minute,page,device,language=event
         with self.connect() as db:
             db.execute('delete from audience_active where minute<?',(minute-4,))
             db.execute("""insert into audience_active values(?,?,?)

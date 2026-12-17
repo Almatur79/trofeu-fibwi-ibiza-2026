@@ -27,7 +27,7 @@ jobs:
           class Page(HTMLParser):
               def handle_starttag(self,tag,attrs):
                   attrs=dict(attrs)
-                  if tag=='a' and re.search(r'descubre|invierno|patrocin',attrs.get('href',''),re.I):
+                  if tag=='a' and attrs.get('href'):
                       out(attrs.get('href'))
                   if tag=='img' and (attrs.get('alt') or attrs.get('src')):
                       out((attrs.get('alt',''),attrs.get('src','')[:240]))
@@ -35,6 +35,13 @@ jobs:
               source=Path('inicio.html').read_text()
               out(('HTML',len(source)))
               Page().feed(source)
+              for term in ('descubre ibiza','descubre-ibiza','patrocin','veloviajes','tribuna sol','sitemap','wixstatic.com/media'):
+                  hits=list(re.finditer(term,source,re.I))
+                  out((term,len(hits)))
+                  if term!='wixstatic.com/media':
+                      for match in hits[-3:]:
+                          out(source[max(0,match.start()-80):match.end()+100])
+
           if Path('sitemap.xml').exists():
               for url in re.findall(r'<loc>([^<]+)',Path('sitemap.xml').read_text()):
                   out(url)

@@ -1279,7 +1279,7 @@ async function loadPublicSquad(details,team,labels){
    view.append(table);
   }
   if(coaches.length){
-   const list=el('ul','');for(const coach of coaches)list.append(el('li',coach.full_name+' · '+coach.role));
+   const list=el('ul','');for(const coach of coaches)list.append(el('li',coach.full_name));
    view.append(el('h3',labels[13]),list);
   }
  }catch(e){if(view.isConnected)view.textContent=labels[21]}

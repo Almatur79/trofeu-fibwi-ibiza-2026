@@ -90,7 +90,7 @@ def run(out,database,desktop=False):
                     page=browser.pages[0]
                     page.on('dialog',accept_dialog)
                     page.goto(origin)
-                    page.get_by_text('143 partidos',exact=False).first.wait_for()
+                    page.wait_for_function("document.querySelector('#total-matches')?.textContent==='143'")
                     assert page.locator('#total-matches').text_content()=='143'
                     return browser,page
 
@@ -152,17 +152,17 @@ def run(out,database,desktop=False):
 
                 page.route('**/rpc/operator_add_event',drop,times=1)
                 goal.evaluate('(button) => { button.click(); button.click(); }')
-                page.get_by_role('heading',name='Acontecimientos pendientes').wait_for()
+                page.get_by_text('Pendiente de confirmación',exact=False).first.wait_for()
                 browser.close()
 
                 browser,page=start(412)
                 login(page,'field_operator')
-                retry=page.get_by_role('button',name='Reenviar · '+group['id'])
+                retry=page.get_by_role('button',name='Reintentar · '+group['id'])
                 retry.wait_for()
                 page.route('**/rpc/operator_add_event',lambda route:route.fulfill(status=401,
                     content_type='application/json',body='{"message":"Sesión caducada de ensayo"}'),times=1)
                 retry.click()
-                page.get_by_text('Sesión caducada de ensayo',exact=True).wait_for()
+                page.get_by_text('Sesión caducada. Vuelve a entrar.',exact=False).first.wait_for()
                 page.reload()
                 login(page,'field_operator')
                 with page.expect_request('**/rpc/operator_add_event') as transmission:

@@ -473,14 +473,53 @@ function secondSummary(){
  return section;
 }
 
-let venues=[],pitches=[];let verifiedSnapshot=false;let busy=false;async function refresh(){if(busy)return;busy=true;try{let snapshot=null;if(window.TROFEU_INTEGRATED){const response=await fetch('/api/publico',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);snapshot=await response.json();}const [cs,ts,ms,vs,ps]=snapshot?[snapshot.categories,snapshot.teams,snapshot.matches,snapshot.venues,snapshot.pitches]:await Promise.all(['categories','teams','matches','venues','pitches'].map(read));const groupTeams=new Set(ms.filter(m=>m.phase==='group').flatMap(m=>[m.home_team_id,m.away_team_id]));if(cs.length!==6||!ts.length||new Set(ts.map(t=>t.id)).size!==ts.length||groupTeams.size!==ts.length||ts.some(t=>!groupTeams.has(t.id))||!ms.length||new Set(ms.map(m=>m.id)).size!==ms.length||ms.some(m=>!m.id)||(snapshot&&snapshot.matchCount!==ms.length))throw Error('Inventario incompleto');u11Second=snapshot?.u11Second||null;venues=vs;pitches=ps;let next={};for(const c of data.categories){c.verifiedOrders=Object.fromEntries((snapshot?.groups||[]).filter(g=>g.category===c.id).map(g=>[g.group,g]));c.teams=ts.filter(t=>t.category_id===c.id).map(t=>({...t,group:t.group_name}));const names=new Map(c.teams.map(t=>[t.id,t.name]));const source=v=>/^\d[ABC]$/.test(v||'')?v[1]+v[0]:/^(SF|BR):/.test(v||'')?'Pendiente del mejor segundo':v?.startsWith('W:')?'winner:SF'+v.slice(-1):v?.startsWith('L:')?'loser:SF'+v.slice(-1):v||'Pendiente';const phases={semifinal:'Semifinal',final:'Final',third_place:'3.º/4.º',consolation:'Consolación'};const rows=ms.filter(m=>m.category_id===c.id).sort((a,b)=>{const rank={group:0,semifinal:1,final:2,third_place:3,consolation:4};return rank[a.phase]-rank[b.phase]||a.id.localeCompare(b.id)});c.serverRows=rows;c.matches=rows.map((m,i)=>{if(m.status==='finished'&&m.home_score!==null&&m.away_score!==null)next[key(c,i)]={a:m.home_score,b:m.away_score,pa:m.home_penalties,pb:m.away_penalties,fa:m.home_fair_play,fb:m.away_fair_play};return [m.phase==='group'?m.group_name:phases[m.phase],names.get(m.home_team_id)||source(m.home_source),names.get(m.away_team_id)||source(m.away_source)]});}scores=next;draws={};document.querySelector('#total-teams').textContent=ts.length;document.querySelector('#total-categories').textContent=cs.length;document.querySelector('#total-matches').textContent=ms.length;notice.classList.remove('connection-error');retry.classList.remove('connection-error');notice.textContent=`Supabase conectado · ${cs.length} categorías · ${ts.length} equipos · ${ms.length} partidos`;verifiedSnapshot=true;render();}catch(e){notice.classList.add('connection-error');retry.classList.add('connection-error');notice.textContent='No se ha podido verificar la conexión: '+e.message;if(!verifiedSnapshot)content.replaceChildren();}finally{busy=false}}
+let venues=[],pitches=[];
+let verifiedSnapshot=false,busy=false,lastSnapshot=0,snapshotTag='',feedFailures=0,feedRetryAfter=0,feedTimer;
+const feedWords={
+ es:['Última actualización','Sin conexión con el marcador. Se conserva la última copia.'],
+ ca:['Darrera actualització','Sense connexió amb el marcador. Es conserva la darrera còpia.'],
+ en:['Last updated','Scoreboard unavailable. Showing the last valid snapshot.'],
+ pt:['Última atualização','Sem ligação ao marcador. A última cópia continua visível.'],
+ uz:['Oxirgi yangilanish','Tablo bilan aloqa yo‘q. Oxirgi nusxa ko‘rsatilmoqda.'],
+};
+function feedStatus(){
+ const [updated,offline]=feedWords[language.value]||feedWords.es;
+ notice.classList.toggle('connection-error',!!feedFailures);
+ retry.classList.toggle('connection-error',!!feedFailures);
+ notice.textContent=[feedFailures?offline:'',lastSnapshot?updated+' · '+new Intl.DateTimeFormat(
+  language.value,{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Europe/Madrid'}).format(lastSnapshot):'']
+  .filter(Boolean).join(' ');
+}
+async function schedulePublicRefresh(){
+ clearTimeout(feedTimer);
+ feedTimer=undefined;
+ if(document.hidden||session||!navigator.onLine||!(teamProfile||[0,1,2,3,7,8,9,10].includes(page)))return;
+ const {nextPublicRefresh}=await import('/lib/actualizacion-publica.mjs');
+ clearTimeout(feedTimer);
+ feedTimer=setTimeout(()=>{
+  feedTimer=undefined;
+  if(!document.hidden&&!session&&navigator.onLine&&(teamProfile||[0,1,2,3,7,8,9,10].includes(page)))refresh();
+ },nextPublicRefresh(feedFailures,feedRetryAfter));
+}
+function networkDeadline(ms){
+ return typeof AbortSignal.timeout==='function'?AbortSignal.timeout(ms):undefined;
+}
+async function refresh(){if(busy)return;busy=true;try{let snapshot=null,response=null;let when=Date.now();
+if(window.TROFEU_INTEGRATED){
+ const {snapshotTime}=await import('/lib/actualizacion-publica.mjs');
+ response=await fetch('/api/publico',{cache:'no-store',headers:snapshotTag?{'If-None-Match':snapshotTag}:{},signal:networkDeadline(12000)});
+ when=snapshotTime(response.headers);
+ if(response.status===304&&verifiedSnapshot){lastSnapshot=when;feedFailures=0;feedRetryAfter=0;feedStatus();return;}
+ if(!response.ok){feedRetryAfter=Math.min(120000,(Number(response.headers.get('Retry-After'))||0)*1000);throw Error('HTTP '+response.status);}
+ snapshot=await response.json();
+}const [cs,ts,ms,vs,ps]=snapshot?[snapshot.categories,snapshot.teams,snapshot.matches,snapshot.venues,snapshot.pitches]:await Promise.all(['categories','teams','matches','venues','pitches'].map(read));const groupTeams=new Set(ms.filter(m=>m.phase==='group').flatMap(m=>[m.home_team_id,m.away_team_id]));if(cs.length!==6||!ts.length||new Set(ts.map(t=>t.id)).size!==ts.length||groupTeams.size!==ts.length||ts.some(t=>!groupTeams.has(t.id))||!ms.length||new Set(ms.map(m=>m.id)).size!==ms.length||ms.some(m=>!m.id)||(snapshot&&snapshot.matchCount!==ms.length))throw Error('Inventario incompleto');u11Second=snapshot?.u11Second||null;venues=vs;pitches=ps;let next={};for(const c of data.categories){c.verifiedOrders=Object.fromEntries((snapshot?.groups||[]).filter(g=>g.category===c.id).map(g=>[g.group,g]));c.teams=ts.filter(t=>t.category_id===c.id).map(t=>({...t,group:t.group_name}));const names=new Map(c.teams.map(t=>[t.id,t.name]));const source=v=>/^\d[ABC]$/.test(v||'')?v[1]+v[0]:/^(SF|BR):/.test(v||'')?'Pendiente del mejor segundo':v?.startsWith('W:')?'winner:SF'+v.slice(-1):v?.startsWith('L:')?'loser:SF'+v.slice(-1):v||'Pendiente';const phases={semifinal:'Semifinal',final:'Final',third_place:'3.º/4.º',consolation:'Consolación'};const rows=ms.filter(m=>m.category_id===c.id).sort((a,b)=>{const rank={group:0,semifinal:1,final:2,third_place:3,consolation:4};return rank[a.phase]-rank[b.phase]||a.id.localeCompare(b.id)});c.serverRows=rows;c.matches=rows.map((m,i)=>{if(m.status==='finished'&&m.home_score!==null&&m.away_score!==null)next[key(c,i)]={a:m.home_score,b:m.away_score,pa:m.home_penalties,pb:m.away_penalties,fa:m.home_fair_play,fb:m.away_fair_play};return [m.phase==='group'?m.group_name:phases[m.phase],names.get(m.home_team_id)||source(m.home_source),names.get(m.away_team_id)||source(m.away_source)]});}scores=next;draws={};document.querySelector('#total-teams').textContent=ts.length;document.querySelector('#total-categories').textContent=cs.length;document.querySelector('#total-matches').textContent=ms.length;snapshotTag=response?.headers.get('ETag')||'';lastSnapshot=when;feedFailures=0;feedRetryAfter=0;verifiedSnapshot=true;feedStatus();render();}catch{feedFailures++;feedStatus();if(!verifiedSnapshot)content.replaceChildren();}finally{busy=false;void schedulePublicRefresh()}}
 window.addEventListener('trofeu-planner-published',e=>{if(window.TROFEU_SANDBOX&&e.detail)refresh()});
 const retry=el('button','Actualizar datos');retry.id='connection-retry';retry.className='connection-error';retry.onclick=refresh;notice.after(retry);refresh();
 const adminBox=el('section','');adminBox.className='panel organization';adminBox.hidden=true;content.before(adminBox);
 const area=el('div','');adminBox.append(area);
 
 let session=null;const authBase=endpoint.replace('/rest/v1/','/auth/v1/');
-async function request(url,method='GET',body,token){let headers={apikey:apiKey,'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;let r=await fetch(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});if(!r.ok){let err=await r.json().catch(()=>({}));const failure=Error(err.message||'HTTP '+r.status);failure.status=r.status;throw failure}let raw=await r.text();return raw?JSON.parse(raw):null}
+async function request(url,method='GET',body,token,signal){let headers={apikey:apiKey,'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;let r=await fetch(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal});if(!r.ok){let err=await r.json().catch(()=>({}));const failure=Error(err.message||'HTTP '+r.status);failure.status=r.status;throw failure}let raw=await r.text();return raw?JSON.parse(raw):null}
 const pendingActa=new Map();
 let refreshPendingActa=()=>{};
 async function saveActa(url,body,key,token){
@@ -494,10 +533,14 @@ async function saveActa(url,body,key,token){
   const {saveEvent}=await import('/lib/acta-pendiente.mjs');
   try{
    const result=await saveEvent({storage:localStorage,actor,url:new URL(url,location.href).pathname,
-    body,key,send:(path,payload)=>request(path,'POST',payload,token),uuid:()=>crypto.randomUUID(),legacyId:saved});
+    body,key,send:(path,payload)=>request(path,'POST',payload,token,networkDeadline(20000)),uuid:()=>crypto.randomUUID(),legacyId:saved,onQueued:()=>refreshPendingActa(2)});
    if(saved)try{sessionStorage.removeItem(cacheKey)}catch{}
+   refreshPendingActa(4);
    return result;
-  }finally{refreshPendingActa()}
+  }catch(error){
+   refreshPendingActa(error.status===401?7:error.status>=400&&error.status<500&&error.status!==429?5:2);
+   throw error;
+  }
  }
  const attempt=saved||pendingActa.get(cacheKey)||crypto.randomUUID();
  pendingActa.set(cacheKey,attempt);
@@ -515,37 +558,69 @@ async function saveActa(url,body,key,token){
   throw error;
  }
 }
+const actaWords={
+ es:['Acta','Sin operaciones pendientes','Pendiente de confirmación','Enviando…','Guardado confirmado','Requiere revisión','Reintentar','Sesión caducada. Vuelve a entrar.','Retirar de pendientes','¿Has cotejado el acta y quieres retirar este envío local?'],
+ ca:['Acta','Sense operacions pendents','Pendent de confirmació','Enviant…','Desament confirmat','Requereix revisió','Torna-ho a provar','Sessió caducada. Torna a entrar.','Retira de pendents','Has comprovat l’acta i vols retirar aquest enviament local?'],
+ en:['Match report','No pending operations','Awaiting confirmation','Sending…','Save confirmed','Review required','Retry','Session expired. Sign in again.','Remove from pending','Have you checked the match report and want to remove this local submission?'],
+ pt:['Relatório','Sem operações pendentes','A aguardar confirmação','A enviar…','Gravação confirmada','Requer revisão','Tentar novamente','Sessão expirada. Entre novamente.','Retirar dos pendentes','Conferiu o relatório e quer retirar este envio local?'],
+ uz:['Bayonnoma','Kutilayotgan amallar yo‘q','Tasdiq kutilmoqda','Yuborilmoqda…','Saqlash tasdiqlandi','Tekshirish kerak','Qayta urinish','Seans tugadi. Qayta kiring.','Kutilayotganlardan olib tashlash','Bayonnomani tekshirdingizmi va bu mahalliy yuborishni olib tashlamoqchimisiz?'],
+};
+const actaText=i=>(actaWords[language.value]||actaWords.es)[i];
 async function mountPendingActa(current){
  if(!window.TROFEU_INTEGRATED||!['superadmin','admin','competition','field_operator'].includes(current.role))return;
- const {pendingEvents,retryEvent}=await import('/lib/acta-pendiente.mjs');
+ const {pendingEvents,retryEvent,retryableActa}=await import('/lib/acta-pendiente.mjs');
  if(session!==current)return;
- const panel=el('section','');
- const renderPending=()=>{
-  panel.replaceChildren();
-  const events=pendingEvents(localStorage,current.user.id);
-  panel.hidden=!events.length;
-  if(!events.length)return;
-  panel.append(el('h3','Acontecimientos pendientes'));
-  const message=el('p','Confirma el reenvío. El servidor conserva el identificador original.');
-  message.setAttribute('role','status');
-  panel.append(message);
-  for(const row of events){
-   const b=el('button','Reenviar · '+(row.body.p_match_id||row.body.match_id));
-   b.type='button';
-   b.onclick=async()=>{
-    if(session!==current||!confirm('¿Reenviar este acontecimiento pendiente?'))return;
-    b.disabled=true;
-    try{
-     await retryEvent(localStorage,row,(url,body)=>request(url,'POST',body,current.access_token));
-     renderPending();await refresh();
-    }catch(error){message.textContent=error.message;b.disabled=false;}
-   };
-   panel.append(b);
-  }
- };
+ const panel=el('section',''),message=el('p',''),list=el('ul','');
+ message.setAttribute('role','status');
+ panel.append(message,list);
  area.prepend(panel);
- refreshPendingActa=()=>{if(session===current&&panel.isConnected)renderPending()};
- renderPending();
+ let timer,active=false,failures=0,expired=false,last='';
+ const ready=()=>session===current&&panel.isConnected;
+ const rows=()=>pendingEvents(localStorage,current.user.id);
+ function renderPending(){
+  let events=[];
+  try{events=rows()}catch{return;}
+  message.textContent=actaText(0)+' · '+(expired?actaText(7):last||actaText(1));
+  list.replaceChildren();
+  for(const row of events){
+   const label=row.body.p_match_id||row.body.match_id||row.body.p_event_id;
+   const item=el('li',label+' · '+(row.review?actaText(5):actaText(2))+' ');
+   const button=el('button',actaText(row.review?8:6));button.type='button';
+   button.setAttribute('aria-label',button.textContent+' · '+label);
+   button.disabled=active||expired;
+   button.onclick=()=>{
+    if(!row.review){void resend(row);return;}
+    if(ready()&&confirm(actaText(9))){
+     localStorage.removeItem(row.cacheKey);last='';renderPending();schedule();
+    }
+   };
+   item.append(button);list.append(item);
+  }
+ }
+ function schedule(){
+  clearTimeout(timer);
+  if(!ready()){window.removeEventListener('online',schedule);return;}
+  if(expired||active||!navigator.onLine||!rows().some(row=>!row.review))return;
+  timer=setTimeout(()=>{
+   const row=rows().find(item=>!item.review);
+   if(row)void resend(row);
+  },Math.min(60000,3000*2**Math.min(failures,5))+Math.random()*4000);
+ }
+ async function resend(row){
+  if(!ready()||active||expired||!navigator.onLine)return;
+  active=true;last=actaText(3);renderPending();
+  try{
+   await retryEvent(localStorage,row,(url,body)=>request(url,'POST',body,current.access_token,networkDeadline(20000)));
+   failures=0;last=actaText(4);
+  }catch(error){
+   if(error.status===401){expired=true;last=actaText(7);}
+   else if(retryableActa(error)){failures++;last=actaText(2);}
+   else{last=actaText(5);}
+  }finally{active=false;renderPending();schedule();}
+ }
+ window.addEventListener('online',schedule);
+ refreshPendingActa=state=>{if(ready()){if(state!==undefined)last=actaText(state);if(state===7)expired=true;renderPending();schedule();}};
+ renderPending();schedule();
 }
 function loginView(){
  area.replaceChildren();
@@ -783,7 +858,7 @@ function layoutLabels(){return layoutWords[language.value]||layoutWords.es}
 const eventDate=el('p','');eventDate.className='event-date';
 const matchesAction=el('button','');matchesAction.className='hero-action';
 document.querySelector('header').append(eventDate,matchesAction);
-function openPage(index){teamProfile=null;page=index;render();window.scrollTo(0,0)}
+function openPage(index){teamProfile=null;page=index;render();if(!feedTimer||index===11)void schedulePublicRefresh();window.scrollTo(0,0)}
 matchesAction.onclick=()=>openPage(1);
 const sponsorHeadings={
  es:['Naming Sponsor','Cofinanciado por','Patrocinio institucional','Colaboran','Medios de comunicación','Organizan'],
@@ -1340,7 +1415,12 @@ const baseRender=render;render=function(){document.documentElement.lang=language
 
 render();
 
-setInterval(()=>{if(!document.hidden&&(teamProfile||(!session&&[0,1,2,3,7,8].includes(page))))refresh()},30000);
+document.addEventListener('visibilitychange',schedulePublicRefresh);
+window.addEventListener('online',schedulePublicRefresh);
+window.addEventListener('offline',()=>{clearTimeout(feedTimer);feedTimer=undefined;feedFailures=Math.max(1,feedFailures);feedStatus();});
+language.addEventListener('change',feedStatus);
+
+
 const style=document.createElement('style');style.textContent='main{max-width:1000px!important} body{font-size:16px} button,input,select{font-size:14px} #content p{line-height:1.5} form input{margin:6px;max-width:95%;padding:10px} header img{max-height:200px;object-fit:contain}';document.head.append(style);
 
 function buildLive(host=area){
@@ -1356,14 +1436,18 @@ function buildLive(host=area){
  const result=el('p',[privateState(m.status),score].filter(Boolean).join(' · '));result.className='private-score';
  detail.append(result);
  if(score)detail.append(el('p','Fair Play: '+(m.home_fair_play??0)+' / '+(m.away_fair_play??0)));
- function action(label,fn){let b=el('button',label);detail.append(b);b.onclick=async()=>{if(working)return;working=true;pick.disabled=true;for(let x of detail.querySelectorAll('button'))x.disabled=true;try{if(await fn()===false)return;msg.textContent='Operación guardada.';await refresh();window.reloadManualEditor?.()}catch(e){msg.textContent=e.message+' · Comprueba el historial antes de repetir.'}finally{working=false;pick.disabled=false;await load()}};return b}
+ function action(label,fn){let b=el('button',label);detail.append(b);b.onclick=async()=>{if(working)return;working=true;pick.disabled=true;for(let x of detail.querySelectorAll('button'))x.disabled=true;try{if(await fn()===false)return;msg.textContent=actaText(4);await refresh();window.reloadManualEditor?.()}catch(e){msg.textContent=e.message+' · Comprueba el historial antes de repetir.'}finally{working=false;pick.disabled=false;await load()}};return b}
  if(m.scoring_mode==='manual'){if(m.status==='scheduled'&&m.home_score===null&&m.away_score===null)action(text[1],async()=>{if(!confirm(privateMatch(m)+'\n'+text[2]))return false;await patch(m,{scoring_mode:'events',status:'live',home_score:0,away_score:0,home_fair_play:0,away_fair_play:0})}).classList.add('private-action');else detail.append(el('p','Partido en modo manual con datos existentes.'));return}
  if(window.TROFEU_SANDBOX&&m.status==='finished'&&(!window.TROFEU_INTEGRATED||['admin','superadmin'].includes(session.role)))action('Reabrir para rectificar',async()=>{if(confirm('¿Reabrir el acta para rectificar?')){const reason=window.TROFEU_INTEGRATED?prompt('Motivo de la rectificación'):null;if(window.TROFEU_INTEGRATED&&!reason)return;await rpc('reopen_match_score',{p_match_id:m.id,p_updated_at:m.updated_at,p_reason:reason})}});
  let events=await request(endpoint+'match_events?match_id=eq.'+encodeURIComponent(m.id)+'&order=created_at.asc','GET',undefined,token());
  if(['live','halftime'].includes(m.status)){let team=namedSelect('Equipo del evento'),player=namedSelect('Jugador del evento'),minute=el('input','');minute.type='number';minute.min=0;minute.max=120;minute.placeholder='Minuto (opcional)';for(let id of [m.home_team_id,m.away_team_id])team.add(new Option(name(id),id));let players=await request(endpoint+'players?team_id=in.('+[m.home_team_id,m.away_team_id].map(encodeURIComponent).join(',')+')&select=id,team_id,full_name,shirt_number','GET',undefined,token());function roster(){player.replaceChildren(new Option('Sin identificar',''));for(let p of players.filter(p=>p.team_id===team.value))player.add(new Option((p.shirt_number??'–')+' · '+p.full_name,p.id))}team.onchange=roster;roster();detail.append(el('p','Equipo y jugador'),team,player,minute);
  for(let [type,label] of [['goal','⚽ Gol'],['own_goal','Autogol'],['yellow_card','🟨 Amarilla'],['second_yellow','Doble amarilla'],['red_card','🟥 Roja directa']])action(label,async()=>{let pid=player.value||null;if(type==='second_yellow'&&(!pid||!events.some(e=>!e.cancelled_at&&e.player_id===pid&&e.event_type==='yellow_card')||events.some(e=>!e.cancelled_at&&e.player_id===pid&&e.event_type==='second_yellow')))throw Error('Selecciona un jugador con primera amarilla y sin segunda registrada');if(minute.value!==''&&!minute.checkValidity())throw Error('Minuto inválido');if(!confirm('¿Registrar '+label+' para '+name(team.value)+'?'))throw Error('Operación cancelada');let body={match_id:m.id,team_id:team.value,player_id:pid,event_type:type,minute:minute.value===''?null:Number(minute.value)};await saveActa(endpoint+'match_events',body,'request_id',token())});
- action(m.status==='live'?'Descanso':'Reanudar',()=>patch(m,{status:m.status==='live'?'halftime':'live'}));action('Finalizar partido',async()=>{if(!confirm('¿Finalizar el partido real?'))throw Error('Operación cancelada');let body={status:'finished'};if(m.phase!=='group'&&m.home_score===m.away_score){let a=prompt('Penaltis local'),b=prompt('Penaltis visitante');if(a===null||b===null||!/^\d+$/.test(a)||!/^\d+$/.test(b)||!TrofeuPlanner.validShootout(Number(a),Number(b)))throw Error('Tanda inválida');body.home_penalties=Number(a);body.away_penalties=Number(b);}await patch(m,body)});}
- detail.append(el('h3','Historial privado'));for(let e of events){detail.append(el('p',(e.minute??'–')+' · '+name(e.team_id)+' · '+e.event_type+(e.cancelled_at?' · ANULADO':'')));if(!e.cancelled_at&&['live','halftime'].includes(m.status))action('Anular acontecimiento',async()=>{if(!confirm('¿Anular este acontecimiento?'))throw Error('Operación cancelada');await request(endpoint+'rpc/cancel_match_event','POST',{p_event_id:e.id},token())})}
+ const transition=(status,penalties={})=>window.TROFEU_INTEGRATED?
+  saveActa(endpoint+'rpc/operator_match_status',{p_match_id:m.id,p_updated_at:m.updated_at,p_status:status,
+    p_home_penalties:penalties.home_penalties??null,p_away_penalties:penalties.away_penalties??null},null,token()):
+  patch(m,{status,...penalties});
+ action(m.status==='live'?'Descanso':'Reanudar',()=>transition(m.status==='live'?'halftime':'live'));action('Finalizar partido',async()=>{if(!confirm('¿Finalizar el partido real?'))throw Error('Operación cancelada');let body={status:'finished'};if(m.phase!=='group'&&m.home_score===m.away_score){let a=prompt('Penaltis local'),b=prompt('Penaltis visitante');if(a===null||b===null||!/^\d+$/.test(a)||!/^\d+$/.test(b)||!TrofeuPlanner.validShootout(Number(a),Number(b)))throw Error('Tanda inválida');body.home_penalties=Number(a);body.away_penalties=Number(b);}await transition('finished',body)});}
+ detail.append(el('h3','Historial privado'));for(let e of events){detail.append(el('p',(e.minute??'–')+' · '+name(e.team_id)+' · '+e.event_type+(e.cancelled_at?' · ANULADO':'')));if(!e.cancelled_at&&['live','halftime'].includes(m.status))action('Anular acontecimiento',async()=>{if(!confirm('¿Anular este acontecimiento?'))throw Error('Operación cancelada');await (window.TROFEU_INTEGRATED?saveActa(endpoint+'rpc/cancel_match_event',{p_event_id:e.id},null,token()):request(endpoint+'rpc/cancel_match_event','POST',{p_event_id:e.id},token()))})}
  }catch(e){msg.textContent=e.message}finally{working=false;pick.disabled=false;if(queued)await load()}}
  selector.onchange=load;load();
 }
@@ -1537,7 +1621,10 @@ function buildCommitteeRuling(host){
 
 async function rpc(name,args){if(!session)throw Error('Sesión cerrada');return request(endpoint+'rpc/'+name,'POST',args,session.access_token)}
 function operatorView(roles){area.replaceChildren(el('h2','Responsable de campo'),el('p','Selecciona un partido de tu campo. Comprueba los equipos antes de registrar un acontecimiento.'));let out=el('button','Cerrar sesión');out.onclick=async()=>{let a=session;session=null;try{await request(authBase+'logout','POST',undefined,a.access_token)}catch(e){}loginView()};area.append(out);let panel=el('section','');area.append(panel);let msg=el('p',''),pick=namedSelect('Partido de mi campo'),detail=el('div',''),reload=el('button','Actualizar mis partidos');msg.setAttribute('role','status');panel.append(reload,pick,msg,detail);panel.className='operator-panel';const selector=privateMatchSelector(pick,[]);panel.prepend(selector.filters);let working=false;const own=()=>session?.user?.id;const get=(path)=>request(endpoint+path,'GET',undefined,session.access_token);const name=id=>data.categories.flatMap(c=>c.teams).find(t=>t.id===id)?.name||id;async function list(){if(working||!session)return;working=true;try{let assignments=await get('field_assignments?select=pitch_id&user_id=eq.'+encodeURIComponent(own()));let ids=new Set(assignments.map(a=>a.pitch_id));let rows=(await get('matches?select=*')).filter(m=>ids.has(m.pitch_id)&&m.home_team_id&&m.away_team_id);selector.replaceRows(rows);msg.textContent=rows.length?'':'No tienes partidos asignados.';}catch(e){msg.textContent=e.message;pick.replaceChildren()}finally{working=false;await load()}}
-async function load(){if(working||!session)return;detail.replaceChildren();if(!pick.value)return;working=true;pick.disabled=true;reload.disabled=true;try{let [m]=await get('matches?id=eq.'+encodeURIComponent(pick.value));if(!m||!await rpc('can_manage_match',{p_match_id:m.id}))throw Error('Acceso no autorizado');detail.append(el('h2',name(m.home_team_id)+' '+(m.home_score??'–')+' : '+(m.away_score??'–')+' '+name(m.away_team_id)),el('p',privateState(m.status)+' · Fair Play '+(m.home_fair_play??0)+' / '+(m.away_fair_play??0)));let events=await get('match_events?match_id=eq.'+encodeURIComponent(m.id)+'&order=created_at.asc');function action(label,fn){let b=el('button',label);detail.append(b);b.onclick=async()=>{if(working||!session)return;working=true;pick.disabled=true;reload.disabled=true;detail.querySelectorAll('button').forEach(x=>x.disabled=true);try{if(await fn()===false){msg.textContent='Operación cancelada';return}msg.textContent='Operación guardada';await refresh()}catch(e){msg.textContent=e.message+' · Revisa el historial antes de repetir.'}finally{working=false;await load()}}}const status=(v,a=null,b=null)=>rpc('operator_match_status',{p_match_id:m.id,p_status:v,p_home_penalties:a,p_away_penalties:b,...(window.TROFEU_SANDBOX?{p_updated_at:m.updated_at}:{})});if(m.status==='scheduled')action('Iniciar partido',async()=>{if(!confirm('¿Iniciar partido?'))return false;return status('live')});if(m.status==='live'&&m.scoring_mode==='events'){let minute=el('input','');minute.type='number';minute.min=0;minute.max=120;minute.placeholder='Minuto opcional';minute.setAttribute('aria-label','Minuto del acontecimiento');minute.style.width='7rem';const minuteLabel=el('label','Minuto (opcional) ');minuteLabel.append(minute);detail.append(minuteLabel);const actaTeams=[m.home_team_id,m.away_team_id],roster=window.TROFEU_SANDBOX?await get('players?team_id=in.('+actaTeams.map(encodeURIComponent).join(',')+')'):[];for(let id of actaTeams){detail.append(el('h3',name(id)));let player=null;let types=[['goal','⚽ Gol'],['own_goal','Autogol'],['yellow_card','🟨 Amarilla'],['red_card','🟥 Roja']];if(window.TROFEU_SANDBOX){player=el('select','');player.setAttribute('aria-label','Jugador de '+name(id));player.add(new Option('Sin identificar',''));for(let p of roster.filter(row=>row.team_id===id))player.add(new Option(p.shirt_number+' · '+p.full_name,p.id));detail.append(player);if(window.TROFEU_INTEGRATED){action('Preparar dorsal',async()=>{const n=prompt('Dorsal sin nombre (1–99)');if(n===null)return false;await request(endpoint+'players','POST',{team_id:id,shirt_number:Number(n),match:m.id},session.access_token)})}types.push(['second_yellow','Doble amarilla']);}for(let [type,label] of types)action(label,async()=>{if(!minute.checkValidity())throw Error('Minuto inválido');if(!confirm('¿Registrar '+label+' para '+name(id)+'?'))return false;{const event={p_match_id:m.id,p_team_id:id,p_event_type:type,p_minute:minute.value===''?null:Number(minute.value)};if(player)event.p_player_id=player.value||null;await saveActa(endpoint+'rpc/operator_add_event',event,'p_request_id',session.access_token)}})}action('Descanso',()=>status('halftime'));action('Finalizar partido',async()=>{if(!confirm('¿Finalizar partido?'))return false;let a=null,b=null;if(m.phase!=='group'&&m.home_score===m.away_score){let x=prompt('Penaltis local'),y=prompt('Penaltis visitante');if(x===null||y===null)return false;if(!/^\d+$/.test(x)||!/^\d+$/.test(y)||!TrofeuPlanner.validShootout(Number(x),Number(y)))throw Error('Tanda inválida');a=Number(x);b=Number(y)}await status('finished',a,b)})}if(m.status==='halftime')action('Reanudar',()=>status('live'));detail.append(el('h3','Historial privado'));for(let e of events){detail.append(el('p',(e.minute??'–')+' · '+name(e.team_id)+' · '+e.event_type+(e.cancelled_at?' · ANULADO':'')));if(!e.cancelled_at&&['live','halftime'].includes(m.status))action('Anular acontecimiento',async()=>{if(!confirm('¿Anular acontecimiento?'))return false;return rpc('cancel_match_event',{p_event_id:e.id})})}}catch(e){msg.textContent=e.message}finally{working=false;pick.disabled=false;reload.disabled=false}}selector.onchange=load;reload.onclick=list;list()}
+async function load(){if(working||!session)return;detail.replaceChildren();if(!pick.value)return;working=true;pick.disabled=true;reload.disabled=true;try{let [m]=await get('matches?id=eq.'+encodeURIComponent(pick.value));if(!m||!await rpc('can_manage_match',{p_match_id:m.id}))throw Error('Acceso no autorizado');detail.append(el('h2',name(m.home_team_id)+' '+(m.home_score??'–')+' : '+(m.away_score??'–')+' '+name(m.away_team_id)),el('p',privateState(m.status)+' · Fair Play '+(m.home_fair_play??0)+' / '+(m.away_fair_play??0)));let events=await get('match_events?match_id=eq.'+encodeURIComponent(m.id)+'&order=created_at.asc');function action(label,fn){let b=el('button',label);detail.append(b);b.onclick=async()=>{if(working||!session)return;working=true;pick.disabled=true;reload.disabled=true;detail.querySelectorAll('button').forEach(x=>x.disabled=true);try{if(await fn()===false){msg.textContent='Operación cancelada';return}msg.textContent=actaText(4);await refresh()}catch(e){msg.textContent=actaText(5)+' · '+e.message}finally{working=false;await load()}}}const status=(v,a=null,b=null)=>{
+ const values={p_match_id:m.id,p_status:v,p_home_penalties:a,p_away_penalties:b,...(window.TROFEU_SANDBOX?{p_updated_at:m.updated_at}:{})};
+ return window.TROFEU_INTEGRATED?saveActa(endpoint+'rpc/operator_match_status',values,null,session.access_token):rpc('operator_match_status',values);
+};if(m.status==='scheduled')action('Iniciar partido',async()=>{if(!confirm('¿Iniciar partido?'))return false;return status('live')});if(m.status==='live'&&m.scoring_mode==='events'){let minute=el('input','');minute.type='number';minute.min=0;minute.max=120;minute.placeholder='Minuto opcional';minute.setAttribute('aria-label','Minuto del acontecimiento');minute.style.width='7rem';const minuteLabel=el('label','Minuto (opcional) ');minuteLabel.append(minute);detail.append(minuteLabel);const actaTeams=[m.home_team_id,m.away_team_id],roster=window.TROFEU_SANDBOX?await get('players?team_id=in.('+actaTeams.map(encodeURIComponent).join(',')+')'):[];for(let id of actaTeams){detail.append(el('h3',name(id)));let player=null;let types=[['goal','⚽ Gol'],['own_goal','Autogol'],['yellow_card','🟨 Amarilla'],['red_card','🟥 Roja']];if(window.TROFEU_SANDBOX){player=el('select','');player.setAttribute('aria-label','Jugador de '+name(id));player.add(new Option('Sin identificar',''));for(let p of roster.filter(row=>row.team_id===id))player.add(new Option(p.shirt_number+' · '+p.full_name,p.id));detail.append(player);if(window.TROFEU_INTEGRATED){action('Preparar dorsal',async()=>{const n=prompt('Dorsal sin nombre (1–99)');if(n===null)return false;await request(endpoint+'players','POST',{team_id:id,shirt_number:Number(n),match:m.id},session.access_token)})}types.push(['second_yellow','Doble amarilla']);}for(let [type,label] of types)action(label,async()=>{if(!minute.checkValidity())throw Error('Minuto inválido');if(!confirm('¿Registrar '+label+' para '+name(id)+'?'))return false;{const event={p_match_id:m.id,p_team_id:id,p_event_type:type,p_minute:minute.value===''?null:Number(minute.value)};if(player)event.p_player_id=player.value||null;await saveActa(endpoint+'rpc/operator_add_event',event,'p_request_id',session.access_token)}})}action('Descanso',()=>status('halftime'));action('Finalizar partido',async()=>{if(!confirm('¿Finalizar partido?'))return false;let a=null,b=null;if(m.phase!=='group'&&m.home_score===m.away_score){let x=prompt('Penaltis local'),y=prompt('Penaltis visitante');if(x===null||y===null)return false;if(!/^\d+$/.test(x)||!/^\d+$/.test(y)||!TrofeuPlanner.validShootout(Number(x),Number(y)))throw Error('Tanda inválida');a=Number(x);b=Number(y)}await status('finished',a,b)})}if(m.status==='halftime')action('Reanudar',()=>status('live'));detail.append(el('h3','Historial privado'));for(let e of events){detail.append(el('p',(e.minute??'–')+' · '+name(e.team_id)+' · '+e.event_type+(e.cancelled_at?' · ANULADO':'')));if(!e.cancelled_at&&['live','halftime'].includes(m.status))action('Anular acontecimiento',async()=>{if(!confirm('¿Anular acontecimiento?'))return false;return window.TROFEU_INTEGRATED?saveActa(endpoint+'rpc/cancel_match_event',{p_event_id:e.id},null,session.access_token):rpc('cancel_match_event',{p_event_id:e.id})})}}catch(e){msg.textContent=e.message}finally{working=false;pick.disabled=false;reload.disabled=false}}selector.onchange=load;reload.onclick=list;list()}
 function buildAssignments(roles,host=area){
  const text=privateText(),box=el('section',''),msg=el('p',''),list=el('div','');
  msg.setAttribute('role','status');list.className='private-grid';

@@ -76,7 +76,7 @@ func TestSnapshotCompressionAndFailure(t *testing.T) {
 		t.Fatal("unexpected cache refresh")
 	}
 	old := f.saved.Load()
-	f.saved.Store(&snapshot{old.plain, old.compressed, time.Now().Add(-refreshInterval)})
+	f.saved.Store(&snapshot{plain: old.plain, compressed: old.compressed, created: time.Now().Add(-refreshInterval)})
 	for i := 0; i < 20; i++ {
 		out := httptest.NewRecorder()
 		f.ServeHTTP(out, request)
@@ -88,7 +88,7 @@ func TestSnapshotCompressionAndFailure(t *testing.T) {
 	if calls.Load() != 2 {
 		t.Fatal("expected a single background attempt")
 	}
-	f.saved.Store(&snapshot{old.plain, old.compressed, time.Now().Add(-maxSnapshotAge)})
+	f.saved.Store(&snapshot{plain: old.plain, compressed: old.compressed, created: time.Now().Add(-maxSnapshotAge)})
 	f.mu.Unlock()
 	out := httptest.NewRecorder()
 	f.ServeHTTP(out, request)
@@ -250,5 +250,26 @@ func TestSnapshotBudgetPreservesCriticalCapacity(t *testing.T) {
 	}
 	if !budget.allow(now.Add(time.Second)) {
 		t.Fatal("budget did not recover")
+	}
+}
+
+func TestSnapshotETagAvoidsTransferringUnchangedBody(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, snapshotJSON(145))
+	}))
+	defer up.Close()
+	f := &feed{origin: up.URL, client: up.Client()}
+	first := httptest.NewRecorder()
+	f.ServeHTTP(first, httptest.NewRequest(http.MethodGet, "/api/publico", nil))
+	tag := first.Header().Get("ETag")
+	if first.Code != 200 || tag == "" {
+		t.Fatal("snapshot must carry an entity tag")
+	}
+	second := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/publico", nil)
+	req.Header.Set("If-None-Match", tag)
+	f.ServeHTTP(second, req)
+	if second.Code != 304 || second.Body.Len() != 0 || second.Header().Get("X-Trofeu-Snapshot-Age") == "" {
+		t.Fatal("unchanged snapshot transferred a body or lost its age")
 	}
 }

@@ -30,6 +30,7 @@ import (
 type snapshot struct {
 	plain, compressed []byte
 	created           time.Time
+	etag              string
 }
 
 type feed struct {
@@ -149,7 +150,8 @@ func (f *feed) refresh(r *http.Request) (_ *snapshot, err error) {
 	if err = zw.Close(); err != nil {
 		return nil, err
 	}
-	data := &snapshot{body, zipped.Bytes(), time.Now()}
+	data := &snapshot{plain: body, compressed: zipped.Bytes(), created: time.Now(),
+		etag: fmt.Sprintf(`W/"%x"`, sha256.Sum256(body))}
 	f.saved.Store(data)
 	return data, nil
 }
@@ -219,6 +221,16 @@ func (f *feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Vary", "Accept-Encoding")
+	if data.etag != "" {
+		w.Header().Set("ETag", data.etag)
+		for _, tag := range strings.Split(r.Header.Get("If-None-Match"), ",") {
+			tag = strings.TrimSpace(tag)
+			if tag == "*" || strings.TrimPrefix(tag, "W/") == strings.TrimPrefix(data.etag, "W/") {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+		}
+	}
 	body := data.plain
 	if allowsGzip(r.Header.Get("Accept-Encoding")) {
 		w.Header().Set("Content-Encoding", "gzip")
@@ -267,7 +279,7 @@ func publicOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/equipaciones", "/planner-core.js", "/planner-ui.js",
-			"/planificador/interfaz.js", "/planificador/estilos.css":
+			"/planificador/interfaz.js", "/planificador/estilos.css", "/lib/actualizacion-publica.mjs":
 			if (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
 				r.Header.Get("Authorization") == "" {
 				next.ServeHTTP(w, r)

@@ -19,7 +19,7 @@ const snapshot = {
   groups: [],
   matchCount: demo.partidos.length
 };
-const assets = new Set(['/planner-core.js', '/planner-ui.js', '/lib/acta-pendiente.mjs', '/lib/kit-image.mjs', '/planificador/interfaz.js']);
+const assets = new Set(['/planner-core.js', '/planner-ui.js', '/lib/acta-pendiente.mjs', '/lib/actualizacion-publica.mjs', '/lib/kit-image.mjs', '/planificador/interfaz.js']);
 const fixture = { ...snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group'),
   status:'live', scoring_mode:'events', home_score:1, away_score:0, home_fair_play:0, away_fair_play:0 };
 const liveMatch = snapshot.matches.find(match=>match.pitch_id==='kiko1' && match.phase==='group' && match.category_id==='u10');
@@ -393,7 +393,7 @@ async function verify(browser, width, height, output) {
   assert.match(await preview.locator('.private-match-meta').innerText(),/29.*09:50.*Sub-11.*Grupo C.*Kiko Serra 1/);
   assert.equal(await visible.locator('.private-score').innerText(),'Programado');
   await screenshotSection('control');
-  await clickConfirm(start,true,'0–0');await visible.getByText('Operación guardada.').waitFor();
+  await clickConfirm(start,true,'0–0');await visible.getByText('Guardado confirmado',{exact:true}).waitFor();
   assert.equal(starts.length,before+1);
   await open('Clasificaciones y eliminatorias');
   await visible.getByLabel('Categoría').selectOption('cadete');

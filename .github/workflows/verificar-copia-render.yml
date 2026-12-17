@@ -17,4 +17,5 @@ jobs:
           persist-credentials: false
       - env:
           TROFEU_GATEWAY_TEST_INVITATION: ${{ secrets.TROFEU_GATEWAY_TEST_INVITATION }}
+          TROFEU_GATEWAY_TEST_CODE: ${{ secrets.TROFEU_GATEWAY_TEST_CODE }}
         run: python3 .github/cuentas-preproduccion/verificar_copia.py

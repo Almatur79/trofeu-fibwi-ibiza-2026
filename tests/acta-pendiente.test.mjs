@@ -31,3 +31,28 @@ test('almacenamiento ausente impide enviar una operación sin posibilidad de rec
   send:async()=>{sent=true;}}),/No se envió/);
  assert.equal(sent,false);
 });
+
+test('un cambio de estado conserva su revisión y un conflicto requiere revisión manual',async()=>{
+ const storage=memory();
+ const values={p_match_id:'amistoso',p_status:'finished',p_updated_at:'revisión-original'};
+ const route='/sandbox/rest/v1/rpc/operator_match_status';
+ await assert.rejects(saveEvent({storage,actor:'campo',url:route,body:values,key:null,uuid:()=>'cierre',
+  send:async(_,sent)=>{assert.deepEqual(sent,values);throw offline;}}));
+ const [row]=pendingEvents(storage,'campo');
+ assert.equal(row.review,undefined);
+ await assert.rejects(retryEvent(storage,row,async(_,sent)=>{
+  assert.deepEqual(sent,values);
+  throw Object.assign(Error('Revisión obsoleta'),{status:409});
+ }));
+ assert.equal(pendingEvents(storage,'campo')[0].review,true);
+});
+
+test('dos reintentos locales simultáneos comparten la misma petición',async()=>{
+ const storage=memory();
+ let calls=0;
+ const row={cacheKey:'pendiente',id:'mismo-id',url,body,key:'p_request_id'};
+ const send=async()=>{calls++;await Promise.resolve();return {id:'mismo-id'}};
+ assert.deepEqual(await Promise.all([retryEvent(storage,row,send),retryEvent(storage,row,send)]),
+  [{id:'mismo-id'},{id:'mismo-id'}]);
+ assert.equal(calls,1);
+});

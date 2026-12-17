@@ -1,0 +1,26 @@
+name: Recuperar material público de Ibiza
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/workflows/recuperar-material-ibiza.yml]
+permissions:
+  contents: read
+jobs:
+  fuentes:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Obtener solo fuentes públicas
+        run: |
+          mkdir -p "$RUNNER_TEMP/ibiza"
+          cd "$RUNNER_TEMP/ibiza"
+          curl -fLsS --max-time 25 'https://www.trofeuibiza.com/' -o inicio.html || true
+          curl -fLsS --max-time 25 'https://www.trofeuibiza.com/sitemap.xml' -o sitemap.xml || true
+          curl -fLsSG --max-time 25 'https://commons.wikimedia.org/w/api.php' -A 'TrofeuIbizaEditorial/1.0 (public photo attribution)' --data-urlencode action=query --data-urlencode generator=search --data-urlencode 'gsrsearch=Dalt Vila Ibiza filetype:bitmap' --data-urlencode gsrnamespace=6 --data-urlencode gsrlimit=7 --data-urlencode prop=imageinfo --data-urlencode 'iiprop=url|extmetadata' --data-urlencode iiurlwidth=768 --data-urlencode format=json -o commons.json || true
+          ls -l
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fuentes-publicas-ibiza
+          path: ${{ runner.temp }}/ibiza
+          retention-days: 1

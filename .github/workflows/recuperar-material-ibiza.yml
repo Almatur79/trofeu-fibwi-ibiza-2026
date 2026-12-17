@@ -48,7 +48,7 @@ jobs:
               page.feed(source)
               out({'file':file,'text':list(dict.fromkeys(page.extra))[:20]})
               out({'file':file,'images':page.images[-90:]})
-              matches=re.findall(r'["']((?:https?://www.trofeuibiza.com)?/[a-z][a-z0-9-]+)["']',source)
+              matches=re.findall(r'"((?:https?://www.trofeuibiza.com)?/[a-z][a-z0-9-]+)"',source)
               out({'file':file,'paths':list(dict.fromkeys(matches))[:45]})
           if Path('commons.json').exists():
               data=[]

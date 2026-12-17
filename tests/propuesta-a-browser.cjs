@@ -614,7 +614,8 @@ async function verifyPrivateLocales(browser){
 
 async function verifyWelcome(browser, output){
   for(const [width,height] of [[320,568],[390,844],[844,390],[1440,1000]]){
-    const page=await browser.newPage({viewport:{width,height},isMobile:width<720,hasTouch:width<720});
+    const context=await browser.newContext({viewport:{width,height},isMobile:width<720,hasTouch:width<720});
+    const page=await context.newPage();
     await page.clock.setFixedTime(new Date('2026-12-27T22:59:00Z'));
     await page.addInitScript(()=>localStorage.setItem('trofeu-welcome-2026-v1','seen'));
     const errors=[];
@@ -647,7 +648,7 @@ async function verifyWelcome(browser, output){
     assert.equal(await welcome.isVisible(),false);
     if(width===390){
       // A new tab/reload on the same calendar day skips the welcome; after Ibiza midnight it returns.
-      const sameDay=await page.context().newPage();
+      const sameDay=await context.newPage();
       await sameDay.clock.setFixedTime(new Date('2026-12-27T22:59:30Z'));
       await sameDay.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
       await sameDay.goto('http://127.0.0.1:'+server.address().port+'/');
@@ -662,7 +663,7 @@ async function verifyWelcome(browser, output){
       assert.equal(await welcome.isVisible(),false);
     }
     assert.deepEqual(errors,[]);
-    await page.close();
+    await context.close();
     console.log('Bienvenida '+width+'x'+height+': marcas, idiomas y acceso diario OK');
   }
   const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});

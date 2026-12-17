@@ -26,6 +26,7 @@ from modelo import BASE, MATCHES, ROOT, conflict_report, excel, field_id, metada
 import alojado
 from codigo_acceso import LoginAttempts, OPERATIONAL, decode, revocation_until
 from acta import EVENT_TYPES, totals
+from audiencia import Audience
 from competicion import (SCORE_KEYS, U11_BEST_SECOND, confirmed_u11_branch, matches_with_results,
                          score_update, source_options, standings, u11_groups, u11_second)
 
@@ -38,7 +39,9 @@ ACTIONS={'move':'Mover partido','swap':'Intercambiar partidos','shift':'Cambio m
 INITIAL={'book':BASE['partidos'],'locks':[],'closures':[]}
 TEST_ACCOUNTS={'admin@trofeu.test':'admin','superadmin@trofeu.test':'superadmin','campo@trofeu.test':'field_operator'}
 FIELD_IDS={r['id'] for r in rest_rows('pitches',None)}
-STATIC={'/lib/descubre-ibiza.mjs':('lib/descubre-ibiza.mjs','text/javascript; charset=utf-8'),
+
+STATIC={'/lib/audiencia.mjs':('lib/audiencia.mjs','text/javascript; charset=utf-8'),
+        '/lib/descubre-ibiza.mjs':('lib/descubre-ibiza.mjs','text/javascript; charset=utf-8'),
         '/lib/actualizacion-publica.mjs':('lib/actualizacion-publica.mjs','text/javascript; charset=utf-8'),
         '/lib/acta-pendiente.mjs':('lib/acta-pendiente.mjs','text/javascript; charset=utf-8'),
         '/lib/kit-image.mjs':('lib/kit-image.mjs','text/javascript; charset=utf-8'),
@@ -183,6 +186,8 @@ class App(ThreadingHTTPServer):
         self.slots=threading.BoundedSemaphore(128)
         self.snapshot_lock=threading.Lock()
         self.snapshot=None
+        self.audience=Audience(os.getenv('TROFEU_AUDIENCIA_DB', '/tmp/trofeu-audiencia.sqlite'))
+        self.audience_slots=threading.BoundedSemaphore(1)
         if integrated:
             with connect(path) as db:
                 if not db.execute('select 1 from workspace where id=1').fetchone():
@@ -1213,6 +1218,33 @@ class Handler(BaseHTTPRequestHandler):
                 tag=f'<script nonce="{nonce}">'.encode()
                 data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN='+str(self.server.personal_login).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN_TRIAL='+str(self.server.personal_login_trial).lower().encode()+b'</script>'+tag,1)
             return self.send(200,data,mime,nonce=nonce)
+        if method=='POST' and path=='/api/audiencia/visita':
+            if self.headers.get('Sec-GPC')=='1' or self.headers.get('DNT')=='1':
+                return self.send(204,b'')
+            channel=self.headers.get('X-Trofeu-Audience','technical')
+            if not self.server.audience_slots.acquire(blocking=False):
+                return self.send(204,b'')
+            try:
+                self.server.audience.track(channel,self.body(max_bytes=300),time.time())
+            except sqlite3.Error:
+                pass  # Audience data is expendable when operational resources are constrained.
+            finally:
+                self.server.audience_slots.release()
+            return self.send(204,b'')
+        if method=='GET' and path=='/api/organizacion/audiencia':
+            user,_=self.authenticate()
+            if user['role'] not in EDITORS:
+                raise ApiError(403,'El informe de audiencia requiere administración.')
+            query=parse_qs(url.query)
+            try:
+                start=datetime.fromisoformat(query['start'][0])
+                end=datetime.fromisoformat(query['end'][0])
+                if start.tzinfo is None or end.tzinfo is None:
+                    raise ValueError
+                result=self.server.audience.report(start,end,query.get('channel',['all'])[0],time.time())
+            except (KeyError,ValueError,OverflowError):
+                raise ApiError(400,'Intervalo o tráfico inválido.') from None
+            return self.json(result)
         if self.server.integrated:
             if method=='GET' and path=='/api/escudos':
                 query=parse_qs(url.query)

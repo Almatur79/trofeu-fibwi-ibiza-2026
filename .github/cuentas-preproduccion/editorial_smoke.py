@@ -43,6 +43,10 @@ def main():
                   'dalt-vila', 'carrer-conquista', 'ses-salines'):
         status, body, _ = get(viewer, f'/lib/ibiza/{asset}.webp')
         check(status == 200 and body.startswith(b'RIFF'), 'recurso editorial no disponible: '+asset)
+    check(get(viewer,'/lib/audiencia.mjs')[0]==200,'el módulo de audiencia no carga en demostración')
+    check(get(viewer,'/api/organizacion/audiencia')[0]==403,'la demostración puede leer audiencia')
+    check(get(opener(),'/api/organizacion/audiencia')[0]==401,'informe de audiencia anónimo')
+    print('::notice::Audiencia HTTPS: el módulo carga en la demostración y el informe queda protegido.')
     check(get(viewer, '/api/plantillas/template')[0] == 403, 'la plantilla privada es accesible')
     check(get(viewer, '/sandbox/auth/v1/token', 'POST', b'{}')[0] == 403, 'demostración permite autenticación')
     print('::notice::HTTPS demostró 145 partidos, 53 equipos, nueve campos, guía y nueve imágenes. Área privada protegida.')

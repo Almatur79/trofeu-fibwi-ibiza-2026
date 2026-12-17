@@ -694,6 +694,14 @@ const assignedWords={
  pt:n=>n+' '+(n===1?'responsável atribuído':'responsáveis atribuídos'),
  uz:n=>n+' nafar maydon mas’uli tayinlangan'
 };
+const audiencePage={0:'groups',1:'matches',2:'standings',3:'teams',4:'news',5:'ibiza',7:'venues',8:'favorites',9:'home',10:'knockouts',12:'more'};
+function reportAudience(heartbeat=false){
+ const section=audiencePage[page];
+ if(!window.TROFEU_INTEGRATED||session||!section)return;
+ void import('/lib/audiencia.mjs').then(({recordAudience})=>recordAudience(section,language.value,heartbeat)).catch(()=>{});
+}
+const audienceTitles={es:'Estadísticas de audiencia',ca:'Estadístiques d’audiència',en:'Audience statistics',
+ pt:'Estatísticas de audiência',uz:'Auditoriya statistikasi'};
 function adminView(roles){
  const labels=adminLabels(),role=roles[0]?.role,direction=!window.TROFEU_INTEGRATED||role!=='competition';
  const shell=el('div','');shell.className='private-panel';
@@ -714,11 +722,19 @@ function adminView(roles){
   [4,'teams',host=>{attachKitAdmin(host);if(role==='superadmin')attachCrestAdmin(host)}],
   [5,'medal',host=>{const pending=el('section','');pending.className='private-card';pending.append(el('h3',privateText()[32]));host.append(pending);buildQualifications(pending,true);buildCommitteeRuling(host)}]
  ];
+ if(window.TROFEU_INTEGRATED&&['admin','superadmin'].includes(role)){
+  definitions.push([7,'standings',host=>{
+   const token=session.access_token;
+   void import('/lib/audiencia.mjs').then(({mountAudience})=>{
+    if(host.isConnected&&session?.access_token===token)mountAudience(host,language.value,path=>request(path,'GET',undefined,token));
+   }).catch(()=>{});
+  }]);
+ }
  const buttons=[];
  for(const [index,symbol,mount] of definitions){
   if(window.TROFEU_INTEGRATED&&((!direction&&[2,4,5].includes(index))||(index===4&&!['admin','superadmin'].includes(role))))continue;
   const section=el('section','');section.className='private-section';section.hidden=true;
-  const button=el('button',labels[index]);button.type='button';button.prepend(icon(symbol));
+  const button=el('button',index===7?(audienceTitles[language.value]||audienceTitles.es):labels[index]);button.type='button';button.prepend(icon(symbol));
   let mounted=false;
   button.onclick=()=>{
    for(const entry of buttons){
@@ -871,7 +887,7 @@ function layoutLabels(){return layoutWords[language.value]||layoutWords.es}
 const eventDate=el('p','');eventDate.className='event-date';
 const matchesAction=el('button','');matchesAction.className='hero-action';
 document.querySelector('header').append(eventDate,matchesAction);
-function openPage(index){teamProfile=null;page=index;render();if(!feedTimer||index===11)void schedulePublicRefresh();window.scrollTo(0,0)}
+function openPage(index){teamProfile=null;page=index;render();reportAudience();if(!feedTimer||index===11)void schedulePublicRefresh();window.scrollTo(0,0)}
 matchesAction.onclick=()=>openPage(1);
 const sponsorHeadings={
  es:['Naming Sponsor','Cofinanciado por','Patrocinio institucional','Colaboran','Medios de comunicación','Organizan'],
@@ -1307,6 +1323,12 @@ function renderMore(){
   screen.append(block);
  });
  content.replaceChildren(screen);
+ if(window.TROFEU_INTEGRATED){
+  const privacy=el('section','');privacy.className='more-block';screen.append(privacy);
+  void import('/lib/audiencia.mjs').then(({attachAudienceConsent})=>{
+   if(privacy.isConnected)attachAudienceConsent(privacy,language.value,'more');
+  }).catch(()=>{});
+ }
 }
 function renderNavigation(){
  const [home,more,date,knockout]=layoutLabels();
@@ -1826,4 +1848,7 @@ function initializeTournamentWelcome(){
  enter.focus({preventScroll:true});
 }
 initializeTournamentWelcome();
+reportAudience();
+if(window.TROFEU_INTEGRATED)setInterval(()=>reportAudience(true),65000);
+
 </script></html>

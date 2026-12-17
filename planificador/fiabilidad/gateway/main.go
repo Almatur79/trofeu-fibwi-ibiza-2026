@@ -53,9 +53,13 @@ type snapshotBudget struct {
 }
 
 func (b *snapshotBudget) allow(now time.Time) bool {
+	return b.allowRate(now, 24, 40)
+}
+
+func (b *snapshotBudget) allowRate(now time.Time, burst, refill float64) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.tokens = min(24, b.tokens+now.Sub(b.last).Seconds()*40)
+	b.tokens = min(burst, b.tokens+now.Sub(b.last).Seconds()*refill)
 	b.last = now
 	if b.tokens < 1 {
 		return false
@@ -282,9 +286,12 @@ func reserveOperations(next http.Handler, publicLimit, loginLimit, privateLimit 
 // Keep its listener separate from the operations listener at the network edge.
 func publicOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
+		if r.URL.Path=="/api/audiencia/visita" && r.Method==http.MethodPost && r.Header.Get("Authorization")=="" {
+   next.ServeHTTP(w,r);return
+  }
+  switch r.URL.Path {
 		case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/equipaciones", "/planner-core.js", "/planner-ui.js",
-			"/planificador/interfaz.js", "/planificador/estilos.css", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
+			"/planificador/interfaz.js", "/planificador/estilos.css", "/lib/audiencia.mjs", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
         "/lib/ibiza/marca.webp", "/lib/ibiza/ultima-hora.webp", "/lib/ibiza/afb.webp",
         "/lib/ibiza/tribuna-sol.webp", "/lib/ibiza/veloviajes.webp", "/lib/ibiza/genova.webp",
         "/lib/ibiza/dalt-vila.webp", "/lib/ibiza/carrer-conquista.webp", "/lib/ibiza/ses-salines.webp":
@@ -296,6 +303,48 @@ func publicOnly(next http.Handler) http.Handler {
 		}
 		http.NotFound(w, r)
 	})
+}
+
+type audienceSourceKey struct{}
+
+func audienceLane(next http.Handler, private *feed, public bool) http.HandlerFunc {
+	slots := make(chan struct{}, 1)
+	budget := &snapshotBudget{last: time.Now(), tokens: 12}
+	return func(w http.ResponseWriter, r *http.Request) {
+		track := r.URL.Path == "/api/audiencia/visita"
+		if track {
+			if r.Method != http.MethodPost || r.ContentLength < 1 || r.ContentLength > 300 {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			if private.previewHost != "" && !private.privateAccess(r, time.Now()) {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			if !budget.allowRate(time.Now(), 12, 12) {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			source := "technical"
+			if r.Context().Value(audienceSourceKey{}) == "demo" {
+				source = "demo"
+			} else if public {
+				source = "public"
+			}
+			r.Header.Set("X-Trofeu-Audience", source)
+		}
+		select {
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
+			next.ServeHTTP(w, r)
+		default:
+			if track {
+				w.WriteHeader(http.StatusNoContent)
+			} else {
+				w.WriteHeader(http.StatusServiceUnavailable)
+			}
+		}
+	}
 }
 
 func main() {
@@ -336,6 +385,9 @@ func main() {
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/api/publico", public)
+ audience:=audienceLane(reverse,public,*only)
+ mux.Handle("/api/audiencia/visita",audience)
+ mux.Handle("/api/organizacion/audiencia",audience)
 	if renderPrivate {
 		mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("X-Trofeu-Gateway", "private-v1")
@@ -398,7 +450,7 @@ func demoReadPath(path string) bool {
     switch path {
     case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/escudos", "/api/equipaciones",
         "/planner-core.js", "/planner-ui.js", "/planificador/interfaz.js", "/planificador/estilos.css",
-        "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
+        "/lib/audiencia.mjs", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
         "/lib/ibiza/marca.webp", "/lib/ibiza/ultima-hora.webp", "/lib/ibiza/afb.webp",
         "/lib/ibiza/tribuna-sol.webp", "/lib/ibiza/veloviajes.webp", "/lib/ibiza/genova.webp",
         "/lib/ibiza/dalt-vila.webp", "/lib/ibiza/carrer-conquista.webp", "/lib/ibiza/ses-salines.webp", "/lib/acta-pendiente.mjs", "/lib/kit-image.mjs",
@@ -442,7 +494,8 @@ func (d demoAccess) middleware(next http.Handler) http.Handler {
         }
         w.Header().Set("X-Robots-Tag", "noindex, nofollow, noarchive")
         w.Header().Set("Referrer-Policy", "no-referrer")
-        if r.Method != http.MethodGet || r.Header.Get("Authorization") != "" {
+        audience := r.Method == http.MethodPost && r.URL.Path == "/api/audiencia/visita"
+        if (r.Method != http.MethodGet && !audience) || r.Header.Get("Authorization") != "" {
             w.Header().Set("Cache-Control", "no-store")
             http.Error(w, "Demostración de solo lectura", http.StatusForbidden)
             return
@@ -454,12 +507,13 @@ func (d demoAccess) middleware(next http.Handler) http.Handler {
             _, _ = io.WriteString(w, `{"players":[],"coaches":[]}`)
             return
         }
-        if !demoReadPath(r.URL.Path) {
+        if !audience && !demoReadPath(r.URL.Path) {
             w.Header().Set("Cache-Control", "no-store")
             http.Error(w, "Demostración de solo lectura", http.StatusForbidden)
             return
         }
         q := r.Clone(r.Context())
+        if audience {q=q.WithContext(context.WithValue(q.Context(),audienceSourceKey{},"demo"))}
         q.Header.Del("Cookie")
         q.Header.Del("Authorization")
         issued := strconv.FormatInt(now.Unix(), 10)

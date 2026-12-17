@@ -52,6 +52,8 @@ func TestDemoScope(t *testing.T) {
     for _,path:=range []string{"/","/index.html","/api/equipaciones?team=test","/api/escudos?id=test&v=1","/api/contenidos","/lib/actualizacion-publica.mjs","/lib/descubre-ibiza.mjs","/lib/ibiza/marca.webp","/lib/ibiza/dalt-vila.webp","/lib/ibiza/ses-salines.webp","/lib/ibiza/carrer-conquista.webp"}{
         if hit("GET",path,token,"").Code!=204{t.Errorf("viewer GET %s rejected",path)}
     }
+    if hit("POST","/api/audiencia/visita",token,"").Code!=204 {t.Fatal("demo audience endpoint rejected")}
+    if hit("GET","/api/organizacion/audiencia",token,"").Code!=403 {t.Fatal("demo could read audience report")}
     prior:=calls
     for _,tc:=range []struct{method,path,auth string}{
         {"POST","/sandbox/auth/v1/token",""}, {"POST","/api/escudos",""}, {"PATCH","/sandbox/rest/v1/matches",""},

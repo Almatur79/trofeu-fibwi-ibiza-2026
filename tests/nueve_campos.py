@@ -162,6 +162,7 @@ def run(database,verify_panel=False,official_inventory=None):
             if sustained:
                 assert gateway
                 origin=f'http://127.0.0.1:{reader_port}'
+                server.preview_origin=origin
                 for _ in range(50):
                     try:
                         with socket.create_connection(('127.0.0.1',reader_port),timeout=.2):

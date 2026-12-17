@@ -233,3 +233,22 @@ func TestSlowSnapshotLeavesSportsRouteAvailable(t *testing.T) {
 		t.Fatal("spectator requests multiplied upstream refreshes")
 	}
 }
+
+func TestSnapshotBudgetPreservesCriticalCapacity(t *testing.T) {
+	now := time.Now()
+	budget := &snapshotBudget{last: now, tokens: 24}
+	for i := 0; i < 24; i++ {
+		if !budget.allow(now) {
+			t.Fatal("burst exhausted early")
+		}
+	}
+	f := &feed{readBudget: budget}
+	out := httptest.NewRecorder()
+	f.ServeHTTP(out, httptest.NewRequest(http.MethodGet, "/api/publico", nil))
+	if out.Code != 429 || out.Header().Get("Retry-After") == "" {
+		t.Fatalf("unbounded public response: %d", out.Code)
+	}
+	if !budget.allow(now.Add(time.Second)) {
+		t.Fatal("budget did not recover")
+	}
+}

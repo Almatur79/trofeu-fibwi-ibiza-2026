@@ -131,7 +131,7 @@ def run(database,verify_panel=False,official_inventory=None):
             with socket.socket() as listener:
                 listener.bind(('127.0.0.1',0))
                 reader_port=listener.getsockname()[1]
-            gateway_options=[] if sustained else ['-public-only']
+            gateway_options=['-limit-snapshot-reads'] if sustained else ['-public-only']
             gateway=subprocess.Popen([os.environ['TROFEU_CERT_PASARELA'],'-listen',f'127.0.0.1:{reader_port}',
                                       '-backend',f'127.0.0.1:{server.server_port}',*gateway_options],
                                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -275,7 +275,9 @@ def run(database,verify_panel=False,official_inventory=None):
                                           'reenvios_idempotentes_durante_carga':len(replay),
                                           'verificaciones_posteriores':len(baseline),
                                           'acta_max_ms':max(ms for _,ms,_ in first+replay)}),flush=True)
-                        assert waves and codes=={'200':500*len(waves)}, codes
+                        assert waves and codes['200']>0 and codes['429']>0, codes
+                        assert sum(codes.values())==codes['200']+codes['429'], codes
+                        assert max(ms for _,ms,_ in first+replay)<15000
                     else:
                         with ThreadPoolExecutor(1) as readers:
                             for count in (100,500,1000,2000):

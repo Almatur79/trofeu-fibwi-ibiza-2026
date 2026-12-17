@@ -38,8 +38,28 @@ type feed struct {
 	origin      string
 	saved       atomic.Pointer[snapshot]
 	retryAfter  time.Time
+	readBudget  *snapshotBudget
 	previewHost string
 	invitation  []byte
+}
+
+// A short burst is allowed, but bulk copies must not monopolize the CPU.
+type snapshotBudget struct {
+	mu     sync.Mutex
+	last   time.Time
+	tokens float64
+}
+
+func (b *snapshotBudget) allow(now time.Time) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.tokens = min(24, b.tokens+now.Sub(b.last).Seconds()*40)
+	b.last = now
+	if b.tokens < 1 {
+		return false
+	}
+	b.tokens--
+	return true
 }
 
 const invitationCookie = "__Host-trofeu-ensayo"
@@ -161,6 +181,12 @@ func (f *feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	if f.readBudget != nil && !f.readBudget.allow(time.Now()) {
+		w.Header().Set("Retry-After", "2")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusTooManyRequests)
+		return
+	}
 	data := f.saved.Load()
 	now := time.Now()
 	if data == nil || now.Sub(data.created) >= refreshInterval {
@@ -258,6 +284,7 @@ func main() {
 	cert := flag.String("tls-cert", "", "PEM certificate chain")
 	key := flag.String("tls-key", "", "PEM private key")
 	previewHost := flag.String("render-private-host", "", "expected external host behind Render TLS termination")
+	bounded := flag.Bool("limit-snapshot-reads", false, "bound spectator traffic on a loopback test listener")
 	only := flag.Bool("public-only", false, "disable operations routes on the public listener")
 	flag.Parse()
 	if (*cert == "") != (*key == "") {
@@ -277,6 +304,9 @@ func main() {
 	target := &url.URL{Scheme: "http", Host: *backend}
 	public := &feed{client: &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 		origin: target.String(), previewHost: *previewHost, invitation: []byte(invitation)}
+	if renderPrivate || *bounded {
+		public.readBudget = &snapshotBudget{last: time.Now(), tokens: 24}
+	}
 	reverse := &httputil.ReverseProxy{
 		Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(target); p.Out.Host = p.In.Host },
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {

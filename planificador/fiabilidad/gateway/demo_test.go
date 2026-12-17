@@ -49,7 +49,7 @@ func TestDemoScope(t *testing.T) {
     if hit("GET","/","","").Code!=401 {t.Fatal("root opened without demo link")}
     if hit("GET","/api/publico","","").Code!=401{t.Fatal("snapshot opened without demo")}
     if hit("GET","/api/publico",strings.Repeat("b",64),"").Code!=401{t.Fatal("bad demo cookie accepted")}
-    for _,path:=range []string{"/","/index.html","/api/equipaciones?team=test","/api/escudos?id=test&v=1","/api/contenidos","/lib/actualizacion-publica.mjs"}{
+    for _,path:=range []string{"/","/index.html","/api/equipaciones?team=test","/api/escudos?id=test&v=1","/api/contenidos","/lib/actualizacion-publica.mjs","/lib/descubre-ibiza.mjs","/lib/ibiza/marca.webp","/lib/ibiza/dalt-vila.webp","/lib/ibiza/ses-salines.webp","/lib/ibiza/carrer-conquista.webp"}{
         if hit("GET",path,token,"").Code!=204{t.Errorf("viewer GET %s rejected",path)}
     }
     prior:=calls

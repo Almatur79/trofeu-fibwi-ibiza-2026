@@ -284,7 +284,10 @@ func publicOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/equipaciones", "/planner-core.js", "/planner-ui.js",
-			"/planificador/interfaz.js", "/planificador/estilos.css", "/lib/actualizacion-publica.mjs":
+			"/planificador/interfaz.js", "/planificador/estilos.css", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
+        "/lib/ibiza/marca.webp", "/lib/ibiza/ultima-hora.webp", "/lib/ibiza/afb.webp",
+        "/lib/ibiza/tribuna-sol.webp", "/lib/ibiza/veloviajes.webp", "/lib/ibiza/genova.webp",
+        "/lib/ibiza/dalt-vila.webp", "/lib/ibiza/carrer-conquista.webp", "/lib/ibiza/ses-salines.webp":
 			if (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
 				r.Header.Get("Authorization") == "" {
 				next.ServeHTTP(w, r)
@@ -395,7 +398,10 @@ func demoReadPath(path string) bool {
     switch path {
     case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/escudos", "/api/equipaciones",
         "/planner-core.js", "/planner-ui.js", "/planificador/interfaz.js", "/planificador/estilos.css",
-        "/lib/actualizacion-publica.mjs", "/lib/acta-pendiente.mjs", "/lib/kit-image.mjs",
+        "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
+        "/lib/ibiza/marca.webp", "/lib/ibiza/ultima-hora.webp", "/lib/ibiza/afb.webp",
+        "/lib/ibiza/tribuna-sol.webp", "/lib/ibiza/veloviajes.webp", "/lib/ibiza/genova.webp",
+        "/lib/ibiza/dalt-vila.webp", "/lib/ibiza/carrer-conquista.webp", "/lib/ibiza/ses-salines.webp", "/lib/acta-pendiente.mjs", "/lib/kit-image.mjs",
         "/lib/roster-admin.mjs", "/lib/roster-workbook.mjs", "/lib/roster-sheet.mjs",
         "/lib/roster-preview.mjs", "/lib/coach-preview.mjs", "/lib/roster-confirm.mjs":
         return true

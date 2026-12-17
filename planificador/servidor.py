@@ -38,7 +38,8 @@ ACTIONS={'move':'Mover partido','swap':'Intercambiar partidos','shift':'Cambio m
 INITIAL={'book':BASE['partidos'],'locks':[],'closures':[]}
 TEST_ACCOUNTS={'admin@trofeu.test':'admin','superadmin@trofeu.test':'superadmin','campo@trofeu.test':'field_operator'}
 FIELD_IDS={r['id'] for r in rest_rows('pitches',None)}
-STATIC={'/lib/actualizacion-publica.mjs':('lib/actualizacion-publica.mjs','text/javascript; charset=utf-8'),
+STATIC={'/lib/descubre-ibiza.mjs':('lib/descubre-ibiza.mjs','text/javascript; charset=utf-8'),
+        '/lib/actualizacion-publica.mjs':('lib/actualizacion-publica.mjs','text/javascript; charset=utf-8'),
         '/lib/acta-pendiente.mjs':('lib/acta-pendiente.mjs','text/javascript; charset=utf-8'),
         '/lib/kit-image.mjs':('lib/kit-image.mjs','text/javascript; charset=utf-8'),
         '/lib/roster-admin.mjs':('lib/roster-admin.mjs','text/javascript; charset=utf-8'),
@@ -47,6 +48,15 @@ STATIC={'/lib/actualizacion-publica.mjs':('lib/actualizacion-publica.mjs','text/
         '/lib/roster-preview.mjs':('lib/roster-preview.mjs','text/javascript; charset=utf-8'),
         '/lib/coach-preview.mjs':('lib/coach-preview.mjs','text/javascript; charset=utf-8'),
         '/lib/roster-confirm.mjs':('lib/roster-confirm.mjs','text/javascript; charset=utf-8'),
+        '/lib/ibiza/afb.webp':('lib/ibiza/afb.webp','image/webp'),
+        '/lib/ibiza/carrer-conquista.webp':('lib/ibiza/carrer-conquista.webp','image/webp'),
+        '/lib/ibiza/ses-salines.webp':('lib/ibiza/ses-salines.webp','image/webp'),
+        '/lib/ibiza/dalt-vila.webp':('lib/ibiza/dalt-vila.webp','image/webp'),
+        '/lib/ibiza/genova.webp':('lib/ibiza/genova.webp','image/webp'),
+        '/lib/ibiza/marca.webp':('lib/ibiza/marca.webp','image/webp'),
+        '/lib/ibiza/tribuna-sol.webp':('lib/ibiza/tribuna-sol.webp','image/webp'),
+        '/lib/ibiza/ultima-hora.webp':('lib/ibiza/ultima-hora.webp','image/webp'),
+        '/lib/ibiza/veloviajes.webp':('lib/ibiza/veloviajes.webp','image/webp'),
         '/planner-core.js':('planner-core.js','text/javascript; charset=utf-8'),
         '/planner-ui.js':('planner-ui.js','text/javascript; charset=utf-8'),
         '/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),

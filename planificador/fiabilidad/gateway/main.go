@@ -263,7 +263,7 @@ func main() {
 		ModifyResponse: func(r *http.Response) error {
 			path := r.Request.URL.Path
 			if r.StatusCode >= 200 && r.StatusCode < 300 && (r.Request.Method == "POST" || r.Request.Method == "PATCH") &&
-				(strings.HasPrefix(path, "/sandbox/rest/v1/") || strings.HasPrefix(path, "/api/planificador/")) {
+				(path == "/api/escudos" || strings.HasPrefix(path, "/sandbox/rest/v1/") || strings.HasPrefix(path, "/api/planificador/")) {
 				public.revision.Add(1)
 			}
 			return nil

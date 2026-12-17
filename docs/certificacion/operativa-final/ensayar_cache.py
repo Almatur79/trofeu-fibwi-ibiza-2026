@@ -1,6 +1,8 @@
 """Loopback-only test of the deployed gateway, Python and a disposable Postgres calendar."""
 from contextlib import contextmanager
+import base64
 import gzip
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -14,6 +16,8 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 import psycopg
+from openpyxl import load_workbook
+from PIL import Image
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'calendario-145'))
@@ -72,6 +76,10 @@ def main():
             db.execute('insert into public.user_roles(user_id,role) values (%s,%s)',(uid,role))
         db.execute("update trofeu_private.workspace set published='{}' where id=1")
 
+    with psycopg.connect(DSN,autocommit=True) as db:
+        db.execute("update trofeu_private.preprod_identity set project_ref='xlazediodcplxnkusakb'")
+        db.execute((HERE.parents[2]/'fixes'/'team_crests_private.sql').read_text())
+
     class FixtureAuth(PrivateHandler):
         def supabase_auth(self,path,body=None,token=None):
             if path=='/user' and token in identities:
@@ -96,7 +104,10 @@ def main():
                     headers['Authorization']='Bearer '+token
                 if body is not None:
                     headers['Content-Type']='application/json'
-                req=Request(base+path,data=None if body is None else json.dumps(body).encode(),headers=headers)
+                if isinstance(body,bytes):
+                    headers['Content-Type']='application/octet-stream'
+                req=Request(base+path,data=body if isinstance(body,bytes) else (
+                    None if body is None else json.dumps(body).encode()),headers=headers)
                 try:
                     response=urlopen(req,timeout=8)
                 except HTTPError as err:
@@ -115,6 +126,28 @@ def main():
             template=call('/api/plantillas/template',token=captain)
             assert template.startswith(b'PK')
             call('/api/plantillas/template',token='fixture-operator',expect=403)
+            workbook=load_workbook(BytesIO(template))
+            sheet=workbook['Jugadores']
+            sheet.append(['u11-penya-independent','u11','Équipe Fictícia',8])
+            excel=BytesIO()
+            workbook.save(excel)
+            preview=call('/api/plantillas/preview',excel.getvalue(),token=captain)
+            assert 'Équipe Fictícia' in json.dumps(preview,ensure_ascii=False)
+            call('/api/plantillas/preview',excel.getvalue(),token='fixture-operator',expect=403)
+            team='u11-penya-independent'
+            art=BytesIO()
+            Image.new('RGB',(32,32),(25,60,90)).save(art,'PNG')
+            crest={'team':team,'source':None,'revision':None,
+                   'image':'data:image/png;base64,'+base64.b64encode(art.getvalue()).decode()}
+            call('/api/escudos',crest,token='fixture-operator',expect=403)
+            cached=call('/api/publico')
+            assert not next(t for t in cached['teams'] if t['id']==team).get('crest_url')
+            saved=call('/api/escudos',crest,token=captain)
+            current=call('/api/publico')
+            badge=next(t for t in current['teams'] if t['id']==team)
+            assert badge.get('crest_revision')==saved['revision'],'La caché sirvió un escudo anterior tras guardar.'
+            assert call(badge['crest_url']).startswith(b'RIFF')
+            call(badge['crest_url'],expect=401,invited=False)
             schedule={m['id']:(m['kickoff_at'],m['pitch_id']) for m in snapshot['matches']}
             members=[t['id'] for t in sorted(data['equipos'],key=lambda t:t['id']) if t['category_id']=='u9']
             group=[m for m in data['partidos'] if m['category_id']=='u9' and m['phase']=='group']
@@ -139,7 +172,8 @@ def main():
             call('/api/publico',expect=401,invited=False)
     print(json.dumps({'partidos':145,'escrituras_de_grupo':len(group),'semifinales_actualizadas':2,
                       'actualizacion_inmediata_cache':True,'revision_obsoleta_rechazada':True,
-                      'plantilla_superadmin_zip':True,'plantilla_operador_403':True,
+                      'plantilla_superadmin_zip':True,'vista_previa_excel_sintetico':True,
+                      'plantilla_operador_403':True,'escudo_superadmin_y_cache':True,'escudo_operador_403':True,
                       'sin_invitacion_401_con_cache_caliente':True,'auth':'simulada localmente'}))
 
 

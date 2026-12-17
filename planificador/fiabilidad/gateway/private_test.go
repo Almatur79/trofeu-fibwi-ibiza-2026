@@ -55,11 +55,4 @@ func TestPrivateSnapshotChecksInvitationBeforeWarmCache(t *testing.T) {
 			t.Fatalf("status=%d hits=%d, wanted %d and %d", out.Code, requests, tc.want, tc.hits)
 		}
 	}
-	f.revision.Add(1)
-	req := httptest.NewRequest(http.MethodGet, "https://"+host+"/api/publico", nil)
-	req.AddCookie(&http.Cookie{Name: invitationCookie, Value: signed(now)})
-	f.ServeHTTP(httptest.NewRecorder(), req)
-	if requests != 2 {
-		t.Fatal("a sports update must invalidate the cache")
-	}
 }

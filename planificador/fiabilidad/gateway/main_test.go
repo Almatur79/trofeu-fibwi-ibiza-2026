@@ -75,16 +75,37 @@ func TestSnapshotCompressionAndFailure(t *testing.T) {
 	if second.Code != 200 || calls.Load() != 1 {
 		t.Fatal("unexpected cache refresh")
 	}
-	f.saved.expires = time.Time{}
-	for i := 0; i < 2; i++ {
+	old := f.saved.Load()
+	f.saved.Store(&snapshot{old.plain, old.compressed, time.Now().Add(-refreshInterval)})
+	for i := 0; i < 20; i++ {
 		out := httptest.NewRecorder()
 		f.ServeHTTP(out, request)
-		if out.Code != 503 || out.Header().Get("Retry-After") == "" {
-			t.Fatal("expected unavailable")
+		if out.Code != 200 || out.Header().Get("X-Trofeu-Snapshot-Age") == "" {
+			t.Fatal("warm reads must keep serving the previous snapshot")
 		}
 	}
+	f.mu.Lock()
 	if calls.Load() != 2 {
-		t.Fatal("failed service contacted too frequently")
+		t.Fatal("expected a single background attempt")
+	}
+	f.saved.Store(&snapshot{old.plain, old.compressed, time.Now().Add(-maxSnapshotAge)})
+	f.mu.Unlock()
+	out := httptest.NewRecorder()
+	f.ServeHTTP(out, request)
+	if out.Code != 503 || out.Header().Get("Retry-After") == "" || calls.Load() != 2 {
+		t.Fatal("expired snapshot must fail closed during backoff")
+	}
+	failed.Store(false)
+	f.mu.Lock()
+	f.retryAfter = time.Time{}
+	f.mu.Unlock()
+	f.ServeHTTP(httptest.NewRecorder(), request)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out = httptest.NewRecorder()
+	f.ServeHTTP(out, request)
+	if out.Code != 200 || out.Header().Get("X-Trofeu-Snapshot-Age") != "0" || calls.Load() != 3 {
+		t.Fatal("snapshot did not recover")
 	}
 }
 
@@ -153,5 +174,62 @@ func TestPublicListenerCannotReachOperations(t *testing.T) {
 		if w.Code != c.want {
 			t.Errorf("%s %s: got %d, want %d", c.method, c.path, w.Code, c.want)
 		}
+	}
+}
+
+func TestSlowSnapshotLeavesSportsRouteAvailable(t *testing.T) {
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	var refreshes atomic.Int32
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		refreshes.Add(1)
+		close(entered)
+		<-release
+		fmt.Fprint(w, snapshotJSON(145))
+	}))
+	defer up.Close()
+	defer close(release)
+	f := &feed{origin: up.URL, client: up.Client()}
+	f.saved.Store(&snapshot{plain: []byte(snapshotJSON(145)), created: time.Now().Add(-refreshInterval)})
+	router := http.NewServeMux()
+	router.Handle("/api/publico", f)
+	router.Handle("/", reserveOperations(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(204)
+	}), 1, 1, 1))
+
+	view := func() {
+		out := httptest.NewRecorder()
+		router.ServeHTTP(out, httptest.NewRequest(http.MethodGet, "/api/publico", nil))
+		if out.Code != 200 {
+			t.Errorf("warm snapshot returned %d", out.Code)
+		}
+	}
+	view()
+	select {
+	case <-entered:
+	case <-time.After(time.Second):
+		t.Fatal("refresh did not start")
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; i < 500; i++ {
+			view()
+		}
+		req := httptest.NewRequest(http.MethodPost, "/sandbox/rest/v1/rpc/operator_add_event", nil)
+		req.Header.Set("Authorization", "Bearer fixture")
+		out := httptest.NewRecorder()
+		router.ServeHTTP(out, req)
+		if out.Code != 204 {
+			t.Errorf("sports route returned %d", out.Code)
+		}
+	}()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("requests waited for the blocked upstream refresh")
+	}
+	if refreshes.Load() != 1 {
+		t.Fatal("spectator requests multiplied upstream refreshes")
 	}
 }

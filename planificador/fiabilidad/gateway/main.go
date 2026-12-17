@@ -29,19 +29,17 @@ import (
 
 type snapshot struct {
 	plain, compressed []byte
-	expires           time.Time
-	generation        uint64
+	created           time.Time
 }
 
 type feed struct {
 	mu          sync.Mutex
 	client      *http.Client
 	origin      string
-	saved       *snapshot
+	saved       atomic.Pointer[snapshot]
 	retryAfter  time.Time
 	previewHost string
 	invitation  []byte
-	revision    atomic.Uint64
 }
 
 const invitationCookie = "__Host-trofeu-ensayo"
@@ -71,19 +69,17 @@ func (f *feed) privateAccess(r *http.Request, now time.Time) bool {
 	return hmac.Equal(mac.Sum(nil), supplied)
 }
 
+const refreshInterval = 5 * time.Second
+const maxSnapshotAge = 60 * time.Second
+
+// refresh runs with mu held. Readers of a warm snapshot never wait for it.
 func (f *feed) refresh(r *http.Request) (_ *snapshot, err error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	generation := f.revision.Load()
-	if f.saved != nil && f.saved.generation == generation && time.Now().Before(f.saved.expires) {
-		return f.saved, nil
-	}
 	if time.Now().Before(f.retryAfter) {
 		return nil, fmt.Errorf("upstream cooling down")
 	}
 	defer func() {
 		if err != nil {
-			f.retryAfter = time.Now().Add(time.Second)
+			f.retryAfter = time.Now().Add(refreshInterval)
 		}
 	}()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -133,8 +129,9 @@ func (f *feed) refresh(r *http.Request) (_ *snapshot, err error) {
 	if err = zw.Close(); err != nil {
 		return nil, err
 	}
-	f.saved = &snapshot{body, zipped.Bytes(), time.Now().Add(2 * time.Second), generation}
-	return f.saved, nil
+	data := &snapshot{body, zipped.Bytes(), time.Now()}
+	f.saved.Store(data)
+	return data, nil
 }
 
 func allowsGzip(header string) bool {
@@ -164,12 +161,34 @@ func (f *feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	data, err := f.refresh(r)
-	if err != nil {
-		w.Header().Set("Retry-After", "3")
+	data := f.saved.Load()
+	now := time.Now()
+	if data == nil || now.Sub(data.created) >= refreshInterval {
+		if f.mu.TryLock() {
+			if latest := f.saved.Load(); latest != nil && now.Sub(latest.created) < refreshInterval {
+				data = latest
+				f.mu.Unlock()
+			} else if now.Before(f.retryAfter) {
+				f.mu.Unlock()
+			} else if data == nil {
+				data, _ = f.refresh(r)
+				f.mu.Unlock()
+			} else {
+				go func(request *http.Request) {
+					defer f.mu.Unlock()
+					_, _ = f.refresh(request)
+				}(r.Clone(context.Background()))
+			}
+		}
+	}
+	if data == nil || now.Sub(data.created) >= maxSnapshotAge {
+		w.Header().Set("Retry-After", "5")
+		w.Header().Set("Cache-Control", "no-store")
 		http.Error(w, "Calendario temporalmente no disponible", http.StatusServiceUnavailable)
 		return
 	}
+	age := max(0, int(time.Since(data.created)/time.Second))
+	w.Header().Set("X-Trofeu-Snapshot-Age", strconv.Itoa(age))
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
@@ -260,14 +279,6 @@ func main() {
 		origin: target.String(), previewHost: *previewHost, invitation: []byte(invitation)}
 	reverse := &httputil.ReverseProxy{
 		Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(target); p.Out.Host = p.In.Host },
-		ModifyResponse: func(r *http.Response) error {
-			path := r.Request.URL.Path
-			if r.StatusCode >= 200 && r.StatusCode < 300 && (r.Request.Method == "POST" || r.Request.Method == "PATCH") &&
-				(path == "/api/escudos" || strings.HasPrefix(path, "/sandbox/rest/v1/") || strings.HasPrefix(path, "/api/planificador/")) {
-				public.revision.Add(1)
-			}
-			return nil
-		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			w.Header().Set("Retry-After", "2")
 			http.Error(w, "Servicio temporalmente no disponible", http.StatusServiceUnavailable)

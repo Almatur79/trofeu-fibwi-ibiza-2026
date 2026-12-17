@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Requires PostgreSQL binaries (initdb and pg_ctl) and the project's Python dependencies.
 set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
+cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 cluster=$(mktemp -d)
 trap 'pg_ctl -D "$cluster/data" -w stop >/dev/null 2>&1 || true; rm -rf -- "$cluster"' EXIT
 initdb -D "$cluster/data" -U postgres -A trust >"$cluster/init.log"
@@ -26,8 +26,10 @@ if [[ ${TROFEU_CERT_CACHE:-} == 1 ]]; then
 fi
 psql -v ON_ERROR_STOP=1 -d "$database" -f fixes/team_kits_schema.sql >"$cluster/kits.log"
 createdb -T "$database" trofeu_cert_nueve_campos_panel
-python docs/certificacion/calendario-145/simular_145.py
-python docs/certificacion/calendario-145/ensayar_migracion.py
+if [[ ${TROFEU_CERT_CARGA_SOSTENIDA:-} != 1 ]]; then
+    python docs/certificacion/calendario-145/simular_145.py
+    python docs/certificacion/calendario-145/ensayar_migracion.py
+fi
 python - <<'PY'
 import json
 import os

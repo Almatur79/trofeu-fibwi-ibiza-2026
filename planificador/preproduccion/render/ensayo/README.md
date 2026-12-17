@@ -1,0 +1,7 @@
+# Ensayo desechable de capacidad en Render
+
+Usar un servicio temporal separado, en Frankfurt y plan Free, únicamente si el panel de facturación confirma que la compilación y el tiempo de instancia caben en la cuota disponible sin cargos. Enlazar la rama `trabajo/certificacion-interna` con despliegue automático desactivado. Usar Docker, directorio raíz y contexto en la raíz del repositorio, ruta `planificador/preproduccion/render/ensayo/Dockerfile` y health check `/healthz`. El servicio no requiere variables de entorno propias, discos, credenciales ni proyecto Supabase. Suspenderlo al terminar y conservar solo las métricas y el estado del despliegue.
+
+El contenedor crea un PostgreSQL nuevo, con identidades ficticias y resultados de ensayo. Todos los accesos deportivos y las consultas de carga usan loopback dentro del contenedor. La única ruta expuesta fuera del contenedor es `GET /healthz`. Las métricas se leen en los registros de Render. La prueba mide CPU, memoria y contención en la instancia gratuita. El proxy TLS externo y la latencia hacia Supabase requieren comprobaciones por separado.
+
+Para probar la misma imagen sin red externa, construirla y empezar un contenedor con `--network none --memory 512m --cpus 0.1`. Desde otro proceso, consultar `docker logs` hasta que aparezca «Ensayo PostgreSQL aislado terminado». Detener el contenedor tras recoger el código y los resultados. El puerto no necesita publicarse para este ensayo.

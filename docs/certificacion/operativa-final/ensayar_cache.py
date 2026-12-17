@@ -119,6 +119,15 @@ def main():
                         raw=gzip.decompress(raw)
                     return json.loads(raw) if response.headers.get_content_type()=='application/json' else raw
 
+            def wait_for_snapshot(predicate):
+                deadline=time.monotonic()+9
+                while time.monotonic()<deadline:
+                    view=call('/api/publico')
+                    if predicate(view):
+                        return view
+                    time.sleep(.15)
+                raise AssertionError('La actualización pública no apareció dentro del margen de prueba.')
+
             snapshot=call('/api/publico')
             assert snapshot['matchCount']==145 and len(snapshot['teams'])==53
             call('/api/publico',expect=401,invited=False)
@@ -143,7 +152,8 @@ def main():
             cached=call('/api/publico')
             assert not next(t for t in cached['teams'] if t['id']==team).get('crest_url')
             saved=call('/api/escudos',crest,token=captain)
-            current=call('/api/publico')
+            current=wait_for_snapshot(lambda view: any(t['id']==team and
+                t.get('crest_revision')==saved['revision'] for t in view['teams']))
             badge=next(t for t in current['teams'] if t['id']==team)
             assert badge.get('crest_revision')==saved['revision'],'La caché sirvió un escudo anterior tras guardar.'
             assert call(badge['crest_url']).startswith(b'RIFF')
@@ -158,9 +168,8 @@ def main():
                 write={'match':game['id'],'revision':revision,'score':score}
                 call('/api/planificador/score',write,token=captain)
                 revision+=1
-                snapshot=call('/api/publico')
-                match=next(row for row in snapshot['matches'] if row['id']==game['id'])
-                assert all(match[k]==v for k,v in score.items())
+                snapshot=wait_for_snapshot(lambda view: any(row['id']==game['id'] and
+                    all(row[k]==v for k,v in score.items()) for row in view['matches']))
             table=next(g for g in snapshot['groups'] if g['category']=='u9' and g['group']=='A')
             assert table['complete'] and table['order']==members
             semis={m['id']:m for m in snapshot['matches'] if m['id'] in ('u9-sf1','u9-sf2')}
@@ -171,7 +180,7 @@ def main():
             assert {m['id']:(m['kickoff_at'],m['pitch_id']) for m in snapshot['matches']}==schedule
             call('/api/publico',expect=401,invited=False)
     print(json.dumps({'partidos':145,'escrituras_de_grupo':len(group),'semifinales_actualizadas':2,
-                      'actualizacion_inmediata_cache':True,'revision_obsoleta_rechazada':True,
+                      'actualizacion_acotada_cache':True,'revision_obsoleta_rechazada':True,
                       'plantilla_superadmin_zip':True,'vista_previa_excel_sintetico':True,
                       'plantilla_operador_403':True,'escudo_superadmin_y_cache':True,'escudo_operador_403':True,
                       'sin_invitacion_401_con_cache_caliente':True,'auth':'simulada localmente'}))

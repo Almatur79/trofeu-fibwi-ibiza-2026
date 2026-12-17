@@ -8,6 +8,7 @@ from uuid import uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 from audiencia import CHANNELS, DAYS, event_from_request
+from audiencia_geo import aggregate, UNKNOWN
 
 FLUSH_SECONDS = 12
 MAX_PENDING = 1024
@@ -17,8 +18,9 @@ MAX_SCHEMA_BYTES = 24 * 1024**2
 
 
 class PersistentAudience:
-    def __init__(self, dsn):
+    def __init__(self, dsn, geo_enabled=False):
         self.dsn = dsn
+        self.geo_enabled = geo_enabled
         self.lock = Lock()
         self.pending = {}
         self.recent = {}
@@ -32,10 +34,12 @@ class PersistentAudience:
         return psycopg.connect(self.dsn, connect_timeout=3,
             options='-c application_name=trofeu_audience -c statement_timeout=1500 -c lock_timeout=150')
 
-    def track(self, channel, body, now):
+    def track(self, channel, body, now, geo=None):
         event = event_from_request(channel,body,now)
         if event is None:
             return False
+        if self.geo_enabled:
+            event = (*event, geo if geo is not None else UNKNOWN)
         key = event[:4]
         with self.lock:
             if key in self.pending or key in self.recent:
@@ -87,6 +91,8 @@ class PersistentAudience:
         return True
 
     def _prune(self, db, now):
+        if self.geo_enabled:
+            db.execute('delete from trofeu_audience.geo_daily where day<%s',((now-DAYS*1440)//1440,))
         for table,column,cutoff in (
             ('hourly','hour',(now-DAYS*1440)//60),('visitors','day',(now-DAYS*1440)//1440),
             ('presence','minute',now-4),('peaks','minute',now-DAYS*1440),('batches','minute',now-2880),
@@ -102,19 +108,28 @@ class PersistentAudience:
         if size>=MAX_SCHEMA_BYTES:
             return
         counts=Counter()
+        geo_counts=Counter()
         visitors=set()
         presence={}
-        for channel,digest,minute,page,device,language in events:
+        for event in events:
+            channel,digest,minute,page,device,language=event[:6]
             if minute>=now-4:
                 key=channel,digest
                 presence[key]=max(minute,presence.get(key,minute))
             if page!='active':
                 counts[minute//60,channel,page,device,language]+=1
                 visitors.add((minute//1440,channel,digest))
+                if self.geo_enabled and len(event)==7:
+                    geo_counts[minute//1440,channel,page,*event[6]]+=1
         db.execute("""insert into trofeu_audience.hourly
           select * from jsonb_to_recordset(%s) as x(hour bigint,channel text,page text,device text,language text,visits int)
           on conflict(hour,channel,page,device,language) do update set visits=hourly.visits+excluded.visits""",
           (Jsonb([dict(zip(('hour','channel','page','device','language','visits'),(*key,n))) for key,n in counts.items()]),))
+        if geo_counts:
+            db.execute("""insert into trofeu_audience.geo_daily
+              select * from jsonb_to_recordset(%s) as x(day bigint,channel text,page text,country text,region text,city text,visits int)
+              on conflict(day,channel,page,country,region,city) do update set visits=geo_daily.visits+excluded.visits""",
+              (Jsonb([dict(zip(('day','channel','page','country','region','city','visits'),(*key,n))) for key,n in geo_counts.items()]),))
         db.execute("""insert into trofeu_audience.visitors
           select * from jsonb_to_recordset(%s) as x(day bigint,channel text,digest text)
           on conflict do nothing""",
@@ -157,6 +172,9 @@ class PersistentAudience:
             peak=db.execute("""select coalesce(max(active),0) from trofeu_audience.peaks
                where minute>=%s and minute<%s and channel=%s""",
               (since//60,until//60,channel)).fetchone()[0]
+            geo_rows=db.execute("""select country,region,city,sum(visits) from trofeu_audience.geo_daily
+               where day>=%s and day<%s and (%s='all' or channel=%s) group by country,region,city""",
+                (since//86400,until//86400,channel,channel)).fetchall() if self.geo_enabled else []
         counts={key:Counter() for key in ('pages','devices','languages','channels','hours','days')}
         for hour,source,page,device,language,visits in rows:
             stamp=datetime.fromtimestamp(hour*3600,timezone.utc).strftime('%Y-%m-%dT%H:00Z')
@@ -164,4 +182,5 @@ class PersistentAudience:
                                ('hours',stamp),('days',stamp[:10])):
                 counts[key][value]+=visits
         return {'visits':sum(counts['hours'].values()),'unique':unique,'active':active,'peak':peak,
-                **{key:dict(sorted(values.items())) for key,values in counts.items()}}
+                **{key:dict(sorted(values.items())) for key,values in counts.items()},
+                **(aggregate(geo_rows) if self.geo_enabled else {})}

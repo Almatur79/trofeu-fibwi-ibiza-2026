@@ -307,10 +307,24 @@ func publicOnly(next http.Handler) http.Handler {
 
 type audienceSourceKey struct{}
 
+// The forwarded chain is deliberately fail-closed. Activate only after a
+// hosted ingress test confirms the final XFF address cannot be client-forged.
+func audienceIP(h http.Header) string {
+    cf := h.Values("CF-Connecting-IP")
+    xff := h.Values("X-Forwarded-For")
+    if len(cf)!=1 || len(xff)!=1 || strings.Contains(cf[0], ",") { return "" }
+    address:=net.ParseIP(strings.TrimSpace(cf[0]))
+    parts:=strings.Split(xff[0], ",")
+    last:=net.ParseIP(strings.TrimSpace(parts[len(parts)-1]))
+    if address==nil || last==nil || !address.Equal(last) || !address.IsGlobalUnicast() || address.IsPrivate() { return "" }
+    return address.String()
+}
+
 func audienceLane(next http.Handler, private *feed, public bool) http.HandlerFunc {
 	slots := make(chan struct{}, 1)
 	budget := &snapshotBudget{last: time.Now(), tokens: 12}
 	return func(w http.ResponseWriter, r *http.Request) {
+		r.Header.Del("X-Trofeu-Audience-IP")
 		track := r.URL.Path == "/api/audiencia/visita"
 		if track {
 			if r.Method != http.MethodPost || r.ContentLength < 1 || r.ContentLength > 300 {
@@ -332,6 +346,9 @@ func audienceLane(next http.Handler, private *feed, public bool) http.HandlerFun
 				source = "public"
 			}
 			r.Header.Set("X-Trofeu-Audience", source)
+            if private.previewHost!="" && os.Getenv("TROFEU_GEO_PROXY_VERIFIED")=="1" {
+                if address:=audienceIP(r.Header); address!="" { r.Header.Set("X-Trofeu-Audience-IP",address) }
+            }
 		}
 		select {
 		case slots <- struct{}{}:

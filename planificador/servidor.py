@@ -1216,7 +1216,7 @@ class Handler(BaseHTTPRequestHandler):
             if file=='index.html':
                 nonce=secrets.token_urlsafe(24)
                 tag=f'<script nonce="{nonce}">'.encode()
-                data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN='+str(self.server.personal_login).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN_TRIAL='+str(self.server.personal_login_trial).lower().encode()+b'</script>'+tag,1)
+                data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN='+str(self.server.personal_login).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN_TRIAL='+str(self.server.personal_login_trial).lower().encode()+b';window.TROFEU_AUDIENCE_AUTO='+str(bool(getattr(self.server,'audience_auto',False))).lower().encode()+b'</script>'+tag,1)
             return self.send(200,data,mime,nonce=nonce)
         if method=='POST' and path=='/api/audiencia/visita':
             if self.headers.get('Sec-GPC')=='1' or self.headers.get('DNT')=='1':
@@ -1225,7 +1225,14 @@ class Handler(BaseHTTPRequestHandler):
             if not self.server.audience_slots.acquire(blocking=False):
                 return self.send(204,b'')
             try:
-                self.server.audience.track(channel,self.body(max_bytes=300),time.time())
+                body=self.body(max_bytes=300)
+                reader=getattr(self.server,'audience_geo_reader',None)
+                if reader is not None:
+                    from audiencia_geo import lookup
+                    raw=self.headers.get('X-Trofeu-Audience-IP','') if self.client_address[0]=='127.0.0.1' else ''
+                    self.server.audience.track(channel,body,time.time(),geo=lookup(reader,raw))
+                else:
+                    self.server.audience.track(channel,body,time.time())
             except sqlite3.Error:
                 pass  # Audience data is expendable when operational resources are constrained.
             finally:

@@ -115,7 +115,22 @@ def main():
     from audiencia_pg import PersistentAudience
     with App(('127.0.0.1',0),dsn,None,origin,f'https://{ref}.supabase.co/auth/v1',True,key) as app:
         app.invitation=invitation
-        app.audience=PersistentAudience(dsn)
+        # The default and any incomplete configuration preserve the current opt-in mode.
+        reader=None
+        if os.getenv('TROFEU_AUDIENCE_AUTO_REVIEWED')=='1' and os.getenv('TROFEU_GEO_PROXY_VERIFIED')=='1':
+            try:
+                import maxminddb
+                reader=maxminddb.open_database(os.environ['TROFEU_GEO_DB_FILE'],mode=maxminddb.MODE_MMAP)
+                with connect(dsn) as db:
+                    db.execute('select 1 from trofeu_audience.geo_daily limit 1')
+            except Exception:
+                if reader is not None:
+                    reader.close()
+                reader=None
+                print('Audiencia geográfica no habilitada: configuración incompleta',flush=True)
+        app.audience_auto=reader is not None
+        app.audience_geo_reader=reader
+        app.audience=PersistentAudience(dsn,geo_enabled=reader is not None)
         app.RequestHandlerClass=PrivateHandler
         serving=Thread(target=app.serve_forever,daemon=True)
         serving.start()
@@ -128,7 +143,8 @@ def main():
                 '-listen','0.0.0.0:'+str(int(os.getenv('PORT','10000'))),
                 '-backend',f'127.0.0.1:{app.server_port}',
                 '-render-private-host',urlsplit(origin).netloc],
-                env={'PREPROD_INVITATION':invitation.decode()})
+                env={'PREPROD_INVITATION':invitation.decode(),
+                     'TROFEU_GEO_PROXY_VERIFIED':'1' if reader is not None else '0'})
             while not stopped.wait(.25):
                 if gateway.poll() is not None:
                     raise RuntimeError('La pasarela privada se detuvo.')
@@ -143,6 +159,8 @@ def main():
             app.shutdown()
             serving.join()
             app.audience.close()
+            if reader is not None:
+                reader.close()
 
 
 if __name__=='__main__':

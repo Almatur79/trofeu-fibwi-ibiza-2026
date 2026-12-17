@@ -61,16 +61,28 @@ def main():
                       value={'code':operator},stage='Autenticación del operador')
             mask_strings(auth)
             credentials={'Authorization':'Bearer '+auth['access_token'],'Origin':RENDER}
+            profiles=http(observer,RENDER,PROFILE,headers=credentials,stage='Perfil de la cuenta de ensayo')
+            require(len(profiles)==1 and profiles[0]['user_id']==auth['user']['id'],
+                    'La identidad de la cuenta de ensayo no coincide.')
+            role=profiles[0]['role']
+            require(role in ('field_operator','admin'),'El ensayo requiere operador de campo o administrador general.')
             assigned=http(observer,RENDER,'/sandbox/rest/v1/field_assignments',headers=credentials,
-                          stage='Asignación de campo del operador')
-            require(len(assigned)==1,'El operador no tiene exactamente un campo.')
+                          stage='Asignación de campos de la cuenta de ensayo')
+            fields={row['pitch_id'] for row in assigned}
+            scheduled={match['pitch_id'] for match in current['matches']}
             def acta(match):
                 return '/sandbox/rest/v1/match_events?'+urlencode({'match_id':'eq.'+match['id']})
-            own=next((m for m in current['matches'] if m['pitch_id']==assigned[0]['pitch_id']),None)
-            other=next((m for m in current['matches'] if m['pitch_id']!=assigned[0]['pitch_id']),None)
-            require(own is not None and other is not None,'No se encontraron actas para comprobar los límites del campo.')
+            if role=='field_operator':
+                require(len(assigned)==len(fields)==1 and fields<=scheduled,
+                        'El operador no tiene exactamente un campo operativo.')
+                own=next(m for m in current['matches'] if m['pitch_id'] in fields)
+                other=next(m for m in current['matches'] if m['pitch_id'] not in fields)
+                http(observer,RENDER,acta(other),headers=credentials,status=403,stage='Denegar acta de otro campo')
+            else:
+                require(fields==scheduled and len(fields)==9,'Administración no tiene acceso a los nueve campos.')
+                own=current['matches'][0]
             acta_path=acta(own)
-            http(observer,RENDER,acta(other),headers=credentials,status=403,stage='Denegar acta de otro campo')
+            evidence({'perfil_de_control':role,'aislamiento_entre_campos':role=='field_operator'})
         # Only invited readers receive the cached snapshot. Stop on the first failure
         # or on sustained degradation, and never write sports records in hosted preprod.
         levels=((1,15),(2,20),(4,60)) if observer else ((1,60),)

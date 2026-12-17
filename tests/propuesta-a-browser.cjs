@@ -615,6 +615,8 @@ async function verifyPrivateLocales(browser){
 async function verifyWelcome(browser, output){
   for(const [width,height] of [[320,568],[390,844],[844,390],[1440,1000]]){
     const page=await browser.newPage({viewport:{width,height},isMobile:width<720,hasTouch:width<720});
+    await page.clock.setFixedTime(new Date('2026-12-27T22:59:00Z'));
+    await page.addInitScript(()=>localStorage.setItem('trofeu-welcome-2026-v1','seen'));
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
@@ -638,23 +640,40 @@ async function verifyWelcome(browser, output){
     }
     await welcome.locator('.welcome-enter').click();
     assert.equal(await welcome.isVisible(),false);
-    assert.equal(await page.evaluate(()=>localStorage.getItem('trofeu-welcome-2026-v1')),'seen');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('trofeu-welcome-2026-day')),'2026-12-27');
     await page.locator('#nav').getByRole('button',{name:'Partidos',exact:true}).click();
     assert(await page.locator('.match-card').count()>0);
     await page.reload();
     assert.equal(await welcome.isVisible(),false);
+    if(width===390){
+      // A new tab/reload on the same calendar day skips the welcome; after Ibiza midnight it returns.
+      const sameDay=await page.context().newPage();
+      await sameDay.clock.setFixedTime(new Date('2026-12-27T22:59:30Z'));
+      await sameDay.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
+      await sameDay.goto('http://127.0.0.1:'+server.address().port+'/');
+      assert.equal(await sameDay.locator('#tournament-welcome').isVisible(),false);
+      await sameDay.close();
+      await page.clock.setFixedTime(new Date('2026-12-27T23:01:00Z'));
+      await page.reload();
+      await welcome.waitFor({state:'visible'});
+      await welcome.locator('.welcome-enter').click();
+      assert.equal(await page.evaluate(()=>localStorage.getItem('trofeu-welcome-2026-day')),'2026-12-28');
+      await page.reload();
+      assert.equal(await welcome.isVisible(),false);
+    }
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log('Bienvenida '+width+'x'+height+': marcas, idiomas, acceso y persistencia OK');
+    console.log('Bienvenida '+width+'x'+height+': marcas, idiomas y acceso diario OK');
   }
   const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  await page.clock.setFixedTime(new Date('2026-12-27T22:59:00Z'));
   await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
   await page.goto('http://127.0.0.1:'+server.address().port+'/');
   await page.locator('#tournament-welcome').waitFor({state:'visible'});
   assert.equal(await page.locator('.welcome-main').evaluate(e=>getComputedStyle(e).animationName),'none');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#tournament-welcome').isVisible(),false);
-  assert.equal(await page.evaluate(()=>localStorage.getItem('trofeu-welcome-2026-v1')),'seen');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('trofeu-welcome-2026-day')),'2026-12-27');
   await page.close();
 }
 async function verifyCalendar145(browser){

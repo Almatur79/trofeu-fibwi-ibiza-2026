@@ -1666,12 +1666,15 @@ if(window.TROFEU_INTEGRATED){content.before(publicContent);language.addEventList
 const operatorStyle=document.createElement('style');operatorStyle.textContent='.operator-panel button{min-height:48px;margin:4px;padding:12px}.operator-panel select{max-width:100%;width:100%}.operator-panel input{max-width:100%;min-height:44px}.operator-panel h2{overflow-wrap:anywhere}';document.head.append(operatorStyle);
 /* Reuse the official event and sponsor assets already in the document. */
 function initializeTournamentWelcome(){
- const key='trofeu-welcome-2026-v1';
+ const key='trofeu-welcome-2026-day';
+ // The event takes place in Ibiza: use its calendar day, including the midnight boundary.
+ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const dialog=document.getElementById('tournament-welcome');
  // Older browsers without modal-dialog support retain immediate access to the app.
  if(!dialog||typeof dialog.showModal!=='function')return;
- try{if(localStorage.getItem(key)==='seen')return}catch{}
- try{if(sessionStorage.getItem(key)==='seen')return}catch{}
+ const visitDay=today();
+ try{if(localStorage.getItem(key)===visitDay)return}catch{}
+ try{if(sessionStorage.getItem(key)===visitDay)return}catch{}
  const copy={
   es:['Bienvenidos','27 · 28 · 29 diciembre 2026','Entrar al torneo','Patrocinadores principales','Idioma'],
   ca:['Benvinguts','27 · 28 · 29 desembre 2026','Accedeix al torneig','Patrocinadors principals','Idioma'],
@@ -1697,8 +1700,9 @@ function initializeTournamentWelcome(){
  chooser.addEventListener('change',()=>{language.value=chooser.value;language.dispatchEvent(new Event('change',{bubbles:true}));translateWelcome()});
  function dismiss(){
   // Remember an explicit dismissal, not a timed or aborted visit.
-  try{localStorage.setItem(key,'seen')}catch{}
-  try{sessionStorage.setItem(key,'seen')}catch{}
+  const dismissedDay=today();
+  try{localStorage.setItem(key,dismissedDay)}catch{}
+  try{sessionStorage.setItem(key,dismissedDay)}catch{}
   dialog.close();
   matchesAction.focus({preventScroll:true});
  }

@@ -23,7 +23,7 @@ jobs:
             npx playwright install --with-deps chromium
             echo "CHROMIUM=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
           fi
-      - name: Bienvenida, cinco idiomas, entrada y primera visita
+      - name: Bienvenida diaria, cinco idiomas y medianoche de Ibiza
         run: TROFEU_WELCOME=1 node tests/propuesta-a-browser.cjs capturas-bienvenida
       - name: Grupos, campos, mapas, filtros, apertura y cinco idiomas
         run: TROFEU_DIRECTORIES=1 node tests/propuesta-a-browser.cjs capturas-bienvenida

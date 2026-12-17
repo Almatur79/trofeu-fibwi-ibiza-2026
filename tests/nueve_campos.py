@@ -185,7 +185,12 @@ def run(database,verify_panel=False,official_inventory=None):
                     status(mid,'live',sessions[actor],revisions[mid],403)
                     call('/sandbox/rest/v1/match_events?match_id=eq.'+mid,sessions[actor],expect=403)
 
-                list(pool.map(assert_isolation,foreign))
+                if sustained:
+                    # Check all denials before load without front-loading database contention.
+                    with ThreadPoolExecutor(3) as preflight:
+                        list(preflight.map(assert_isolation,foreign))
+                else:
+                    list(pool.map(assert_isolation,foreign))
                 for (actor,_,_),(site,pitch) in zip(games,lanes):
                     assert call('/sandbox/rest/v1/field_assignments',sessions[actor])==[
                         {'user_id':actor,'pitch_id':f'{site}-{pitch}'}]
@@ -213,10 +218,13 @@ def run(database,verify_panel=False,official_inventory=None):
                     before=call('/api/publico')
                     schedule={m['id']:(m['kickoff_at'],m['pitch_id']) for m in before['matches']}
                     assert len(schedule)==145
-                    def validate(payload,_):
-                        snapshot=json.loads(payload)
-                        return (len(snapshot['teams'])==53 and len(snapshot['groups'])==11 and
+                    validated={}
+                    def validate(payload,digest):
+                        if digest not in validated:
+                            snapshot=json.loads(payload)
+                            validated[digest]=(len(snapshot['teams'])==53 and len(snapshot['groups'])==11 and
                                 {m['id']:(m['kickoff_at'],m['pitch_id']) for m in snapshot['matches']}==schedule)
+                        return validated[digest]
                     def reader_wave(count):
                         return asyncio.run(burst(count,reader_port,None,validate))
                     def timed_event(actor):

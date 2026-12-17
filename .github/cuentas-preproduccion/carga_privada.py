@@ -4,6 +4,7 @@ import json
 import os
 from time import monotonic,sleep
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import build_opener
 
 from aprovisionar import CheckFailed, NoRedirect, PROFILE, RENDER, http, mask, require
@@ -49,15 +50,27 @@ def main():
         return http(observer,RENDER,'/api/publico',stage='Calendario con invitación')
 
     credentials=None
+    acta_path=None
     try:
         if observer:
-            compare(snapshot())
+            current=snapshot()
+            compare(current)
             denied()
         if observer and operator:
             auth=http(observer,RENDER,'/sandbox/auth/v1/token',headers={'Origin':RENDER},
                       value={'code':operator},stage='Autenticación del operador')
             mask_strings(auth)
             credentials={'Authorization':'Bearer '+auth['access_token'],'Origin':RENDER}
+            assigned=http(observer,RENDER,'/sandbox/rest/v1/field_assignments',headers=credentials,
+                          stage='Asignación de campo del operador')
+            require(len(assigned)==1,'El operador no tiene exactamente un campo.')
+            def acta(match):
+                return '/sandbox/rest/v1/match_events?'+urlencode({'match_id':'eq.'+match['id']})
+            own=next((m for m in current['matches'] if m['pitch_id']==assigned[0]['pitch_id']),None)
+            other=next((m for m in current['matches'] if m['pitch_id']!=assigned[0]['pitch_id']),None)
+            require(own is not None and other is not None,'No se encontraron actas para comprobar los límites del campo.')
+            acta_path=acta(own)
+            http(observer,RENDER,acta(other),headers=credentials,status=403,stage='Denegar acta de otro campo')
         # Only invited readers receive the cached snapshot. Stop on the first failure
         # or on sustained degradation, and never write sports records in hosted preprod.
         levels=((1,15),(2,20),(4,60)) if observer else ((1,60),)
@@ -77,8 +90,8 @@ def main():
                     futures=[pool.submit(read,i) for i in range(rate)]
                     if credentials and tick%5==0:
                         started=monotonic()
-                        profile=http(observer,RENDER,PROFILE,headers=credentials,stage='Lectura operativa durante la carga')
-                        require(len(profile)==1 and profile[0]['role']=='field_operator','Rol operativo inesperado.')
+                        events=http(observer,RENDER,acta_path,headers=credentials,stage='Acta propia durante la carga')
+                        require(isinstance(events,list),'La lectura operativa del acta es inválida.')
                         controls.append((monotonic()-started)*1000)
                     batch=[f.result() for f in futures]
                     observed.extend(batch)
@@ -95,6 +108,7 @@ def main():
     finally:
         if credentials:
             close(observer,credentials)
+            http(observer,RENDER,PROFILE,headers=credentials,status=401,stage='Rechazar sesión cerrada')
 
 
 if __name__=='__main__':

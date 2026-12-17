@@ -1,3 +1,8 @@
+FROM golang:1.26-bookworm AS gateway
+WORKDIR /build
+COPY planificador/fiabilidad/gateway/main.go .
+RUN CGO_ENABLED=0 go build -trimpath -o /trofeu-gateway main.go
+
 FROM python:3.12-slim
 WORKDIR /app
 COPY planificacion/requirements.txt planificador/preproduccion/requisitos.txt /requirements/
@@ -9,5 +14,6 @@ COPY lib/ lib/
 RUN python -c "from pathlib import Path; import re; p=Path('index.html'); s=p.read_text(); s=re.sub(r'https://[a-z0-9]+[.]supabase[.]co/(rest|auth)/v1/',r'/sandbox/\1/v1/',s); s=re.sub(r'sb_publishable_[A-Za-z0-9_-]+','',s); p.write_text(s)"
 COPY planificacion/ planificacion/
 COPY planificador/ planificador/
+COPY --from=gateway /trofeu-gateway /usr/local/bin/trofeu-gateway
 USER 65534:65534
 ENTRYPOINT ["python","-u","planificador/preproduccion/render/servicio.py"]

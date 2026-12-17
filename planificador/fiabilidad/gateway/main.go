@@ -6,7 +6,10 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -16,28 +19,63 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"os"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
 type snapshot struct {
 	plain, compressed []byte
 	expires           time.Time
+	generation        uint64
 }
 
 type feed struct {
-	mu         sync.Mutex
-	client     *http.Client
-	origin     string
-	saved      *snapshot
-	retryAfter time.Time
+	mu          sync.Mutex
+	client      *http.Client
+	origin      string
+	saved       *snapshot
+	retryAfter  time.Time
+	previewHost string
+	invitation  []byte
+	revision    atomic.Uint64
 }
 
-func (f *feed) refresh() (_ *snapshot, err error) {
+const invitationCookie = "__Host-trofeu-ensayo"
+
+func (f *feed) privateAccess(r *http.Request, now time.Time) bool {
+	if r.Host != f.previewHost {
+		return false
+	}
+	cookies := r.CookiesNamed(invitationCookie)
+	if len(cookies) != 1 {
+		return false
+	}
+	issued, digest, ok := strings.Cut(cookies[0].Value, ".")
+	if !ok || len(issued) == 0 || len(issued) > 12 || strings.Trim(issued, "0123456789") != "" || len(digest) != 64 || strings.ToLower(digest) != digest {
+		return false
+	}
+	timestamp, err := strconv.ParseInt(issued, 10, 64)
+	if err != nil || now.Unix()-timestamp < 0 || now.Unix()-timestamp >= 14400 {
+		return false
+	}
+	supplied, err := hex.DecodeString(digest)
+	if err != nil {
+		return false
+	}
+	mac := hmac.New(sha256.New, f.invitation)
+	_, _ = mac.Write([]byte("trofeu-preprod:" + issued))
+	return hmac.Equal(mac.Sum(nil), supplied)
+}
+
+func (f *feed) refresh(r *http.Request) (_ *snapshot, err error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.saved != nil && time.Now().Before(f.saved.expires) {
+	generation := f.revision.Load()
+	if f.saved != nil && f.saved.generation == generation && time.Now().Before(f.saved.expires) {
 		return f.saved, nil
 	}
 	if time.Now().Before(f.retryAfter) {
@@ -53,6 +91,11 @@ func (f *feed) refresh() (_ *snapshot, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.origin+"/api/publico", nil)
 	if err != nil {
 		return nil, err
+	}
+	if f.previewHost != "" {
+		req.Host = f.previewHost
+		cookie, _ := r.Cookie(invitationCookie)
+		req.AddCookie(cookie)
 	}
 	res, err := f.client.Do(req)
 	if err != nil {
@@ -90,7 +133,7 @@ func (f *feed) refresh() (_ *snapshot, err error) {
 	if err = zw.Close(); err != nil {
 		return nil, err
 	}
-	f.saved = &snapshot{body, zipped.Bytes(), time.Now().Add(time.Second)}
+	f.saved = &snapshot{body, zipped.Bytes(), time.Now().Add(2 * time.Second), generation}
 	return f.saved, nil
 }
 
@@ -111,12 +154,17 @@ func allowsGzip(header string) bool {
 }
 
 func (f *feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if f.previewHost != "" && !f.privateAccess(r, time.Now()) {
+		w.Header().Set("Cache-Control", "no-store")
+		http.Error(w, "Acceso de preproducción requerido", http.StatusUnauthorized)
+		return
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	data, err := f.refresh()
+	data, err := f.refresh(r)
 	if err != nil {
 		w.Header().Set("Retry-After", "3")
 		http.Error(w, "Calendario temporalmente no disponible", http.StatusServiceUnavailable)
@@ -190,6 +238,7 @@ func main() {
 	backend := flag.String("backend", "127.0.0.1:3011", "local address of the Python service")
 	cert := flag.String("tls-cert", "", "PEM certificate chain")
 	key := flag.String("tls-key", "", "PEM private key")
+	previewHost := flag.String("render-private-host", "", "expected external host behind Render TLS termination")
 	only := flag.Bool("public-only", false, "disable operations routes on the public listener")
 	flag.Parse()
 	if (*cert == "") != (*key == "") {
@@ -197,20 +246,41 @@ func main() {
 	}
 	host, _, err := net.SplitHostPort(*listen)
 	ip := net.ParseIP(host)
-	if err != nil || ip == nil || ip.IsUnspecified() || (!ip.IsLoopback() && *cert == "") || !loopback(*backend) {
+	renderPrivate := *previewHost != ""
+	invitation := os.Getenv("PREPROD_INVITATION")
+	if renderPrivate && (!strings.HasSuffix(*previewHost, ".onrender.com") || strings.ContainsAny(*previewHost, "/: ") ||
+		len(invitation) < 32 || len(invitation) > 128 || *only) {
+		log.Fatal("invalid private Render configuration")
+	}
+	if err != nil || ip == nil || (ip.IsUnspecified() && !renderPrivate) || (!ip.IsLoopback() && *cert == "" && !renderPrivate) || !loopback(*backend) {
 		log.Fatal("use a literal listener IP, TLS outside loopback, and a loopback backend")
 	}
 	target := &url.URL{Scheme: "http", Host: *backend}
+	public := &feed{client: &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
+		origin: target.String(), previewHost: *previewHost, invitation: []byte(invitation)}
 	reverse := &httputil.ReverseProxy{
-		Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(target) },
+		Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(target); p.Out.Host = p.In.Host },
+		ModifyResponse: func(r *http.Response) error {
+			path := r.Request.URL.Path
+			if r.StatusCode >= 200 && r.StatusCode < 300 && (r.Request.Method == "POST" || r.Request.Method == "PATCH") &&
+				(strings.HasPrefix(path, "/sandbox/rest/v1/") || strings.HasPrefix(path, "/api/planificador/")) {
+				public.revision.Add(1)
+			}
+			return nil
+		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			w.Header().Set("Retry-After", "2")
 			http.Error(w, "Servicio temporalmente no disponible", http.StatusServiceUnavailable)
 		},
 	}
-	public := &feed{client: &http.Client{Timeout: 4 * time.Second}, origin: target.String()}
 	mux := http.NewServeMux()
 	mux.Handle("/api/publico", public)
+	if renderPrivate {
+		mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Trofeu-Gateway", "private-v1")
+			reverse.ServeHTTP(w, r)
+		})
+	}
 	mux.Handle("/", reserveOperations(reverse, 24, 8, 48))
 	var handler http.Handler = mux
 	if *only {

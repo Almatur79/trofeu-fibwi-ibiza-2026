@@ -7,6 +7,9 @@ import os
 from pathlib import Path
 import re
 import sys
+import subprocess
+import signal
+from threading import Event, Thread
 import time
 from urllib.parse import parse_qs, quote, urlsplit
 
@@ -109,11 +112,34 @@ def main():
         if not mark or mark['project_ref']!=ref:
             raise RuntimeError('La base no está identificada como este proyecto de pruebas.')
     print('Arranque: identidad de pruebas validada', flush=True)
-    with App(('0.0.0.0',int(os.getenv('PORT','10000'))),dsn,None,origin,
-             f'https://{ref}.supabase.co/auth/v1',True,key) as app:
+    with App(('127.0.0.1',0),dsn,None,origin,f'https://{ref}.supabase.co/auth/v1',True,key) as app:
         app.invitation=invitation
         app.RequestHandlerClass=PrivateHandler
-        app.serve_forever()
+        serving=Thread(target=app.serve_forever,daemon=True)
+        serving.start()
+        stopped=Event()
+        signal.signal(signal.SIGTERM,lambda *_:stopped.set())
+        signal.signal(signal.SIGINT,lambda *_:stopped.set())
+        gateway=None
+        try:
+            gateway=subprocess.Popen(['/usr/local/bin/trofeu-gateway',
+                '-listen','0.0.0.0:'+str(int(os.getenv('PORT','10000'))),
+                '-backend',f'127.0.0.1:{app.server_port}',
+                '-render-private-host',urlsplit(origin).netloc],
+                env={'PREPROD_INVITATION':invitation.decode()})
+            while not stopped.wait(.25):
+                if gateway.poll() is not None:
+                    raise RuntimeError('La pasarela privada se detuvo.')
+        finally:
+            if gateway and gateway.poll() is None:
+                gateway.terminate()
+                try:
+                    gateway.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    gateway.kill()
+                    gateway.wait()
+            app.shutdown()
+            serving.join()
 
 
 if __name__=='__main__':

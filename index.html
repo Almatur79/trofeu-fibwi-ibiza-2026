@@ -250,9 +250,9 @@ body:has(#tournament-welcome[open]){overflow:hidden}
 .welcome-enter:focus-visible{outline:2px solid #fff;outline-offset:4px}
 .welcome-sponsors{width:100%;flex:none;padding:18px max(20px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:#131946;border-top:1px solid #354064;text-align:center}
 .welcome-sponsors h2{color:#b9c5e2;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.09em;margin:0 0 14px}
-.welcome-sponsor-row{width:min(100%,680px);margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;justify-items:center;gap:14px}
+.welcome-sponsor-row{width:min(100%,300px);margin:0 auto;display:grid;justify-items:center}
 .welcome-sponsor-row img{display:block;width:auto;max-width:85%;height:auto;max-height:43px;object-fit:contain}
-@media(max-width:520px){.welcome-sponsor-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;width:min(100%,300px)}.welcome-sponsor-row img{max-height:39px}.welcome-main{padding-top:16px;padding-bottom:24px}.welcome-sponsors{padding-top:14px}}
+@media(max-width:520px){.welcome-sponsor-row img{max-height:39px}.welcome-main{padding-top:16px;padding-bottom:24px}.welcome-sponsors{padding-top:14px}}
 @media(max-height:520px) and (min-width:521px){.welcome-main{padding-block:9px;gap:8px}.welcome-logo{max-height:100px}.welcome-top{padding-top:10px}.welcome-sponsors{padding-block:10px}.welcome-sponsors h2{margin-bottom:7px}.welcome-sponsor-row img{max-height:36px}}
 @media(prefers-reduced-motion:no-preference){#tournament-welcome[open] .welcome-main > :not(.welcome-logo){animation:welcome-reveal .48s ease-out both}@keyframes welcome-reveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}}
 /* Group composition and pitch directory: compact, clear, mobile-first. */
@@ -318,7 +318,7 @@ body[data-tournament-page="7"] .toolbar label[for="cat"],body[data-tournament-pa
   <div><h1 id="welcome-title" class="welcome-title">Bienvenidos</h1><p class="welcome-date">27 · 28 · 29 diciembre 2026</p></div>
   <button class="welcome-enter" type="button" autofocus>Entrar al torneo</button>
  </div>
- <div class="welcome-sponsors"><h2>Patrocinadores principales</h2><div class="welcome-sponsor-row"></div></div>
+ <div class="welcome-sponsors"><h2>Patrocinador principal</h2><div class="welcome-sponsor-row"></div></div>
 </dialog>
 <script src="planner-core.js"></script>
 <script src="planner-ui.js"></script>
@@ -1791,20 +1791,18 @@ function initializeTournamentWelcome(){
  try{if(localStorage.getItem(key)===visitDay)return}catch{}
  try{if(sessionStorage.getItem(key)===visitDay)return}catch{}
  const copy={
-  es:['Bienvenidos','27 · 28 · 29 diciembre 2026','Entrar al torneo','Patrocinadores principales','Idioma'],
-  ca:['Benvinguts','27 · 28 · 29 desembre 2026','Accedeix al torneig','Patrocinadors principals','Idioma'],
-  en:['Welcome','27 · 28 · 29 December 2026','Enter the tournament','Main sponsors','Language'],
-  pt:['Bem-vindos','27 · 28 · 29 dezembro 2026','Entrar no torneio','Patrocinadores principais','Idioma'],
-  uz:['Xush kelibsiz','27 · 28 · 29 dekabr 2026','Turnirga kirish','Asosiy homiylar','Til']
+  es:['Bienvenidos','27 · 28 · 29 diciembre 2026','Entrar al torneo','Patrocinador principal','Idioma'],
+  ca:['Benvinguts','27 · 28 · 29 desembre 2026','Accedeix al torneig','Patrocinador principal','Idioma'],
+  en:['Welcome','27 · 28 · 29 December 2026','Enter the tournament','Main sponsor','Language'],
+  pt:['Bem-vindos','27 · 28 · 29 dezembro 2026','Entrar no torneio','Patrocinador principal','Idioma'],
+  uz:['Xush kelibsiz','27 · 28 · 29 dekabr 2026','Turnirga kirish','Asosiy homiy','Til']
  };
  const officialLogo=document.querySelector('main > header > img');
  if(!officialLogo)return; // A missing brand asset must never block the application.
  const logo=officialLogo.cloneNode(true);logo.className='welcome-logo';logo.removeAttribute('id');
  dialog.querySelector('.welcome-logo-slot').replaceWith(logo);
- const sponsorRow=dialog.querySelector('.welcome-sponsor-row');
- for(const image of document.querySelectorAll('main > footer .sponsor-naming img, main > footer .sponsor-funding img, main > footer .sponsor-institutional .sponsor-row-1 img')){
-  sponsorRow.append(image.cloneNode(true));
- }
+ const namingSponsor=document.querySelector('main > footer .sponsor-naming img');
+ if(namingSponsor)dialog.querySelector('.welcome-sponsor-row').append(namingSponsor.cloneNode(true));
  const chooser=language.cloneNode(true);chooser.id='welcome-language';chooser.value=language.value;
  dialog.querySelector('.welcome-top').append(chooser);
  const title=dialog.querySelector('#welcome-title'),date=dialog.querySelector('.welcome-date'),enter=dialog.querySelector('.welcome-enter'),sponsors=dialog.querySelector('.welcome-sponsors h2');

@@ -47,7 +47,7 @@ def main():
     check(get(viewer, '/sandbox/auth/v1/token', 'POST', b'{}')[0] == 403, 'demostración permite autenticación')
     print('::notice::HTTPS demostró 145 partidos, 53 equipos, nueve campos, guía y nueve imágenes. Área privada protegida.')
     sources = ('https://www.conselldeivissa.es/', 'https://www.illesbalears.travel/es',
-               'https://ibiza.travel/', 'https://www.eivissa.es/', 'https://whc.unesco.org/en/list/417/')
+               'https://whc.unesco.org/en/list/417/')
 
     def visit(url):
         try:

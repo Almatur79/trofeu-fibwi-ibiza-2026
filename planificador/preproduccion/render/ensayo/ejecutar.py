@@ -9,7 +9,8 @@ import threading
 class Health(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != '/healthz':
-            self.send_error(404)
+            self.send_response(404)
+            self.end_headers()
             return
         self.send_response(204)
         self.end_headers()
@@ -28,8 +29,14 @@ def benchmark():
         'TROFEU_CERT_CARGA_SOSTENIDA': '1',
         'TROFEU_CERT_PASARELA': '/usr/local/bin/trofeu-gateway',
     }
-    result = subprocess.run(['bash', 'docs/certificacion/calendario-145/ensayar.sh'],
-                            env=environment, check=False)
+    command = ['bash', 'docs/certificacion/calendario-145/ensayar.sh']
+    result = subprocess.run(command, env=environment, check=False, timeout=360)
+    print(f'Escrituras bajo carga terminadas con código {result.returncode}', flush=True)
+    if result.returncode == 0:
+        environment['TROFEU_CERT_CACHE'] = '1'
+        result = subprocess.run(command, env=environment, check=False, timeout=180)
+        print(f'Sincronización de resultados, clasificaciones y cruces terminada con código {result.returncode}',
+              flush=True)
     print(f'Ensayo PostgreSQL aislado terminado con código {result.returncode}', flush=True)
 
 

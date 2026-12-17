@@ -152,6 +152,37 @@ footer.sponsor-panel{margin:22px 0}
 #content .sponsor-panel,footer.sponsor-panel{padding:calc(var(--sponsor-scale)*clamp(22px,6vw,42px)) clamp(22px,7vw,68px);background:#131946;border:0;border-radius:20px}
 .sponsor-panel{--sponsor-scale:.75;display:grid;gap:calc(var(--sponsor-scale)*clamp(32px,8vw,64px))}
 .sponsor-home{margin-top:14px}
+/* Mi Trofeu: responsive shared scoreboard dashboard, no new competition API. */
+body[data-tournament-page="9"] :is(.toolbar label[for="cat"],#cat,.published-content){display:none}
+body[data-tournament-page="9"] header h1{white-space:normal;overflow-wrap:anywhere}
+body[data-tournament-page="9"] #nav>button:first-child{white-space:normal;line-height:1.04}
+.my-trofeu{display:grid;gap:12px;min-width:0}
+.my-trofeu .panel{margin:0;min-width:0}
+.my-trofeu-overview{padding:16px 18px;background:linear-gradient(110deg,#223567,#171f43);border:1px solid #536792}
+.my-trofeu-overview p{margin:0 0 5px;color:var(--muted);font-size:.86rem}
+#content .my-trofeu-overview h2{color:var(--accent);font-size:clamp(1.35rem,4vw,2rem);margin:0 0 3px;letter-spacing:-.02em}
+.my-trofeu-overview small{color:var(--muted);font-size:.75rem}
+.my-trofeu-panel{padding:13px 15px}
+.my-trofeu-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+#content .my-trofeu-section-heading h2{font-size:1.05rem;margin:0;min-width:0;overflow-wrap:anywhere}
+#content .my-trofeu-link{font-size:.77rem;min-height:44px;margin:0;padding:7px 10px;color:var(--accent);background:#26345e;border:1px solid #53648e;white-space:normal;text-align:center}
+.my-trofeu-empty{color:var(--muted);margin:5px 0;font-size:.86rem}
+.my-trofeu-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.my-trofeu-cards{display:grid;gap:8px;min-width:0}
+.my-trofeu-live .my-trofeu-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+#content .my-trofeu .result-card{padding:9px 10px;margin:0}
+#content .my-trofeu .knockout-heading{justify-content:flex-start;font-size:.78rem;margin-bottom:5px;color:var(--muted)}
+.my-trofeu .result-meta{font-size:.7rem;gap:6px}
+.my-trofeu .teamlink{min-width:0;overflow-wrap:anywhere}
+.my-trofeu-notice{border-top:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
+#content .my-trofeu-notice h3{margin:0;font-size:.93rem;color:var(--accent)}
+#content .my-trofeu-notice p{margin:5px 0;font-size:.86rem;white-space:pre-wrap;max-height:12em;overflow:auto}
+.my-trofeu-notice a{color:var(--accent)}
+.my-trofeu-champions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.my-trofeu-champion{padding:10px;display:grid;justify-items:center;gap:6px;text-align:center;border:1px solid #71623e;border-radius:12px;background:#202b50}
+.my-trofeu-champion>.nav-icon{color:var(--accent);width:24px;height:24px}
+@media(max-width:720px){.my-trofeu-columns,.my-trofeu-live .my-trofeu-cards{grid-template-columns:minmax(0,1fr)}.my-trofeu-panel{padding:12px}.my-trofeu-overview{padding:14px}}
+
 .sponsor-group{min-width:0;text-align:center;width:min(calc(var(--sponsor-scale)*100%),calc(var(--sponsor-scale)*630px));margin-inline:auto}
 .sponsor-group h3{margin:0 0 calc(var(--sponsor-scale)*clamp(16px,4vw,27px));font:700 calc(var(--sponsor-scale)*clamp(.875rem,2.9vw,1.125rem))/1.2 system-ui,sans-serif;color:#7dcaf5;text-transform:uppercase}
 .sponsor-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;column-gap:calc(var(--sponsor-scale)*clamp(10px,4vw,30px));margin-inline:auto}
@@ -522,10 +553,10 @@ if(window.TROFEU_INTEGRATED){
  const {snapshotTime}=await import('/lib/actualizacion-publica.mjs');
  response=await fetch('/api/publico',{cache:'no-store',headers:snapshotTag?{'If-None-Match':snapshotTag}:{},signal:networkDeadline(12000)});
  when=snapshotTime(response.headers);
- if(response.status===304&&verifiedSnapshot){lastSnapshot=when;feedFailures=0;feedRetryAfter=0;feedStatus();return;}
+ if(response.status===304&&verifiedSnapshot){lastSnapshot=when;feedFailures=0;feedRetryAfter=0;feedStatus();if(page===9&&!teamProfile){const model=myTrofeuModel(data.categories,favorites,Date.now(),homeWinner);const current=document.querySelector('[data-next-kickoff]');if(current&&Number(current.dataset.nextKickoff)<=Date.now())renderHome();else updateHomeClock(model);}return;}
  if(!response.ok){feedRetryAfter=Math.min(120000,(Number(response.headers.get('Retry-After'))||0)*1000);throw Error('HTTP '+response.status);}
  snapshot=await response.json();
-}const [cs,ts,ms,vs,ps]=snapshot?[snapshot.categories,snapshot.teams,snapshot.matches,snapshot.venues,snapshot.pitches]:await Promise.all(['categories','teams','matches','venues','pitches'].map(read));const groupTeams=new Set(ms.filter(m=>m.phase==='group').flatMap(m=>[m.home_team_id,m.away_team_id]));if(cs.length!==6||!ts.length||new Set(ts.map(t=>t.id)).size!==ts.length||groupTeams.size!==ts.length||ts.some(t=>!groupTeams.has(t.id))||!ms.length||new Set(ms.map(m=>m.id)).size!==ms.length||ms.some(m=>!m.id)||(snapshot&&snapshot.matchCount!==ms.length))throw Error('Inventario incompleto');u11Second=snapshot?.u11Second||null;venues=vs;pitches=ps;let next={};for(const c of data.categories){c.verifiedOrders=Object.fromEntries((snapshot?.groups||[]).filter(g=>g.category===c.id).map(g=>[g.group,g]));c.teams=ts.filter(t=>t.category_id===c.id).map(t=>({...t,group:t.group_name}));const names=new Map(c.teams.map(t=>[t.id,t.name]));const source=v=>/^\d[ABC]$/.test(v||'')?v[1]+v[0]:/^(SF|BR):/.test(v||'')?'Pendiente del mejor segundo':v?.startsWith('W:')?'winner:SF'+v.slice(-1):v?.startsWith('L:')?'loser:SF'+v.slice(-1):v||'Pendiente';const phases={semifinal:'Semifinal',final:'Final',third_place:'3.º/4.º',consolation:'Consolación'};const rows=ms.filter(m=>m.category_id===c.id).sort((a,b)=>{const rank={group:0,semifinal:1,final:2,third_place:3,consolation:4};return rank[a.phase]-rank[b.phase]||a.id.localeCompare(b.id)});c.serverRows=rows;c.matches=rows.map((m,i)=>{if(m.status==='finished'&&m.home_score!==null&&m.away_score!==null)next[key(c,i)]={a:m.home_score,b:m.away_score,pa:m.home_penalties,pb:m.away_penalties,fa:m.home_fair_play,fb:m.away_fair_play};return [m.phase==='group'?m.group_name:phases[m.phase],names.get(m.home_team_id)||source(m.home_source),names.get(m.away_team_id)||source(m.away_source)]});}scores=next;draws={};document.querySelector('#total-teams').textContent=ts.length;document.querySelector('#total-categories').textContent=cs.length;document.querySelector('#total-matches').textContent=ms.length;snapshotTag=response?.headers.get('ETag')||'';lastSnapshot=when;feedFailures=0;feedRetryAfter=0;verifiedSnapshot=true;feedStatus();render();}catch{feedFailures++;feedStatus();if(!verifiedSnapshot)content.replaceChildren();}finally{busy=false;void schedulePublicRefresh()}}
+}const [cs,ts,ms,vs,ps]=snapshot?[snapshot.categories,snapshot.teams,snapshot.matches,snapshot.venues,snapshot.pitches]:await Promise.all(['categories','teams','matches','venues','pitches'].map(read));const groupTeams=new Set(ms.filter(m=>m.phase==='group').flatMap(m=>[m.home_team_id,m.away_team_id]));if(cs.length!==6||!ts.length||new Set(ts.map(t=>t.id)).size!==ts.length||groupTeams.size!==ts.length||ts.some(t=>!groupTeams.has(t.id))||!ms.length||new Set(ms.map(m=>m.id)).size!==ms.length||ms.some(m=>!m.id)||(snapshot&&snapshot.matchCount!==ms.length))throw Error('Inventario incompleto');u11Second=snapshot?.u11Second||null;venues=vs;pitches=ps;let next={};for(const c of data.categories){c.verifiedOrders=Object.fromEntries((snapshot?.groups||[]).filter(g=>g.category===c.id).map(g=>[g.group,g]));c.teams=ts.filter(t=>t.category_id===c.id).map(t=>({...t,group:t.group_name}));const names=new Map(c.teams.map(t=>[t.id,t.name]));const source=v=>/^\d[ABC]$/.test(v||'')?v[1]+v[0]:/^(SF|BR):/.test(v||'')?'Pendiente del mejor segundo':v?.startsWith('W:')?'winner:SF'+v.slice(-1):v?.startsWith('L:')?'loser:SF'+v.slice(-1):v||'Pendiente';const phases={semifinal:'Semifinal',final:'Final',third_place:'3.º/4.º',consolation:'Consolación'};const rows=ms.filter(m=>m.category_id===c.id).sort((a,b)=>{const rank={group:0,semifinal:1,final:2,third_place:3,consolation:4};return rank[a.phase]-rank[b.phase]||a.id.localeCompare(b.id)});c.serverRows=rows;c.matches=rows.map((m,i)=>{if(m.status==='finished'&&m.home_score!==null&&m.away_score!==null)next[key(c,i)]={a:m.home_score,b:m.away_score,pa:m.home_penalties,pb:m.away_penalties,fa:m.home_fair_play,fb:m.away_fair_play};return [m.phase==='group'?m.group_name:phases[m.phase],names.get(m.home_team_id)||source(m.home_source),names.get(m.away_team_id)||source(m.away_source)]});}scores=next;draws={};document.querySelector('#total-teams').textContent=ts.length;document.querySelector('#total-categories').textContent=cs.length;document.querySelector('#total-matches').textContent=ms.length;snapshotTag=response?.headers.get('ETag')||'';lastSnapshot=when;feedFailures=0;feedRetryAfter=0;verifiedSnapshot=true;feedStatus();render();}catch{feedFailures++;feedStatus();if(!verifiedSnapshot){if(page===9&&!teamProfile)renderHome();else content.replaceChildren();}}finally{busy=false;void schedulePublicRefresh()}}
 window.addEventListener('trofeu-planner-published',e=>{if(window.TROFEU_SANDBOX&&e.detail)refresh()});
 const retry=el('button','Actualizar datos');retry.id='connection-retry';retry.className='connection-error';retry.onclick=refresh;notice.after(retry);refresh();
 const adminBox=el('section','');adminBox.className='panel organization';adminBox.hidden=true;content.before(adminBox);
@@ -877,17 +908,17 @@ function formatKickoff(value){
  return new Intl.DateTimeFormat(locale,{timeZone:'Europe/Madrid',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(value))
 }
 const layoutWords={
- es:['Inicio','Más','27–29 de diciembre · Ibiza','Eliminatorias','Programado'],
- ca:['Inici','Més','27–29 de desembre · Eivissa','Eliminatòries','Programat'],
- en:['Home','More','27–29 December · Ibiza','Knockout stage','Scheduled'],
- pt:['Início','Mais','27–29 de dezembro · Ibiza','Eliminatórias','Agendado'],
- uz:['Bosh sahifa','Yana','27–29 dekabr · Ibisa','Pley-off','Rejalashtirilgan']
+ es:['Mi Trofeu','Más','27–30 de diciembre · Ibiza','Eliminatorias','Programado'],
+ ca:['El meu Trofeu','Més','27–30 de desembre · Eivissa','Eliminatòries','Programat'],
+ en:['My Trofeu','More','27–30 December · Ibiza','Knockout stage','Scheduled'],
+ pt:['O meu Trofeu','Mais','27–30 de dezembro · Ibiza','Eliminatórias','Agendado'],
+ uz:['Mening Trofeum','Yana','27–30 dekabr · Ibisa','Pley-off','Rejalashtirilgan']
 };
 function layoutLabels(){return layoutWords[language.value]||layoutWords.es}
 const eventDate=el('p','');eventDate.className='event-date';
 const matchesAction=el('button','');matchesAction.className='hero-action';
 document.querySelector('header').append(eventDate,matchesAction);
-function openPage(index){teamProfile=null;page=index;render();reportAudience();if(!feedTimer||index===11)void schedulePublicRefresh();window.scrollTo(0,0)}
+function openPage(index){teamProfile=null;page=index;render();reportAudience();if(!feedTimer||index===11)void schedulePublicRefresh();if(window.TROFEU_INTEGRATED&&[4,9].includes(index))void refreshHomeContentsIfDue();window.scrollTo(0,0)}
 matchesAction.onclick=()=>openPage(1);
 const sponsorHeadings={
  es:['Naming Sponsor','Cofinanciado por','Patrocinio institucional','Colaboran','Medios de comunicación','Organizan'],
@@ -902,15 +933,170 @@ function translateSponsorHeadings(){
   heading.textContent=words[index];
  });
 }
+const myTrofeuWords={
+ es:['Mi Trofeu','Competición 27–29 de diciembre','Empieza en','d','h','min','Competición en marcha','Competición finalizada','Partidos en directo','Últimos resultados','Próximos partidos','Tus equipos favoritos','Ver todos','Seleccionar equipos','Añade equipos favoritos para seguir sus partidos aquí.','No hay partidos en directo ahora.','Todavía no hay resultados confirmados.','No hay próximos partidos programados.','Campeones','Ver clasificación final','Noticias y avisos','Pendiente de inicio','No hay encuentros de tus favoritos todavía.','Conectando con el calendario…','Última actualización','Ver todos los favoritos','Consulta los encuentros y sus resultados.','Horario previsto'],
+ ca:['El meu Trofeu','Competició 27–29 de desembre','Comença en','d','h','min','Competició en marxa','Competició finalitzada','Partits en directe','Últims resultats','Pròxims partits','Els teus equips favorits','Mostra tots','Selecciona equips','Afegeix equips favorits per seguir els seus partits aquí.','Ara no hi ha partits en directe.','Encara no hi ha resultats confirmats.','No hi ha pròxims partits programats.','Campions','Mostra classificació final','Notícies i avisos','Pendent d’inici','Encara no hi ha partits dels teus favorits.','Connectant amb el calendari…','Darrera actualització','Mostra tots els favorits','Consulta els partits i els resultats.','Horari previst'],
+ en:['My Trofeu','Competition: 27–29 December','Starts in','d','h','min','Competition underway','Competition finished','Live matches','Latest results','Upcoming matches','Your favourite teams','See all','Choose teams','Add favourite teams to follow their matches here.','No matches are live right now.','No confirmed results yet.','No upcoming matches scheduled.','Champions','View final standings','News and announcements','Awaiting kick-off','No fixtures for your favourites yet.','Connecting to the fixture list…','Last updated','View all favourites','See the fixtures and their results.','Scheduled time'],
+ pt:['O meu Trofeu','Competição: 27–29 de dezembro','Começa em','d','h','min','Competição em curso','Competição concluída','Jogos em direto','Últimos resultados','Próximos jogos','As tuas equipas favoritas','Ver todos','Escolher equipas','Adiciona equipas favoritas para acompanhar os seus jogos aqui.','Não há jogos em direto neste momento.','Ainda não há resultados confirmados.','Não há próximos jogos agendados.','Campeões','Ver classificação final','Notícias e avisos','A aguardar início','Ainda não há jogos das tuas favoritas.','A ligar ao calendário…','Última atualização','Ver todos os favoritos','Consulta os jogos e resultados.','Hora prevista'],
+ uz:['Mening Trofeum','Musobaqa: 27–29 dekabr','Boshlanishiga','k','s','daq','Musobaqa davom etmoqda','Musobaqa yakunlandi','Jonli o‘yinlar','So‘nggi natijalar','Keyingi o‘yinlar','Sevimli jamoalaringiz','Barchasini ko‘rish','Jamoalarni tanlash','Sevimli jamoalarni qo‘shing va o‘yinlarini shu yerda kuzating.','Hozir jonli o‘yinlar yo‘q.','Tasdiqlangan natijalar hali yo‘q.','Keyingi o‘yinlar rejalashtirilmagan.','Chempionlar','Yakuniy jadval','Yangiliklar va e’lonlar','Boshlanishi kutilmoqda','Sevimli jamoalaringizning o‘yinlari hali yo‘q.','Taqvimga ulanmoqda…','Oxirgi yangilanish','Barcha sevimlilar','O‘yinlar va natijalarni ko‘ring.','Rejalashtirilgan vaqt']
+};
+const myTrofeuLabels=()=>myTrofeuWords[language.value]||myTrofeuWords.es;
+let homePublicRows=[];
+let homePublicLoaded=false;
+let homeContentRequest=0;
+let homeContentFetchedAt=0;
+async function refreshHomeContentsIfDue(){
+ if(Date.now()-homeContentFetchedAt>=120000)await renderPublicContent();
+}
+
+// MI_TROFEU_MODEL_BEGIN — pure read-only selectors, tested independently
+function myTrofeuModel(categories, favoriteIds, now, winnerFor){
+ const rows=categories.flatMap(category=>(category.serverRows||[]).map((match,index)=>({category,match,index,
+  time:match.kickoff_at?Date.parse(match.kickoff_at):NaN})));
+ const timeKey=row=>Number.isFinite(row.time)?row.time:Infinity;
+ const byTime=(a,b)=>timeKey(a)-timeKey(b)||String(a.match.id).localeCompare(String(b.match.id));
+ const resultTime=row=>Number.isFinite(Date.parse(row.match.updated_at))?Date.parse(row.match.updated_at):Number.isFinite(row.time)?row.time:0;
+ const byResult=(a,b)=>resultTime(b)-resultTime(a)||byTime(b,a);
+ const live=rows.filter(({match})=>['live','halftime'].includes(match.status)).sort(byTime);
+ const finished=rows.filter(({match})=>match.status==='finished'&&Number.isInteger(match.home_score)&&Number.isInteger(match.away_score)).sort(byResult);
+ const scheduled=rows.filter(({match})=>match.status==='scheduled').sort(byTime);
+ const upcoming=scheduled.filter(row=>Number.isFinite(row.time)&&row.time>=now);
+ const delayed=scheduled.filter(row=>!Number.isFinite(row.time)||row.time<now);
+ const ids=new Set(favoriteIds);
+ const isFavourite=({match})=>ids.has(match.home_team_id)||ids.has(match.away_team_id);
+ const favourite=[...live,...upcoming,...delayed,...finished].filter(isFavourite);
+ const first=rows.filter(({match})=>match.status!=='cancelled').reduce((n,row)=>Math.min(n,timeKey(row)),Infinity);
+ const complete=rows.length>0&&rows.every(({match})=>['finished','cancelled'].includes(match.status));
+ const champions=categories.flatMap(category=>{
+  const finals=finished.filter(row=>row.category===category&&row.match.phase==='final');
+  if(finals.length!==1)return [];
+  const winner=winnerFor(finals[0].match);
+  const team=category.teams.find(t=>t.id===winner);
+  return team?[{category,team}]:[];
+ });
+ return {live,finished,upcoming,delayed,favourite,first,complete,champions,before:now<first&&!live.length&&!finished.length&&!complete&&Number.isFinite(first)};
+}
+// MI_TROFEU_MODEL_END
+function homeWinner(match){
+ return TrofeuPlanner.competitionSummary([match]).winners[0]?.team;
+}
+function homeAction(label,action){
+ const button=el('button',label);button.type='button';button.className='my-trofeu-link';button.onclick=action;return button;
+}
+function homeMatches(liveOnly=false){
+ Object.assign(matchFilters,{day:'',category:'',team:'',pitch:'',live:liveOnly});openPage(1);
+}
+function homeStandings(category){
+ if(category){const index=data.categories.indexOf(category);if(index>=0)cat.value=String(index)}
+ openPage(2);
+}
+function homeCard(row){
+ const {category:c,match:m,index}=row;
+ const labels=matchLabels(),phase={semifinal:14,final:15,third_place:16,consolation:17}[m.phase];
+ const group=c.matches[index]?.[0];
+ const opponent=side=>{
+  const team=c.teams.find(t=>t.id===m[side+'_team_id']);
+  return team?teamLink(c,team.name):el('span',(knockoutWords[language.value]||knockoutWords.es)[5]);
+ };
+ const heading=c.name+' · '+(phase?labels[phase]:tr(7)+' '+group);
+ return resultCard(row,labels,{heading,home:opponent('home'),away:opponent('away')});
+}
+function homeSection(title,actionLabel,action){
+ const section=el('section','');section.className='panel my-trofeu-panel';
+ const heading=el('div','');heading.className='my-trofeu-section-heading';heading.append(el('h2',title));
+ if(action)heading.append(homeAction(actionLabel,action));
+ section.append(heading);return section;
+}
+function homeList(section,rows,empty,limit=3){
+ if(!rows.length){const p=el('p',empty);p.className='my-trofeu-empty';section.append(p);return}
+ const cards=el('div','');cards.className='my-trofeu-cards';for(const row of rows.slice(0,limit))cards.append(homeCard(row));section.append(cards);
+}
+function updateHomeClock(model){
+ const clock=document.querySelector('#my-trofeu-clock'),fresh=document.querySelector('#my-trofeu-freshness');
+ if(!clock)return;
+ const t=myTrofeuLabels(),now=Date.now();
+ if(!verifiedSnapshot)clock.textContent=t[23];
+ else if(model.complete)clock.textContent=t[7];
+ else if(model.before&&now<model.first){
+  const n=Math.max(1,Math.ceil((model.first-now)/60000)),days=Math.floor(n/1440),hours=Math.floor(n%1440/60),minutes=n%60;
+  clock.textContent=t[2]+' '+[days?days+' '+t[3]:'',hours?hours+' '+t[4]:'',minutes||!days&&!hours?minutes+' '+t[5]:''].filter(Boolean).join(' ');
+ }else clock.textContent=Number.isFinite(model.first)||model.live.length||model.finished.length?t[6]:t[27];
+ if(fresh&&lastSnapshot)fresh.textContent=t[24]+' · '+new Intl.DateTimeFormat(language.value,{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}).format(lastSnapshot);
+}
+function renderHomeNews(){
+ const host=document.querySelector('#my-trofeu-news'),promos=document.querySelector('#my-trofeu-promotions');
+ if(promos){
+  promos.replaceChildren();
+  const published=homePublicRows.filter(row=>['sponsor','advertisement'].includes(row.kind));
+  promos.hidden=!homePublicLoaded||!published.length;
+  if(!promos.hidden){
+   const names={es:'Patrocinio y promociones',ca:'Patrocini i promocions',en:'Sponsors and promotions',pt:'Patrocínio e promoções',uz:'Homiylar va aksiyalar'};
+   const section=homeSection(names[language.value]||names.es);
+   for(const item of published){try{section.append(contentCard(item))}catch{}}
+   promos.append(section);
+  }
+ }
+ if(!host)return;
+ host.replaceChildren();
+ const entries=homePublicRows.filter(row=>['notice','news'].includes(row.kind));
+ if(!homePublicLoaded||!entries.length){host.hidden=true;return}
+ host.hidden=false;
+ const section=homeSection(myTrofeuLabels()[20],myTrofeuLabels()[12],()=>openPage(4));
+ for(const item of [...entries.filter(r=>r.kind==='notice'),...entries.filter(r=>r.kind==='news')].slice(0,3)){
+  const card=el('article','');card.className='my-trofeu-notice';
+  card.append(el('h3',item.title),el('p',item.body));
+  try{const url=new URL(item.url);if(url.protocol==='https:'){const a=el('a',myTrofeuLabels()[26]);a.href=url.href;a.rel='noopener noreferrer';card.append(a)}}catch{}
+  section.append(card);
+ }
+ host.append(section);
+}
 function renderHome(){
  document.documentElement.lang=language.value;
  document.querySelector('label[for=cat]').textContent=tr(27);
  document.querySelectorAll('.stats div').forEach((d,i)=>d.lastChild.textContent=tr(28+i));
  translateSponsorHeadings();
- content.replaceChildren();
+ const t=myTrofeuLabels(),model=myTrofeuModel(verifiedSnapshot?data.categories:[],favorites,Date.now(),homeWinner);
+ const hub=el('div','');hub.className='my-trofeu';if(model.upcoming.length)hub.dataset.nextKickoff=String(model.upcoming[0].time);content.replaceChildren(hub);
+ const header=el('section','');header.className='panel my-trofeu-overview';
+ const clock=el('h2','');clock.id='my-trofeu-clock';
+ const fresh=el('small','');fresh.id='my-trofeu-freshness';
+ header.append(el('p',t[1]),clock,fresh);hub.append(header);updateHomeClock(model);
+ const announcements=el('div','');announcements.id='my-trofeu-news';announcements.hidden=true;hub.append(announcements);
+ if(verifiedSnapshot){
+  const champions=homeSection(t[18],tr(2),()=>homeStandings());
+  if(model.champions.length){
+   const grid=el('div','');grid.className='my-trofeu-champions';
+   for(const {category,team} of model.champions){
+    const card=el('article','');card.className='my-trofeu-champion';card.append(icon('trophy'),el('strong',category.name),teamLink(category,team.name),homeAction(t[19],()=>homeStandings(category)));
+    grid.append(card);
+   }
+   champions.append(grid);hub.append(champions);
+  }
+  if(!model.before&&!model.complete){
+   const section=homeSection(t[8],t[12],()=>homeMatches(true));section.classList.add('my-trofeu-live');
+   homeList(section,model.live,t[15],4);hub.append(section);
+  }
+  const fav=homeSection(t[11],favorites.length?t[25]:t[13],()=>openPage(favorites.length?8:3));
+  homeList(fav,model.favourite,favorites.length?t[22]:t[14]);hub.append(fav);
+  const columns=el('div','');columns.className='my-trofeu-columns';
+  if(!model.complete){
+   const upcoming=homeSection(t[10],t[12],()=>homeMatches());
+   homeList(upcoming,model.upcoming,t[17],4);columns.append(upcoming);
+   if(model.delayed.length){
+    const waiting=homeSection(t[21],t[12],()=>homeMatches());homeList(waiting,model.delayed,'',2);columns.append(waiting);
+   }
+  }
+  if(!model.before||model.finished.length){
+   const recent=homeSection(t[9],t[12],()=>homeMatches());homeList(recent,model.finished,t[16],4);columns.append(recent);
+  }
+  if(columns.children.length)hub.append(columns);
+ }else{
+  const fallback=homeSection(tr(1),t[12],()=>homeMatches());fallback.append(el('p',t[23]));hub.append(fallback);
+ }
+ const promotions=el('div','');promotions.id='my-trofeu-promotions';promotions.hidden=true;hub.append(promotions);renderHomeNews();
  const sponsor=el('section','');sponsor.className='panel sponsor-panel sponsor-home';
  for(const group of document.querySelector('footer').children)sponsor.append(group.cloneNode(true));
- content.append(sponsor);
+ hub.append(sponsor);
 }
 const iconPaths={
  home:'M3 11 12 3l9 8v9h-6v-6H9v6H3z',matches:'M4 5h16v14H4z M4 9h16 M8 3v4 M16 3v4 M8 13h2 M14 13h2',
@@ -1334,7 +1520,7 @@ function renderNavigation(){
  const [home,more,date,knockout]=layoutLabels();
  const sectionTitle={0:tr(0),1:tr(1),2:tr(2),3:tr(3),4:tr(4),5:tr(5),6:tr(6),7:(labels[language.value]||labels.es)[0],
   8:(labels[language.value]||labels.es)[1],10:knockout,11:matchLabels()[18],12:more};
- document.querySelector('header h1').textContent=sectionTitle[page]||'Trofeu fibwi Ibiza 2026';
+ document.querySelector('header h1').textContent=page===9?home:sectionTitle[page]||'Trofeu fibwi Ibiza 2026';
  document.querySelector('label[for="cat"]').textContent=tr(27);
  eventDate.textContent=date;matchesAction.textContent=tr(1);
  document.body.dataset.tournamentPage=String(page);
@@ -1709,7 +1895,7 @@ async function organization(path,body,token=session?.access_token){
 }
 function contentCard(item){
  const card=el('article','');card.append(el('h3',item.title),el('p',item.body));
- if(item.url){const url=new URL(item.url);if(url.protocol==='https:'){const a=el('a',item.url);a.href=url.href;a.rel='noopener noreferrer';card.append(a)}}
+ if(item.url){try{const url=new URL(item.url);if(url.protocol==='https:'){const a=el('a',item.url);a.href=url.href;a.rel='noopener noreferrer';card.append(a)}}catch{}}
  return card;
 }
 function contentView(role,host=area){
@@ -1780,7 +1966,11 @@ const publicContent=el('section','');publicContent.className='published-content'
 async function renderPublicContent(){
  if(!window.TROFEU_INTEGRATED)return;
  try{
+  homeContentFetchedAt=Date.now();
+  const sequence=++homeContentRequest;
   const rows=await organization('contenidos',undefined,null);
+  if(sequence!==homeContentRequest)return;
+  homePublicRows=rows;homePublicLoaded=true;renderHomeNews();
   const names={
    es:['Noticias y avisos','Patrocinio y promociones'],ca:['Notícies i avisos','Patrocini i promocions'],
    en:['News and announcements','Sponsors and promotions'],pt:['Notícias e avisos','Patrocínio e promoções'],
@@ -1794,7 +1984,13 @@ async function renderPublicContent(){
   }
  }catch{/* The schedule remains available if content cannot be loaded. */}
 }
-if(window.TROFEU_INTEGRATED){content.before(publicContent);language.addEventListener('change',renderPublicContent);renderPublicContent();}
+if(window.TROFEU_INTEGRATED){
+ content.before(publicContent);language.addEventListener('change',renderPublicContent);renderPublicContent();
+ // The dashboard refreshes editorial data on entry or language change, not with every scoreboard poll.
+}
+setInterval(()=>{if(page===9&&!teamProfile&&!document.hidden&&verifiedSnapshot){
+ const model=myTrofeuModel(data.categories,favorites,Date.now(),homeWinner);const current=document.querySelector('[data-next-kickoff]');if(current&&Number(current.dataset.nextKickoff)<=Date.now())renderHome();else updateHomeClock(model);
+}},30000);
 const operatorStyle=document.createElement('style');operatorStyle.textContent='.operator-panel button{min-height:48px;margin:4px;padding:12px}.operator-panel select{max-width:100%;width:100%}.operator-panel input{max-width:100%;min-height:44px}.operator-panel h2{overflow-wrap:anywhere}';document.head.append(operatorStyle);
 /* Reuse the official event and sponsor assets already in the document. */
 function initializeTournamentWelcome(){

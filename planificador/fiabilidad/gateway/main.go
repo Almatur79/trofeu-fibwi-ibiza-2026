@@ -42,6 +42,7 @@ type feed struct {
 	readBudget  *snapshotBudget
 	previewHost string
 	invitation  []byte
+	demoRedact bool
 }
 
 // A short burst is allowed, but bulk copies must not monopolize the CPU.
@@ -142,6 +143,10 @@ func (f *feed) refresh(r *http.Request) (_ *snapshot, err error) {
 		}
 		ids[match.ID] = true
 	}
+	if f.demoRedact {
+        body, err = redactDemoSnapshot(body)
+        if err != nil {return nil, fmt.Errorf("invalid demo snapshot")}
+    }
 	var zipped bytes.Buffer
 	zw := gzip.NewWriter(&zipped)
 	if _, err = zw.Write(body); err != nil {
@@ -336,6 +341,14 @@ func main() {
 	}
 	mux.Handle("/", reserveOperations(reverse, 24, 8, 48))
 	var handler http.Handler = mux
+    if renderPrivate {
+        deadline, err := time.Parse(time.RFC3339, demoDeadline)
+        if err != nil {log.Fatal("invalid demo deadline")}
+        viewer := &feed{client: public.client, origin: public.origin, previewHost: public.previewHost,
+            invitation: public.invitation, readBudget: public.readBudget, demoRedact:true}
+        access := demoAccess{digest:demoTokenDigest(public.invitation),until:deadline,now:time.Now,private:public,snapshot:viewer}
+        handler = access.middleware(handler)
+    }
 	if *only {
 		handler = publicOnly(handler)
 	}
@@ -346,4 +359,135 @@ func main() {
 		log.Fatal(server.ListenAndServeTLS(*cert, *key))
 	}
 	log.Fatal(server.ListenAndServe())
+}
+
+
+const demoCookie = "__Host-trofeu-demo"
+const demoPath = "/demostracion/"
+const demoContext = "trofeu-demo-readonly-2026-12-17-v1"
+const demoDeadline = "2026-12-20T23:00:00Z"
+
+// Demo access is narrowly scoped to the viewer. The invitation is minted only
+// on the internal request, never sent to or accepted back from the demo client.
+type demoAccess struct {
+    digest [32]byte
+    until time.Time
+    now func() time.Time
+    private *feed
+    snapshot *feed
+}
+
+func demoTokenDigest(invitation []byte) [32]byte {
+    mac := hmac.New(sha256.New, invitation)
+    _, _ = mac.Write([]byte(demoContext+":"+demoDeadline))
+    return sha256.Sum256([]byte(hex.EncodeToString(mac.Sum(nil))))
+}
+
+func (d demoAccess) accepts(token string, now time.Time) bool {
+    if !now.Before(d.until) || len(token) != 64 || strings.Trim(token, "0123456789abcdef") != "" {
+        return false
+    }
+    hashed := sha256.Sum256([]byte(token))
+    return hmac.Equal(d.digest[:], hashed[:])
+}
+
+func demoReadPath(path string) bool {
+    switch path {
+    case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/escudos", "/api/equipaciones",
+        "/planner-core.js", "/planner-ui.js", "/planificador/interfaz.js", "/planificador/estilos.css",
+        "/lib/actualizacion-publica.mjs", "/lib/acta-pendiente.mjs", "/lib/kit-image.mjs",
+        "/lib/roster-admin.mjs", "/lib/roster-workbook.mjs", "/lib/roster-sheet.mjs",
+        "/lib/roster-preview.mjs", "/lib/coach-preview.mjs", "/lib/roster-confirm.mjs":
+        return true
+    }
+    return false
+}
+
+func (d demoAccess) middleware(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        now := d.now()
+        if r.Host != d.private.previewHost {
+            next.ServeHTTP(w, r)
+            return
+        }
+        if strings.HasPrefix(r.URL.Path, demoPath) {
+            token := strings.TrimPrefix(r.URL.Path, demoPath)
+            w.Header().Set("Cache-Control", "no-store")
+            w.Header().Set("Referrer-Policy", "no-referrer")
+            w.Header().Set("X-Robots-Tag", "noindex, nofollow, noarchive")
+            if r.Method != http.MethodGet || !d.accepts(token, now) {
+                http.NotFound(w, r)
+                return
+            }
+            http.SetCookie(w, &http.Cookie{Name: demoCookie, Value: token, Path: "/", Secure: true,
+                HttpOnly: true, SameSite: http.SameSiteLaxMode, Expires: d.until, MaxAge: int(d.until.Sub(now).Seconds())})
+            http.Redirect(w, r, "/", http.StatusSeeOther)
+            return
+        }
+        // An organizer's independently authorized invitation remains unchanged.
+        if d.private.privateAccess(r, now) {
+            next.ServeHTTP(w, r)
+            return
+        }
+        cookies := r.CookiesNamed(demoCookie)
+        if len(cookies) != 1 || !d.accepts(cookies[0].Value, now) {
+            next.ServeHTTP(w, r)
+            return
+        }
+        w.Header().Set("X-Robots-Tag", "noindex, nofollow, noarchive")
+        w.Header().Set("Referrer-Policy", "no-referrer")
+        if r.Method != http.MethodGet || r.Header.Get("Authorization") != "" {
+            w.Header().Set("Cache-Control", "no-store")
+            http.Error(w, "Demostración de solo lectura", http.StatusForbidden)
+            return
+        }
+        if r.URL.Path == "/api/plantilla-publicada" {
+            // Never disclose minors' names, even once the real roster is populated.
+            w.Header().Set("Cache-Control", "no-store")
+            w.Header().Set("Content-Type", "application/json; charset=utf-8")
+            _, _ = io.WriteString(w, `{"players":[],"coaches":[]}`)
+            return
+        }
+        if !demoReadPath(r.URL.Path) {
+            w.Header().Set("Cache-Control", "no-store")
+            http.Error(w, "Demostración de solo lectura", http.StatusForbidden)
+            return
+        }
+        q := r.Clone(r.Context())
+        q.Header.Del("Cookie")
+        q.Header.Del("Authorization")
+        issued := strconv.FormatInt(now.Unix(), 10)
+        mac := hmac.New(sha256.New, d.private.invitation)
+        _, _ = mac.Write([]byte("trofeu-preprod:" + issued))
+        q.AddCookie(&http.Cookie{Name: invitationCookie, Value: issued+"."+hex.EncodeToString(mac.Sum(nil))})
+        if q.URL.Path == "/api/publico" {
+            d.snapshot.ServeHTTP(w, q)
+            return
+        }
+        next.ServeHTTP(w, q)
+    })
+}
+
+func redactDemoSnapshot(body []byte) ([]byte, error) {
+    var doc map[string]json.RawMessage
+    if err := json.Unmarshal(body, &doc); err != nil {
+        return nil, err
+    }
+    var teams []map[string]json.RawMessage
+    if err := json.Unmarshal(doc["teams"], &teams); err != nil {
+        return nil, err
+    }
+    for _, team := range teams {
+        delete(team, "photo_url")
+    }
+    cleaned, err := json.Marshal(teams)
+    if err != nil {
+        return nil, err
+    }
+    doc["teams"] = cleaned
+    // Do not allow unexpected roster data from future snapshot revisions.
+    delete(doc, "players")
+    delete(doc, "coaches")
+    delete(doc, "match_events")
+    return json.Marshal(doc)
 }

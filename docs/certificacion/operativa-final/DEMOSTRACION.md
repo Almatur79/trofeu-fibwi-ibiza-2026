@@ -1,0 +1,3 @@
+# Demostración temporal de solo lectura
+
+Caduca el 21 de diciembre de 2026 a las 00:00 (Europe/Madrid). El enlace HMAC de alcance separado no contiene la invitación ni permite autenticar, acceder a actas o escribir. El acceso normal sigue protegido. Solo permite rutas GET del visor; las plantillas están vacías, la caché separada elimina fotos de equipo y mantiene el presupuesto compartido de lecturas. El enlace se debe compartir solo con destinatarios previstos. No es el lanzamiento oficial. Sin cambios SQL, cuentas, servicios ni planes. El ensayo HTTPS no escribe datos. Para retirar anticipadamente, deshabilitar la envoltura y desplegar. Punto de restauración previo: 5e1810035eec77b43106e808edf09d5c9b5c31af, despliegue dep-dchq980n74is73amdeng.

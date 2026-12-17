@@ -647,14 +647,17 @@ async function verifyWelcome(browser, output){
     await page.reload();
     assert.equal(await welcome.isVisible(),false);
     if(width===390){
-      // A new tab/reload on the same calendar day skips the welcome; after Ibiza midnight it returns.
+      // A reload/new tab before 05:00 Ibiza time skips the welcome, including after midnight.
       const sameDay=await context.newPage();
-      await sameDay.clock.setFixedTime(new Date('2026-12-27T22:59:30Z'));
+      await sameDay.clock.setFixedTime(new Date('2026-12-28T03:59:00Z'));
       await sameDay.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
       await sameDay.goto('http://127.0.0.1:'+server.address().port+'/');
       assert.equal(await sameDay.locator('#tournament-welcome').isVisible(),false);
       await sameDay.close();
-      await page.clock.setFixedTime(new Date('2026-12-27T23:01:00Z'));
+      await page.clock.setFixedTime(new Date('2026-12-28T03:59:59Z'));
+      await page.reload();
+      assert.equal(await welcome.isVisible(),false);
+      await page.clock.setFixedTime(new Date('2026-12-28T04:00:00Z'));
       await page.reload();
       await welcome.waitFor({state:'visible'});
       await welcome.locator('.welcome-enter').click();

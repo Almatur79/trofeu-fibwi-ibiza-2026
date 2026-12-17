@@ -2,7 +2,7 @@ name: Escritura deportiva sostenida en PostgreSQL desechable
 on:
   push:
     branches: [trabajo/certificacion-interna]
-    paths: [.github/workflows/ensayar-escrituras-aisladas.yml, tests/nueve_campos.py]
+    paths: [.github/cuentas-preproduccion/carga-aislada.txt]
 permissions:
   contents: read
 concurrency: trofeu-escrituras-aisladas

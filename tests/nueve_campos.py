@@ -101,7 +101,9 @@ def run(database,verify_panel=False,official_inventory=None):
         server.RequestHandlerClass=LocalAuth
         thread=threading.Thread(target=server.serve_forever,daemon=True)
         thread.start()
-        origin=f'http://127.0.0.1:{server.server_port}'
+        backend_origin=f'http://127.0.0.1:{server.server_port}'
+        origin=backend_origin
+        sustained=os.environ.get('TROFEU_CERT_CARGA_SOSTENIDA')=='1'
 
         class UnexpectedStatus(AssertionError):
             def __init__(self,path,actual,expected,raw):
@@ -112,7 +114,7 @@ def run(database,verify_panel=False,official_inventory=None):
             headers={'Authorization':'Bearer '+actor} if actor else {}
             if body is not None:
                 headers['Content-Type']='application/json'
-            request=Request(origin+path,headers=headers,data=json.dumps(body).encode() if body is not None else None)
+            request=Request((backend_origin if sustained and path=='/api/publico' else origin)+path,headers=headers,data=json.dumps(body).encode() if body is not None else None)
             try:
                 reply=urlopen(request,timeout=20)
             except HTTPError as exc:
@@ -129,8 +131,9 @@ def run(database,verify_panel=False,official_inventory=None):
             with socket.socket() as listener:
                 listener.bind(('127.0.0.1',0))
                 reader_port=listener.getsockname()[1]
+            gateway_options=[] if sustained else ['-public-only']
             gateway=subprocess.Popen([os.environ['TROFEU_CERT_PASARELA'],'-listen',f'127.0.0.1:{reader_port}',
-                                      '-backend',f'127.0.0.1:{server.server_port}','-public-only'],
+                                      '-backend',f'127.0.0.1:{server.server_port}',*gateway_options],
                                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
         def sign_in(actor):
@@ -156,6 +159,17 @@ def run(database,verify_panel=False,official_inventory=None):
             return {r['id']:r for r in call('/api/planificador/competition',token)['matches']}
 
         try:
+            if sustained:
+                assert gateway
+                origin=f'http://127.0.0.1:{reader_port}'
+                for _ in range(50):
+                    try:
+                        with socket.create_connection(('127.0.0.1',reader_port),timeout=.2):
+                            break
+                    except OSError:
+                        time.sleep(.1)
+                else:
+                    raise AssertionError('La pasarela no abrió el puerto de ensayo.')
             operators=[actor for actor,_,_ in games]
             all_actors=operators+admins
             sessions={actor:sign_in(actor) for actor in all_actors}
@@ -219,10 +233,9 @@ def run(database,verify_panel=False,official_inventory=None):
                     call(RPC+'operator_add_event',body=requests[operators[0]],expect=401)
                     from collections import Counter
 
-                    sustained=os.environ.get('TROFEU_CERT_CARGA_SOSTENIDA')=='1'
                     baseline=None
                     if sustained:
-                        assert gateway, 'La carga sostenida requiere la pasarela privada.'
+                        assert reader_wave(1)['resultados']=={'200':1}, 'La pasarela no pudo cargar la copia inicial.'
                         ready=threading.Event()
                         waves=[]
                         def sustained_readers():
@@ -245,12 +258,15 @@ def run(database,verify_panel=False,official_inventory=None):
                         assert all(row==want and code==200
                                    for operations in (first,replay)
                                    for (row,_,code),want in zip(operations,baseline))
-                        assert waves and all(wave['resultados']=={'200':500} for wave in waves)
+                        codes=Counter()
+                        for wave in waves:
+                            codes.update(wave['resultados'])
                         print(json.dumps({'duracion_minima_s':60,'lecturas':500*len(waves),
-                                          'lectores_por_tanda':500,'escrituras_iniciales':len(first),
+                                          'lectores_por_tanda':500,'http_lecturas':dict(codes),'escrituras_iniciales':len(first),
                                           'reenvios_idempotentes_durante_carga':len(replay),
                                           'verificaciones_posteriores':len(baseline),
                                           'acta_max_ms':max(ms for _,ms,_ in first+replay)}),flush=True)
+                        assert waves and codes=={'200':500*len(waves)}, codes
                     else:
                         with ThreadPoolExecutor(1) as readers:
                             for count in (100,500,1000,2000):

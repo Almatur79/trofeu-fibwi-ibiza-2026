@@ -45,3 +45,11 @@ La sonda corregida verificó la identidad y el perfil real de administración ge
 | 4 | 60 s | 240 | 311,6 ms | 12 | 505,1 ms |
 
 La sonda alojada fue de solo lectura y no alcanzó saturación. Queda pendiente comprobar en este despliegue el aislamiento bajo carga con un operador y verificar superadministración alojada con su cuenta existente. La prioridad efectiva de escrituras durante una saturación real de Render y la recuperación posterior no están certificadas. Las escrituras, reenvíos y sincronización de caché se probaron en la copia desechable. Dictamen operativo para depender exclusivamente de la aplicación durante el torneo: **NO APTO** con la evidencia actual.
+
+## Operador real y escrituras sostenidas aisladas
+
+La segunda ejecución autenticada de Render usó un operador real con un solo campo. Completó las 295 consultas al calendario y 19 lecturas de su acta, denegó el acta ajena y rechazó la sesión cerrada. En el tramo de 60 s hubo 240 lecturas del calendario (p95 de 371,3 ms) y 12 del acta (máximo de 639 ms). El cotejo previo y posterior mantuvo los 145 partidos y los 53 equipos. [Render HTTPS](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/50004863173/attempts/2)
+
+El ejecutor estándar de GitHub Actions del repositorio público levantó la pasarela y PostgreSQL desechable en loopback sin secretos. En 60 s completó 60.000 lecturas en tandas de 500, once escrituras simultáneas y once reenvíos con el mismo identificador mientras seguía la carga. El máximo de las operaciones deportivas medidas fue 609,6 ms. Después comprobó once reenvíos con sesiones nuevas y verificó en PostgreSQL once goles, nueve tarjetas, nueve actas cerradas y un conflicto de revisión 409. Se rechazaron 72 lecturas y 72 escrituras de campo ajeno. La restauración cotejó 13 tablas por recuento y huella. En el panel aislado se comprobó superadministración con una identidad ficticia para asignaciones, incidencias y sustitución de equipación. [GitHub Actions](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/50007021665/job/154146921519)
+
+Las tandas de 500 comprueban concurrencia en el ejecutor. El resultado no mide 500 dispositivos en Render ni acredita escrituras después de saturar ese proveedor. Queda pendiente el acceso positivo de la cuenta real de superadministración en Render. Sigue vigente el bloqueo de publicación.

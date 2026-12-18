@@ -24,6 +24,7 @@ from urllib.parse import urlsplit, parse_qs
 
 from modelo import BASE, MATCHES, ROOT, conflict_report, excel, field_id, metadata, mutate, rest_rows, solve_weather
 import alojado
+import premios
 from codigo_acceso import LoginAttempts, OPERATIONAL, decode, revocation_until
 from acta import EVENT_TYPES, totals
 from audiencia import Audience
@@ -40,7 +41,8 @@ INITIAL={'book':BASE['partidos'],'locks':[],'closures':[]}
 TEST_ACCOUNTS={'admin@trofeu.test':'admin','superadmin@trofeu.test':'superadmin','campo@trofeu.test':'field_operator'}
 FIELD_IDS={r['id'] for r in rest_rows('pitches',None)}
 
-STATIC={'/lib/audiencia.mjs':('lib/audiencia.mjs','text/javascript; charset=utf-8'),
+STATIC={'/lib/premios.mjs':('lib/premios.mjs','text/javascript; charset=utf-8'),
+        '/lib/audiencia.mjs':('lib/audiencia.mjs','text/javascript; charset=utf-8'),
         '/lib/descubre-ibiza.mjs':('lib/descubre-ibiza.mjs','text/javascript; charset=utf-8'),
         '/lib/actualizacion-publica.mjs':('lib/actualizacion-publica.mjs','text/javascript; charset=utf-8'),
         '/lib/acta-pendiente.mjs':('lib/acta-pendiente.mjs','text/javascript; charset=utf-8'),
@@ -1218,6 +1220,33 @@ class Handler(BaseHTTPRequestHandler):
                 tag=f'<script nonce="{nonce}">'.encode()
                 data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN='+str(self.server.personal_login).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN_TRIAL='+str(self.server.personal_login_trial).lower().encode()+b'</script>'+tag,1)
             return self.send(200,data,mime,nonce=nonce)
+        if self.server.integrated and path in ('/api/organizacion/voto-rival','/api/organizacion/premios'):
+            user,_=self.authenticate()
+            ballot_route=path.endswith('/voto-rival')
+            if user['role'] not in (SPORT|{'field_operator'} if ballot_route else SPORT):
+                raise ApiError(403,'Se requiere un rol de competición.')
+            if method=='POST' and not ballot_route and user['role'] not in EDITORS:
+                raise ApiError(403,'La confirmación requiere dirección.')
+            if method not in ('GET','POST'):
+                raise ApiError(405,'Método no admitido.')
+            body=self.body(max_bytes=2048) if method=='POST' else {}
+            try:
+                with connect(self.server.db_path) as db:
+                    if method=='POST':
+                        self.recheck_role(db,user)
+                    else:
+                        db.execute('begin')
+                    if ballot_route:
+                        mid=body.get('match') if method=='POST' else parse_qs(url.query).get('match',[None])[0]
+                        match=premios.fixture(db,mid) if isinstance(mid,str) and len(mid)<=100 else None
+                        if not match or not self.can_manage(db,user,{'pitch_id':alojado.PITCHES.get(match['pitch_id'])}):
+                            raise ApiError(403,'Partido fuera de tu asignación.')
+                        result=premios.save_ballot(db,match,user['id'],body) if method=='POST' else premios.ballot(db,match)
+                    else:
+                        result=premios.confirm_winner(db,user['id'],body) if method=='POST' else premios.overview(db)
+            except premios.AwardError as exc:
+                raise ApiError(exc.status,str(exc)) from exc
+            return self.json(result)
         if method=='POST' and path=='/api/audiencia/visita':
             if self.headers.get('Sec-GPC')=='1' or self.headers.get('DNT')=='1':
                 return self.send(204,b'')

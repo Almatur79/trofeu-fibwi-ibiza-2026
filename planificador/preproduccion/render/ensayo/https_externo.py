@@ -36,7 +36,7 @@ def run():
         nonlocal traffic
         with budget_lock:
             traffic += length + 4096
-            if length>500000 or traffic>60_000_000:
+            if length>500000 or traffic>35_000_000:
                 exhausted.set()
                 raise RuntimeError('Presupuesto de transferencia agotado')
 

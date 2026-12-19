@@ -85,7 +85,10 @@ def run(browser,engine):
             page.set_viewport_size({'width':width,'height':height})
             nav.nth(2).tap()
             expect(page.locator('#content table').first).to_be_visible()
-            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'),(lang,width,'standings')
+            geometry=page.evaluate('''() => ({viewport:innerWidth, document:document.documentElement.scrollWidth,
+                overflow:[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right>innerWidth+2)
+                    .slice(0,8).map(e => [e.tagName,e.id,e.getAttribute('class'),Math.round(e.getBoundingClientRect().right)])})''')
+            assert geometry['document']<=geometry['viewport']+2,(lang,width,'standings',geometry)
             nav.nth(3).tap()
             expect(page.locator('.team-card').first).to_be_visible()
             nav.nth(4).tap()

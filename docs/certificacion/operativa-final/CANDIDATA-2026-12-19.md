@@ -34,3 +34,17 @@ Candidata técnica validada en preproducción privada para las pruebas físicas 
 4. Tener el paquete descargado antes de llegar al campo y abrir el PDF del calendario y una hoja de acta sin conexión.
 
 [Preproducción privada](https://trofeu-ibiza-preproduccion.onrender.com)
+
+## Cierre por HTTPS externo
+
+| Comprobación | Resultado |
+|---|---|
+| Proxy HTTPS y Supabase real de preproducción | 295 lecturas de calendario correctas en escalones de 1, 2 y 4 por segundo, durante 15, 20 y 60 segundos. p95 de 516,0, 176,3 y 178,3 ms, respectivamente. Pasaron 19 lecturas autenticadas del acta propia durante la carga. Máximo de lectura operativa 439,6 ms. Campo ajeno y sesión cerrada rechazados. |
+| Recuperación tras 429 | Chromium y WebKit conservaron la última copia y esperaron los 45 segundos del encabezado de ensayo. El siguiente 200 recuperó el estado de conexión. Prueba automatizada sobre la página completa. |
+| Disponibilidad y reactivación | La sonda exterior no registró 503. Los registros de aplicación consultados desde el despliegue no devolvieron líneas con 503. El primer health exterior tardó 14.462,8 ms después de un intervalo sin lecturas de calendario observadas y coincide con un cambio de instancia de Render. Fue una reactivación observada, no un apagado forzado ni una medida continua de disponibilidad. |
+| Datos operativos | 145 partidos, 53 equipos, 251 jugadores y 61 técnicos. Las huellas de partidos, jugadores y técnicos permanecen iguales. Cero eventos y votos de ensayo. El ensayo HTTPS fue de solo lectura deportiva. |
+| Acta más lenta | En Render aislado, 7.303,7 ms bajo el límite de lecturas, frente a 7.106 ms históricos. El guardado adquiere el bloqueo de la fila de revisión, recalcula el estado y revisa cruces programados con una sentencia por cruce. Agrupar las sentencias podría acortar la sección crítica. No se midió cuánto del máximo de 7,3 s correspondió a cada fase. Mantener el código certificado y la serialización que protege la revisión y el historial. |
+
+[Evidencia externa de carga](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/50470700773) · [Regresión 429, WebKit y editorial](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/50470781583) · [Protocolo definitivo de lanzamiento](PROTOCOLO-LANZAMIENTO-2026.md)
+
+Versión congelada en `trofeu-2026-candidata-final`, apuntando al SHA desplegado. Quedan la validación en dispositivos físicos y la autorización expresa de Dirección. Los resultados prueban lecturas HTTPS sobre la arquitectura real y escrituras saturadas sobre la infraestructura de Render con PostgreSQL aislado. No certifican escrituras simultáneas sobre Supabase real bajo saturación externa.

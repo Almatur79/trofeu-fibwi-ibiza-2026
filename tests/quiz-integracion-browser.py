@@ -1,5 +1,7 @@
 """Mi Trofeu and Quiz on the real page, with only local browser fixtures."""
 import json
+import os
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright,expect
@@ -30,7 +32,7 @@ def run(browser,engine):
             return handler.fulfill(path=file,content_type=mime)
         return handler.fulfill(status=404)
     page.route('**/*',route)
-    page.clock.install(time=__import__('datetime').datetime.fromisoformat('2026-12-19T13:00:00+00:00'))
+    page.clock.install(time=datetime.fromisoformat('2026-12-19T13:00:00+00:00'))
     page.add_init_script("localStorage.setItem('trofeu-welcome-2026-day','2026-12-19')")
     page.goto('http://trofeu.test/')
     enter=page.locator('#tournament-welcome[open] .welcome-enter')
@@ -60,8 +62,9 @@ def run(browser,engine):
     page.close()
 
 with sync_playwright() as pw:
-    with pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']) as browser:
-        run(browser,'Chromium')
-    if Path(pw.webkit.executable_path).exists():
+    if os.environ.get('TROFEU_BROWSER')!='webkit':
+        with pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']) as browser:
+            run(browser,'Chromium')
+    if os.environ.get('TROFEU_BROWSER')=='webkit' or Path(pw.webkit.executable_path).exists():
         with pw.webkit.launch() as browser:
             run(browser,'WebKit')

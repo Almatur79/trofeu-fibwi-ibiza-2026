@@ -18,3 +18,15 @@ jobs:
       - env:
           TROFEU_GATEWAY_TEST_INVITATION: ${{ secrets.TROFEU_GATEWAY_TEST_INVITATION }}
         run: python3 .github/cuentas-preproduccion/editorial_smoke.py
+  webkit:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m pip install playwright==1.51.0
+          python3 -m playwright install --with-deps webkit
+          TROFEU_BROWSER=webkit python3 tests/quiz-integracion-browser.py

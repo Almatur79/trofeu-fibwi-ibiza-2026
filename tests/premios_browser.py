@@ -50,10 +50,22 @@ with sync_playwright() as pw:
         page.locator('#ballot button').click()
         expect(page.locator('#ballot [role=status]')).not_to_be_empty()
         assert page.evaluate('window.sent[0].votes') == {'home':'b'}
+        mobile = page.locator('.award-summary-mobile')
+        desktop = page.locator('.award-summary-table')
+        if width <= 760:
+            expect(mobile).to_be_visible()
+            expect(desktop).to_be_hidden()
+            expect(mobile.locator('h4')).to_have_count(7)
+            expect(mobile.locator('dl').first.locator('dd')).to_have_text(
+                ['1', '2', '1', '1', '50%', '0', '1', '0'])
+            assert mobile.locator('dt').evaluate_all('(labels)=>labels.every(el=>el.scrollWidth <= el.clientWidth + 1)')
+        else:
+            expect(desktop).to_be_visible()
+            expect(mobile).to_be_hidden()
         page.locator('#awards li button').click()
         assert page.evaluate('window.opened') == 'one'
         page.locator('#awards section select').select_option('b')
-        page.locator('#awards section h4').first.locator('..').locator('button').click()
+        page.locator('#awards section').filter(has=page.locator('select')).locator('button').click()
         assert page.evaluate('window.sent.at(-1)') == {'category':'u9','player':'b'}
         with page.expect_download() as downloading:
             page.locator('#awards button').filter(has_text='CSV').click()

@@ -2,10 +2,11 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from gzip import decompress
+from http.client import HTTPSConnection
 from http.cookiejar import CookieJar
 import json
 import os
-from threading import Lock
+from threading import Event, Lock, local
 from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -29,9 +30,17 @@ def run():
     counters = Counter()
     budget_lock = Lock()
     traffic = 0
+    exhausted = Event()
+
+    def charge(length):
+        nonlocal traffic
+        with budget_lock:
+            traffic += length + 4096
+            if length>500000 or traffic>60_000_000:
+                exhausted.set()
+                raise RuntimeError('Presupuesto de transferencia agotado')
 
     def request(path, *, value=None, token=None, expected=200, raw=None, invited=True):
-        nonlocal traffic
         payload = raw if raw is not None else (json.dumps(value).encode() if value is not None else None)
         headers = {'Origin':ORIGIN, 'Accept-Encoding':'gzip'}
         if payload is not None:
@@ -47,10 +56,7 @@ def run():
         with response:
             status = response.code
             body = response.read(500001)
-            with budget_lock:
-                traffic += len(body) + 4096
-                if len(body)>500000 or traffic>60_000_000:
-                    raise RuntimeError('Presupuesto de transferencia agotado')
+            charge(len(body))
             if expected is not None and status != expected:
                 raise RuntimeError(f'{path.split("?")[0]}: HTTP {status}, se esperaba {expected}')
             if status == 200 and response.headers.get('Content-Encoding') == 'gzip':
@@ -123,21 +129,49 @@ def run():
         result=json.loads(request(RPC+'add_event',token=token,value=payload)[1])
         return result,round(1000*(monotonic()-start),1)
 
+    cookie = '; '.join(item.name+'='+item.value for item in jar)
+    readers_state = local()
+    connections = []
     start=monotonic()
     def read(index):
         sleep(max(0,start+index/50-monotonic()))
-        status,body=request('/api/publico',expected=None)
-        if status==200:
-            assert json.loads(body)['matchCount']==145
-        return status
+        if exhausted.is_set():
+            return 'presupuesto'
+        if not hasattr(readers_state,'connection'):
+            readers_state.connection=HTTPSConnection(ORIGIN.removeprefix('https://'),timeout=12)
+            connections.append(readers_state.connection)
+        connection=readers_state.connection
+        try:
+            connection.request('GET','/api/publico',headers={'Cookie':cookie,'Accept-Encoding':'gzip'})
+            response=connection.getresponse()
+            body=response.read(500001)
+        except (OSError, EOFError):
+            connection.close()
+            return 'transporte'
+        charge(len(body))
+        if response.status==200 and index%50==0:
+            assert json.loads(decompress(body) if response.getheader('Content-Encoding')=='gzip' else body)['matchCount']==145
+        return response.status
 
     with ThreadPoolExecutor(48) as readers, ThreadPoolExecutor(11) as writers:
         load=[readers.submit(read,i) for i in range(3000)]
         sleep(3)
-        first=list(writers.map(event,operations))
-        sleep(max(0,start+30-monotonic()))
-        replay=list(writers.map(event,operations))
+        failure = None
+        try:
+            first=list(writers.map(event,operations))
+            sleep(max(0,start+30-monotonic()))
+            replay=list(writers.map(event,operations))
+        except (OSError, RuntimeError) as err:
+            failure = err
         counters.update(f.result() for f in load)
+    for connection in connections:
+        connection.close()
+    duration=round(monotonic()-start,2)
+    print(json.dumps({'http_lecturas':dict(counters),'duracion_carga_s':duration,'bytes_contabilizados':traffic}),flush=True)
+    if failure:
+        if isinstance(failure,RuntimeError):
+            raise failure
+        raise RuntimeError('Fallo de transporte de un acta: '+type(failure).__name__)
     assert counters[200]>0 and set(counters)<={200,429}, dict(counters)
     assert [r for r,_ in first]==[r for r,_ in replay]
     persisted=0

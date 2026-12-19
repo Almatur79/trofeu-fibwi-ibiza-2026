@@ -55,6 +55,13 @@ def external():
     spec.loader.exec_module(service)
     # Render mounts /etc/secrets at runtime. Use the public CA shipped in this image.
     service.CA = Path(__file__).with_name('supabase-root-2021.crt').resolve()
+    class TrialHandler(service.PrivateHandler):
+        def dispatch(self, method):
+            if method == 'GET' and self.path == '/healthz':
+                return self.send(200, os.environ['RENDER_GIT_COMMIT'].encode(), 'text/plain')
+            return super().dispatch(method)
+
+    service.PrivateHandler = TrialHandler
     try:
         service.main()
     except Exception as exc:

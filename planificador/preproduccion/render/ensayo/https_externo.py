@@ -57,17 +57,32 @@ def run():
                 body = decompress(body)
             return status, body
 
+    commit = os.environ['RENDER_GIT_COMMIT'].encode()
     for _ in range(25):
         try:
-            request('/healthz', invited=False)
+            status, health = request('/healthz', expected=None, invited=False)
+        except (URLError, TimeoutError):
+            status, health = 'transport', b''
+        if status == 200 and health == commit:
             break
-        except (URLError, RuntimeError, TimeoutError):
-            sleep(3)
+        sleep(3)
     else:
-        raise RuntimeError('La URL HTTPS de ensayo no está saludable')
+        raise RuntimeError('El commit de ensayo no está activo en la URL HTTPS')
     request('/api/publico', invited=False, expected=401)
     request('/acceso', raw=urlencode({'clave':invitation}).encode(), expected=303)
-    before = json.loads(request('/api/publico')[1])
+    cold = Counter()
+    for _ in range(4):
+        status, body = request('/api/publico', expected=None)
+        cold[status] += 1
+        if status == 200:
+            break
+        if status != 503:
+            raise RuntimeError(f'Lectura de arranque: HTTP {status}')
+        sleep(3)
+    else:
+        raise RuntimeError('La copia del marcador no se recuperó al arrancar')
+    print(json.dumps({'preparacion_http':dict(cold),'commit':commit.decode()}),flush=True)
+    before = json.loads(body)
     teams = {t['id']:t['name'] for t in before['teams']}
     matches = before['matches']
     if (len(teams)!=53 or len(matches)!=145

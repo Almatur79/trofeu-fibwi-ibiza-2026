@@ -1,5 +1,6 @@
 """Chromium exercises the awards components with in-memory fictitious API data."""
 from pathlib import Path
+import subprocess
 from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[1]
@@ -27,7 +28,7 @@ const request=async (path,body)=>{
 };
 window.addEventListener('DOMContentLoaded',()=>{
  mountBallot(ballot,{language:'es',match:{id:'one',status:'finished'},team:id=>id,request});
- mountAwards(awards,{language:'es',categories:[{id:'u9',name:'Sub-9'}],teamCrest:()=>null,
+ mountAwards(awards,{language:'es',categories:[['u9','Sub-9'],['u10','Sub-10'],['u11','Sub-11'],['u12','Sub-12'],['infantil','Infantil'],['cadete','Cadete']].map(([id,name])=>({id,name})),teamCrest:()=>null,
   openMatch:id=>{window.opened=id},request,canConfirm:true});
 });
 </script>
@@ -58,5 +59,18 @@ with sync_playwright() as pw:
             page.locator('#awards button').filter(has_text='CSV').click()
         assert downloading.value.suggested_filename == 'premios-individuales.csv'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.evaluate('window.print=()=>{}')
+        page.locator('#awards button').filter(has_text='Imprimir').click()
+        expect(page.locator('#awards-print')).to_be_hidden()
+        page.emulate_media(media='print')
+        expect(page.locator('#awards-print tbody tr')).to_have_count(6)
+        expect(page.locator('#ballot')).to_be_hidden()
+        pdf=page.pdf(format='A4',margin={'top':'12mm','right':'12mm','bottom':'12mm','left':'12mm'})
+        printed=subprocess.check_output(['pdftotext','-','-'],input=pdf).decode()
+        assert 'Ganadores' in printed
+        assert all(name in printed for name in ('Sub-9','Sub-10','Sub-11','Sub-12','Infantil','Cadete'))
+        assert 'Mejor jugador rival' not in printed
+        page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+        expect(page.locator('#awards-print')).to_have_count(0)
         print(f' Chromium {width}px: vote, pending match, manual confirmation, CSV and width')
         page.close()

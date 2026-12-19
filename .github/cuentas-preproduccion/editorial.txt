@@ -2,3 +2,4 @@
 Verificación de Mi Trofeu y Quiz en despliegue privado
 Repetir WebKit desde un entorno virtual dedicado
 Fijar WebKit a Ubuntu 24.04 y publicar el diagnóstico HTTP
+Regresión del tratamiento de 429 en los cinco idiomas

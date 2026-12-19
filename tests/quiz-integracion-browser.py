@@ -16,14 +16,22 @@ def run(browser,engine):
     page=browser.new_page(viewport={'width':320,'height':800})
     errors=[]
     requests=[]
+    rate_limit_next=False
+    feed_requests=0
     page.on('pageerror',lambda error: errors.append(str(error)))
     def route(handler):
+        nonlocal rate_limit_next,feed_requests
         url=urlparse(handler.request.url)
         path=url.path
         if url.hostname!='trofeu.test':return handler.abort()
         requests.append((handler.request.method,path))
         if path=='/':return handler.fulfill(body=html,content_type='text/html')
-        if path=='/api/publico':return handler.fulfill(json=catalogue)
+        if path=='/api/publico':
+            feed_requests+=1
+            if rate_limit_next:
+                rate_limit_next=False
+                return handler.fulfill(status=429,headers={'Retry-After':'45'})
+            return handler.fulfill(json=catalogue)
         if path=='/api/contenidos':return handler.fulfill(json=[])
         if path=='/api/audiencia/visita':return handler.fulfill(status=204)
         file=ROOT/path.lstrip('/')
@@ -40,6 +48,22 @@ def run(browser,engine):
     quiz=page.locator('details').filter(has_text='Trofeu Quiz Challenge')
     expect(quiz.locator('summary')).to_be_visible()
     assert not any(path.endswith('.json') for _,path in requests)
+    status=page.locator('#connection-status')
+    expect(status).to_contain_text('Última actualización')
+    saved_count=page.locator('#total-matches').text_content()
+    rate_limit_next=True
+    with page.expect_response(lambda response: response.url.endswith('/api/publico') and response.status==429):
+        page.clock.fast_forward(31000)
+    expect(status).to_contain_text('Sin conexión')
+    expect(page.locator('#total-matches')).to_have_text(saved_count)
+    limited_count=feed_requests
+    page.clock.fast_forward(43000)
+    assert feed_requests==limited_count
+    with page.expect_response(lambda response: response.url.endswith('/api/publico') and response.status==200):
+        page.clock.fast_forward(3000)
+    expect(status).not_to_contain_text('Sin conexión')
+    expect(page.locator('#total-matches')).to_have_text(saved_count)
+
     summaries={'es':'Reto diario','ca':'Repte diari','en':'Daily challenge','pt':'Desafio diário','uz':'Kunlik sinov'}
     for language,title in summaries.items():
         page.select_option('#language',language)
@@ -58,7 +82,7 @@ def run(browser,engine):
     expect(quiz.locator('[role=status]')).to_contain_text('/ 5')
     assert all(method=='GET' or path=='/api/audiencia/visita' for method,path in requests)
     assert not errors,errors
-    print(engine+': cinco idiomas, cinco tamaños, carga diferida y puntuación persistente')
+    print(engine+': cinco idiomas, cinco tamaños, carga diferida, puntuación persistente y recuperación tras 429')
     page.close()
 
 with sync_playwright() as pw:

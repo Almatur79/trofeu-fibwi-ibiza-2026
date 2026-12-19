@@ -47,7 +47,7 @@ def external():
             or os.getenv('TROFEU_PUBLIC_VIEW') != 'off'
             or os.getenv('TROFEU_PUBLIC_SQUADS') != 'off'):
         raise SystemExit('Ensayo HTTPS: contexto de aislamiento incorrecto.')
-    if os.getenv('TROFEU_ENSAYO_GENERADOR','1')=='1':
+    if os.getenv('TROFEU_ENSAYO_GENERADOR','1') in ('1','smoke'):
         threading.Thread(target=external_benchmark, daemon=True).start()
     # Keep the private application as the container entry point.
     from importlib.util import module_from_spec, spec_from_file_location

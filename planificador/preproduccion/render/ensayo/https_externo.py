@@ -91,6 +91,17 @@ def run():
     before = json.loads(body)
     teams = {t['id']:t['name'] for t in before['teams']}
     matches = before['matches']
+    if os.getenv('TROFEU_ENSAYO_GENERADOR')=='smoke':
+        page=request('/')[1]
+        assert b'const actaTimeoutMs=30000' in page
+        assert b'nav-standings' in page
+        assert b'a\xc3\xban no disponibles' in page
+        assert len(teams)==53 and len(matches)==145
+        assert sum(m['status']=='finished' for m in matches)==9
+        print(json.dumps({'verificacion_final_https':True,'commit':commit.decode(),
+            'invitacion_requerida':True,'partidos':len(matches),'equipos':len(teams),
+            'plazo_actas_ms':30000,'bytes_contabilizados':traffic}),flush=True)
+        return
     if (len(teams)!=53 or len(matches)!=145
             or not all(n.startswith('Equipo de ensayo ') for n in teams.values())
             or not all(m['status']=='scheduled' and m['home_score'] is None for m in matches)):

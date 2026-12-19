@@ -308,26 +308,99 @@ func reserveOperations(next http.Handler, publicLimit, loginLimit, privateLimit 
 	})
 }
 
-// The public interface cannot reach authentication, private reads or writes.
-// Keep its listener separate from the operations listener at the network edge.
+// Public reads use an exact allowlist; adding a private route to the backend
+// does not make it public. Published squads have a separate, explicit gate.
+func spectatorReadPath(path string) bool {
+	switch path {
+	case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/escudos", "/api/equipaciones", "/planner-core.js", "/planner-ui.js",
+		"/planificador/interfaz.js", "/planificador/estilos.css", "/lib/quiz/quiz-ui.mjs", "/lib/quiz/quiz-day.mjs", "/lib/quiz/Trofeu_Quiz_Challenge_2026.json", "/lib/audiencia.mjs", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
+		"/lib/ibiza/marca.webp", "/lib/ibiza/ultima-hora.webp", "/lib/ibiza/afb.webp",
+		"/lib/ibiza/tribuna-sol.webp", "/lib/ibiza/veloviajes.webp", "/lib/ibiza/genova.webp",
+		"/lib/ibiza/dalt-vila.webp", "/lib/ibiza/carrer-conquista.webp", "/lib/ibiza/ses-salines.webp":
+		return true
+	}
+	return false
+}
+
+// The historical public-only listener cannot reach organization routes.
 func publicOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path=="/api/audiencia/visita" && r.Method==http.MethodPost && r.Header.Get("Authorization")=="" {
-   next.ServeHTTP(w,r);return
-  }
-  switch r.URL.Path {
-		case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/equipaciones", "/planner-core.js", "/planner-ui.js",
-			"/planificador/interfaz.js", "/planificador/estilos.css", "/lib/quiz/quiz-ui.mjs", "/lib/quiz/quiz-day.mjs", "/lib/quiz/Trofeu_Quiz_Challenge_2026.json", "/lib/audiencia.mjs", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
-        "/lib/ibiza/marca.webp", "/lib/ibiza/ultima-hora.webp", "/lib/ibiza/afb.webp",
-        "/lib/ibiza/tribuna-sol.webp", "/lib/ibiza/veloviajes.webp", "/lib/ibiza/genova.webp",
-        "/lib/ibiza/dalt-vila.webp", "/lib/ibiza/carrer-conquista.webp", "/lib/ibiza/ses-salines.webp":
-			if (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
-				r.Header.Get("Authorization") == "" {
-				next.ServeHTTP(w, r)
-				return
-			}
+		audience := r.URL.Path == "/api/audiencia/visita" && r.Method == http.MethodPost
+		read := spectatorReadPath(r.URL.Path) && (r.Method == http.MethodGet || r.Method == http.MethodHead)
+		if (audience || read) && r.Header.Get("Authorization") == "" && r.URL.RawPath == "" {
+			next.ServeHTTP(w, r)
+			return
 		}
 		http.NotFound(w, r)
+	})
+}
+
+// Official spectator mode on the existing Render host is opt-in. The internal
+// invitation is minted only after the method, exact path and host are checked.
+// Staff still require their original invitation AND their individual account.
+type publicAccess struct {
+	private *feed
+	snapshot *feed
+	publishedSquads bool
+	now func() time.Time
+}
+
+func (a publicAccess) middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		now := a.now()
+		// Platform readiness checks can use a local Host. This endpoint returns
+		// only health, never tournament data or an invitation.
+		if r.Method == http.MethodGet && r.URL.Path == "/healthz" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if r.Host != a.private.previewHost {
+			http.Error(w, "Origen inválido", http.StatusForbidden)
+			return
+		}
+		if a.private.privateAccess(r, now) || r.URL.Path == "/acceso" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		deny := func() {
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = io.WriteString(w, `{"message":"Acceso de organización requerido. Entra primero por /acceso."}`)
+		}
+		if r.Header.Get("Authorization") != "" || r.URL.RawPath != "" {
+			deny()
+			return
+		}
+		audience := r.Method == http.MethodPost && r.URL.Path == "/api/audiencia/visita"
+		roster := r.Method == http.MethodGet && r.URL.Path == "/api/plantilla-publicada"
+		read := spectatorReadPath(r.URL.Path) && (r.Method == http.MethodGet || (r.Method == http.MethodHead && r.URL.Path == "/api/publico"))
+		if !audience && !roster && !read {
+			deny()
+			return
+		}
+		if roster && !a.publishedSquads {
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			_, _ = io.WriteString(w, `{"players":[],"coaches":[]}`)
+			return
+		}
+		q := r.Clone(r.Context())
+		q.Header.Del("Cookie")
+		q.Header.Del("Authorization")
+		q.Header.Del("X-Trofeu-Audience")
+		if audience {
+			q = q.WithContext(context.WithValue(q.Context(), audienceSourceKey{}, "public"))
+		}
+		issued := strconv.FormatInt(now.Unix(), 10)
+		mac := hmac.New(sha256.New, a.private.invitation)
+		_, _ = mac.Write([]byte("trofeu-preprod:" + issued))
+		q.AddCookie(&http.Cookie{Name: invitationCookie, Value: issued + "." + hex.EncodeToString(mac.Sum(nil))})
+		if q.URL.Path == "/api/publico" {
+			a.snapshot.ServeHTTP(w, q)
+			return
+		}
+		next.ServeHTTP(w, q)
 	})
 }
 
@@ -354,7 +427,7 @@ func audienceLane(next http.Handler, private *feed, public bool) http.HandlerFun
 			source := "technical"
 			if r.Context().Value(audienceSourceKey{}) == "demo" {
 				source = "demo"
-			} else if public {
+			} else if public || r.Context().Value(audienceSourceKey{}) == "public" {
 				source = "public"
 			}
 			r.Header.Set("X-Trofeu-Audience", source)
@@ -381,6 +454,8 @@ func main() {
 	previewHost := flag.String("render-private-host", "", "expected external host behind Render TLS termination")
 	bounded := flag.Bool("limit-snapshot-reads", false, "bound spectator traffic on a loopback test listener")
 	only := flag.Bool("public-only", false, "disable operations routes on the public listener")
+	publicView := flag.Bool("render-public-view", false, "explicitly enable anonymous read-only spectator access on the private Render host")
+	publicSquads := flag.Bool("render-public-squads", false, "explicitly enable published squad reads in public spectator mode")
 	flag.Parse()
 	if (*cert == "") != (*key == "") {
 		log.Fatal("configure both tls-cert and tls-key")
@@ -388,6 +463,9 @@ func main() {
 	host, _, err := net.SplitHostPort(*listen)
 	ip := net.ParseIP(host)
 	renderPrivate := *previewHost != ""
+	if (*publicView && !renderPrivate) || (*publicSquads && !*publicView) {
+		log.Fatal("invalid spectator configuration")
+	}
 	invitation := os.Getenv("PREPROD_INVITATION")
 	if renderPrivate && (!strings.HasSuffix(*previewHost, ".onrender.com") || strings.ContainsAny(*previewHost, "/: ") ||
 		len(invitation) < 32 || len(invitation) > 128 || *only) {
@@ -423,6 +501,14 @@ func main() {
 	mux.Handle("/", reserveOperations(reverse, 24, 8, 48))
 	var handler http.Handler = mux
     if renderPrivate {
+        if *publicView {
+            spectator := &feed{client: public.client, origin: public.origin, previewHost: public.previewHost,
+                invitation: public.invitation, readBudget: public.readBudget, demoRedact: true}
+            admission := publicAccess{private: public, snapshot: spectator, publishedSquads: *publicSquads, now: time.Now}
+            handler = admission.middleware(handler)
+        }
+        // Keep demo admission outside official spectator admission so that an
+        // active demo cookie retains its deliberately redacted, restricted scope.
         deadline, err := time.Parse(time.RFC3339, demoDeadline)
         if err != nil {log.Fatal("invalid demo deadline")}
         viewer := &feed{client: public.client, origin: public.origin, previewHost: public.previewHost,
@@ -577,3 +663,4 @@ func redactDemoSnapshot(body []byte) ([]byte, error) {
     delete(doc, "match_events")
     return json.Marshal(doc)
 }
+

@@ -32,12 +32,13 @@ INVITATION='synthetic-invitation-never-use-on-render'
 
 
 @contextmanager
-def local_gateway(app):
+def local_gateway(app, public_view=False):
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
         port=sock.getsockname()[1]
     gateway=subprocess.Popen([os.environ['TROFEU_CERT_PASARELA'],'-listen',f'127.0.0.1:{port}',
-                              '-backend',f'127.0.0.1:{app.server_port}','-render-private-host',HOST],
+                              '-backend',f'127.0.0.1:{app.server_port}','-render-private-host',HOST]+
+                             (['-render-public-view','-render-public-squads'] if public_view else []),
                              env={'PREPROD_INVITATION':INVITATION})
     serving=threading.Thread(target=app.serve_forever,daemon=True)
     serving.start()
@@ -60,6 +61,7 @@ def local_gateway(app):
 
 
 def main():
+    public_view=os.environ.get('TROFEU_CERT_PUBLIC_VIEW')=='1'
     data=json.loads((HERE.parent/'calendario-145'/'inventario.json').read_text())
     identities={'fixture-superadmin':('superadmin',str(uuid4())),
                 'fixture-operator':('field_operator',str(uuid4()))}
@@ -79,6 +81,11 @@ def main():
     with psycopg.connect(DSN,autocommit=True) as db:
         db.execute("update trofeu_private.preprod_identity set project_ref='xlazediodcplxnkusakb'")
         db.execute((HERE.parents[2]/'fixes'/'team_crests_private.sql').read_text())
+        if public_view:
+            db.execute((HERE.parents[2]/'fixes'/'team_kits_schema.sql').read_text())
+            db.execute("""insert into public.players(team_id,shirt_number,full_name,published)
+              values ('u11-penya-independent',97,'Fixture visible',true),
+                     ('u11-penya-independent',98,'Fixture privada',false)""")
 
     class FixtureAuth(PrivateHandler):
         def supabase_auth(self,path,body=None,token=None):
@@ -92,7 +99,7 @@ def main():
     with App(('127.0.0.1',0),DSN,None,ORIGIN,'https://xlazediodcplxnkusakb.supabase.co/auth/v1',True) as app:
         app.invitation=INVITATION.encode()
         app.RequestHandlerClass=FixtureAuth
-        with local_gateway(app) as base:
+        with local_gateway(app, public_view) as base:
             issued=str(int(time.time()))
             cookie=f'{COOKIE}={issued}.{signature(INVITATION.encode(),issued)}'
 
@@ -122,15 +129,24 @@ def main():
             def wait_for_snapshot(predicate):
                 deadline=time.monotonic()+9
                 while time.monotonic()<deadline:
-                    view=call('/api/publico')
+                    view=call('/api/publico',invited=not public_view)
                     if predicate(view):
                         return view
                     time.sleep(.15)
                 raise AssertionError('La actualización pública no apareció dentro del margen de prueba.')
 
-            snapshot=call('/api/publico')
+            snapshot=call('/api/publico',invited=not public_view)
             assert snapshot['matchCount']==145 and len(snapshot['teams'])==53
-            call('/api/publico',expect=401,invited=False)
+            if public_view:
+                assert b'Trofeu' in call('/',invited=False)
+                roster=call('/api/plantilla-publicada?team=u11-penya-independent',invited=False)
+                assert roster['players']==[{'shirt_number':97,'full_name':'Fixture visible'}],roster
+                call('/api/equipaciones?team=u11-penya-independent',invited=False)
+                for path in ('/api/organizacion/premios','/api/planificador/state','/api/plantillas/existing?team=u11-penya-independent','/sandbox/rest/v1/players'):
+                    call(path,expect=401,invited=False)
+                call('/api/planificador/score',{},expect=401,invited=False)
+            else:
+                call('/api/publico',expect=401,invited=False)
             captain='fixture-superadmin'
             template=call('/api/plantillas/template',token=captain)
             assert template.startswith(b'PK')
@@ -149,7 +165,7 @@ def main():
             crest={'team':team,'source':None,'revision':None,
                    'image':'data:image/png;base64,'+base64.b64encode(art.getvalue()).decode()}
             call('/api/escudos',crest,token='fixture-operator',expect=403)
-            cached=call('/api/publico')
+            cached=call('/api/publico',invited=not public_view)
             assert not next(t for t in cached['teams'] if t['id']==team).get('crest_url')
             saved=call('/api/escudos',crest,token=captain)
             current=wait_for_snapshot(lambda view: any(t['id']==team and
@@ -157,7 +173,10 @@ def main():
             badge=next(t for t in current['teams'] if t['id']==team)
             assert badge.get('crest_revision')==saved['revision'],'La caché sirvió un escudo anterior tras guardar.'
             assert call(badge['crest_url']).startswith(b'RIFF')
-            call(badge['crest_url'],expect=401,invited=False)
+            if public_view:
+                assert call(badge['crest_url'],invited=False).startswith(b'RIFF')
+            else:
+                call(badge['crest_url'],expect=401,invited=False)
             schedule={m['id']:(m['kickoff_at'],m['pitch_id']) for m in snapshot['matches']}
             members=[t['id'] for t in sorted(data['equipos'],key=lambda t:t['id']) if t['category_id']=='u9']
             group=[m for m in data['partidos'] if m['category_id']=='u9' and m['phase']=='group']
@@ -176,15 +195,21 @@ def main():
             assert [(semis[k]['home_team_id'],semis[k]['away_team_id']) for k in ('u9-sf1','u9-sf2')]==[
                 (members[0],members[3]),(members[1],members[2])]
             call('/api/planificador/score',write,token=captain,expect=409)
-            assert call('/api/publico')==snapshot
+            assert call('/api/publico',invited=not public_view)==snapshot
             assert {m['id']:(m['kickoff_at'],m['pitch_id']) for m in snapshot['matches']}==schedule
-            call('/api/publico',expect=401,invited=False)
+            if public_view:
+                call('/api/planificador/state',token=captain,expect=401,invited=False)
+                assert call('/api/publico',invited=False)==snapshot
+            else:
+                call('/api/publico',expect=401,invited=False)
     print(json.dumps({'partidos':145,'escrituras_de_grupo':len(group),'semifinales_actualizadas':2,
                       'actualizacion_acotada_cache':True,'revision_obsoleta_rechazada':True,
                       'plantilla_superadmin_zip':True,'vista_previa_excel_sintetico':True,
                       'plantilla_operador_403':True,'escudo_superadmin_y_cache':True,'escudo_operador_403':True,
-                      'sin_invitacion_401_con_cache_caliente':True,'auth':'simulada localmente'}))
+                      'sin_invitacion_401_con_cache_caliente':not public_view,
+                      'modo_publico_con_plantillas_y_escudos':public_view,'auth':'simulada localmente'}))
 
 
 if __name__=='__main__':
     main()
+

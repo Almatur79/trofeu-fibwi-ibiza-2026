@@ -46,6 +46,15 @@ def settings(env):
     return ref,origin,dsn,key,invitation.encode()
 
 
+def spectator_flags(env):
+    """An absent switch is always closed; reject unknown or inconsistent values."""
+    view=env.get('TROFEU_PUBLIC_VIEW','off')
+    squads=env.get('TROFEU_PUBLIC_SQUADS','off')
+    if view not in ('off','on') or squads not in ('off','on') or (squads=='on' and view!='on'):
+        raise ValueError('Configuración de apertura pública inválida.')
+    return (['-render-public-view'] if view=='on' else []) + (['-render-public-squads'] if squads=='on' else [])
+
+
 def signature(key,issued):
     return hmac.new(key,('trofeu-preprod:'+issued).encode(),hashlib.sha256).hexdigest()
 
@@ -102,6 +111,7 @@ class PrivateHandler(Handler):
 def main():
     print('Arranque: validando configuración', flush=True)
     ref,origin,dsn,key,invitation=settings(os.environ)
+    spectator=spectator_flags(os.environ)
     print('Arranque: configuración válida', flush=True)
     if not CA.is_file():
         raise ValueError('Falta el archivo secreto supabase-ca.crt.')
@@ -127,7 +137,7 @@ def main():
             gateway=subprocess.Popen(['/usr/local/bin/trofeu-gateway',
                 '-listen','0.0.0.0:'+str(int(os.getenv('PORT','10000'))),
                 '-backend',f'127.0.0.1:{app.server_port}',
-                '-render-private-host',urlsplit(origin).netloc],
+                '-render-private-host',urlsplit(origin).netloc]+spectator,
                 env={'PREPROD_INVITATION':invitation.decode()})
             while not stopped.wait(.25):
                 if gateway.poll() is not None:
@@ -161,6 +171,7 @@ if __name__=='__main__':
             ('timeout', 'tiempo de conexión agotado'),
             ('connection refused', 'conexión rechazada'),
             ('referencia supabase', 'referencia de pruebas inválida'),
+            ('configuración de apertura pública', 'configuración de apertura pública inválida'),
             ('session pooler', 'host del pooler inválido'),
             ('origen https', 'origen HTTPS inválido'),
             ('faltan credenciales', 'formato de credenciales inválido'),
@@ -171,3 +182,4 @@ if __name__=='__main__':
                 reason = label
                 break
         sys.exit('Preproducción no iniciada: ' + reason + ' (' + type(exc).__name__ + ')')
+

@@ -21,3 +21,16 @@ La candidata de preproducción privada es `5cca92c5bfc728c8b89821c14668be0804e53
 - **Seguimiento.** Registrar en cada incidencia hora de Ibiza y UTC, entorno, despliegue, ruta sin parámetros sensibles, código, latencia y responsable. Comparar los registros de Render con el resultado que recibe el navegador. Escalar de inmediato si una escritura no se confirma o si varias lecturas operativas consecutivas fallan.
 
 [Contingencia y conciliación](CONTINGENCIA.md) · [Paquete de emergencia](Paquete-emergencia.zip) · [Revisión de la candidata](CANDIDATA-2026-12-19.md)
+
+## Anexo de publicación oficial
+
+La versión probada usa un punto de entrada que **rechaza explícitamente el proyecto Supabase de producción**. El Dockerfile histórico de producción no copia `lib/` y sus instrucciones anteriores corresponden a un inventario histórico. Por tanto, ni cambiar la referencia del servicio privado ni utilizar la receta histórica constituye una ruta de publicación certificada.
+
+1. Tras autorización expresa, identificar el dominio y servicio oficiales separados. Verificar que el proyecto de producción puede activarse en el plan autorizado. Exportar las identidades de despliegue y los registros de migraciones sin guardar secretos; confirmar quién tiene acceso de restauración.
+2. Preparar en rama separada una receta de producción que conserve el código congelado, copie los recursos de `lib/` y use la pasarela HTTPS. Fijar el destino de Supabase de producción explícitamente, usar TLS verificado y el rol técnico mínimo. Mantener el servicio oficial detrás de control privado hasta superar las comprobaciones. No reutilizar las credenciales de preproducción.
+3. Confirmar con lectura autorizada el estado del esquema, los datos, las cuentas y las políticas del destino. Preparar el diferencial específico; abortar si ese diferencial propone eliminar o sobrescribir datos legítimos. Usar copia de seguridad cifrada y restauración probada en destino separado antes de migrar. Rechazar cualquier script antiguo pensado para 140 o 146 partidos.
+4. Desplegar la imagen fijada mientras el acceso público sigue cerrado. Verificar salud, los 145 partidos cotejados con el calendario aprobado, los 53 equipos, la privacidad de plantillas, los nueve campos, roles e identidad del proyecto. Probar como Dirección y operador con operaciones de solo lectura y validar que las consultas anónimas a rutas privadas son denegadas.
+5. Dirección aprueba la apertura. Habilitar únicamente la vista pública aprobada y publicar el enlace oficial. Confirmar desde una red externa calendario, resultados, Mi Trofeu, Quiz y denegación de premios privados. Registrar SHA, fecha, despliegue, destino, comprobaciones y responsable.
+6. Si falla salud, integridad o permisos, volver a cerrar el acceso y restaurar el despliegue anterior documentado. Separar la reversión de código de cualquier recuperación de datos. Con actas en curso, aplicar conciliación manual y no restaurar ni sobrescribir la base activa.
+
+Pendientes antes de poder ejecutar el procedimiento: validar la receta de producción, comprobar el dominio y el estado del proyecto oficial y obtener autorización. En esta fase solo se ha certificado el entorno privado.

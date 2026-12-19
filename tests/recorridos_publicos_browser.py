@@ -29,6 +29,10 @@ for match in {m['pitch_id']:m for m in snapshot['matches']}.values():
 def run(browser,engine):
     page=browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=engine=='Chromium')
     exceptions=[]
+    screenshots=os.environ.get('TROFEU_CAPTURAS')
+    def capture(name):
+        if screenshots:
+            page.screenshot(path=str(Path(screenshots)/f'trofeu-{engine.lower()}-{name}.png'))
     page.on('pageerror',lambda error:exceptions.append(str(error)))
     def route(handler):
         url=urlparse(handler.request.url)
@@ -60,6 +64,7 @@ def run(browser,engine):
     nav=page.locator('#nav > button')
     nav.nth(1).tap()
     expect(page.locator('.match-card')).to_have_count(145)
+    capture('calendario-movil')
     first_match=snapshot['matches'][0]
     page.locator('.match-selects select').nth(1).select_option(first_match['home_team_id'])
     cards=page.locator('.match-card')
@@ -89,6 +94,8 @@ def run(browser,engine):
                 overflow:[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right>innerWidth+2)
                     .slice(0,8).map(e => [e.tagName,e.id,e.getAttribute('class'),Math.round(e.getBoundingClientRect().right)])})''')
             assert geometry['document']<=geometry['viewport']+2,(lang,width,'standings',geometry)
+            if lang=='uz' and width==320:
+                capture('clasificacion-uz-320')
             nav.nth(3).tap()
             expect(page.locator('.team-card').first).to_be_visible()
             nav.nth(4).tap()
@@ -99,6 +106,7 @@ def run(browser,engine):
     nav.nth(4).tap()
     page.locator('.more-option').nth(2).tap()
     expect(page.locator('.venue-directory')).to_be_visible()
+    capture('instalaciones-escritorio')
     expect(page.locator('.venue-map-all')).to_have_attribute('href', 'https://maps.app.goo.gl/Mm9PNnyB1eFxcMzM6')
     nav.nth(4).tap()
     page.locator('.more-option').nth(5).tap()

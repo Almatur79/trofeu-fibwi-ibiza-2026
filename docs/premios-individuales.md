@@ -34,3 +34,11 @@ El ensayo del navegador utiliza jugadores ficticios. El ensayo HTTP usa el servi
 5. Cerrar sesión al terminar. En una pestaña privada de Safari se puede consultar el enlace de demostración, si está vigente, para confirmar que no aparece el panel de premios.
 
 La versión activa anterior se conserva como punto de restauración. Los cambios pendientes de audiencia geográfica, «Mi Trofeu» y el reto diario quedaron en `trabajo/pendientes-audiencia-inicio-quiz`; los premios se integraron sobre el contenido previamente activo.
+
+## Resultado de integración alojada
+
+- Render privado activo: `dep-dcj1nmbl550s73bdrksg`, SHA `fbdb8bab7fb25fffefc5a8e31f2939802da39880`. Reversión: `dep-dci1csm1egvs73e59dd0`.
+- Regresión del candidato: 124 pruebas JavaScript, 7 PostgreSQL/HTTP desechables, pasarela Go con detector de carreras y Chromium a 320, 390, 820 y 1440 px.
+- Supabase después del despliegue: 145 partidos, 53 equipos, 227 jugadores y 56 técnicos. Huellas de plantillas idénticas. Cero votos y ganadores. RLS activa y acceso directo denegado.
+- [Ensayo HTTPS 50451427285](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/50451427285): operador de campo autenticado, aislamiento de campos, informe denegado al operador y rutas denegadas sin invitación y en demostración. La única comprobación del ensayo sin completar corresponde a Dirección porque el secreto disponible pertenece a un operador.
+- Para completar la comprobación automatizada, añadir `TROFEU_PREMIOS_ADMIN_CODE` en el entorno protegido de GitHub `cuentas-preproduccion`, con un código personal de Administrador general. La invitación y el código del operador se reutilizan. Eliminar solo el secreto nuevo cuando concluya la comprobación. El ensayo no guarda votos ni confirma ganadores.

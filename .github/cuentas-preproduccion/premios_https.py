@@ -20,9 +20,10 @@ def main():
     print('::notice::HTTPS sin invitación: ambas rutas de premios denegadas.', flush=True)
     invitation = os.environ.pop('TROFEU_GATEWAY_TEST_INVITATION', '').strip()
     code = os.environ.pop('TROFEU_GATEWAY_TEST_CODE', '').strip()
+    admin_code = os.environ.pop('TROFEU_PREMIOS_ADMIN_CODE', '').strip()
     raw = os.environ.pop('TROFEU_PREPROD_145_TEST_INPUT', '')
     archive = os.environ.pop('TROFEU_PREPROD_145_GPG', '')
-    for secret in (invitation, code, raw, archive):
+    for secret in (invitation, code, admin_code, raw, archive):
         for line in secret.splitlines():
             mask(line)
     accounts = []
@@ -32,6 +33,8 @@ def main():
                     for role in ('admin','field_operator')]
     elif code:
         accounts = [{'code':code}]
+    if admin_code and not any(a.get('role')=='admin' for a in accounts):
+        accounts.append({'code':admin_code,'role':'admin'})
     require(invitation, 'La denegación sin invitación pasó. Falta la invitación para comprobar sesiones.')
     demo = demo_opener()
     token = hmac.new(invitation.encode(), CONTEXT.encode(), hashlib.sha256).hexdigest()

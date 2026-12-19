@@ -1,0 +1,1 @@
+Verificación de premios en el despliegue privado de Render

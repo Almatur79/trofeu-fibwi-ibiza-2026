@@ -24,3 +24,13 @@ Desde la raíz del repositorio:
 - Regresión del planificador, actas pendientes y plantillas: `node --test planner-core.test.cjs tests/roster*.test.mjs tests/acta-pendiente.test.mjs`.
 
 El ensayo del navegador utiliza jugadores ficticios. El ensayo HTTP usa el servidor real, roles de prueba y una base desechable. Falta validar físicamente Safari en iPhone y Android, y comprobar en HTTPS la nueva versión una vez desplegada.
+
+## Comprobación desde un iPhone
+
+1. Abrir la URL de preproducción en Safari y utilizar la invitación privada habitual.
+2. En **Más → Acceso organización**, iniciar sesión con el código de Administración general. Abrir **Premios individuales** y comprobar las seis categorías, los filtros y el resumen privado. Si todavía no hay partidos finalizados, el contador debe ser cero y los ganadores aparecer pendientes.
+3. Cerrar sesión desde organización. Volver a entrar con el código de un responsable de campo. Comprobar que solo aparecen partidos de su campo y que el formulario **Mejor jugador rival** queda reservado a partidos finalizados.
+4. Si hay un partido real finalizado, abrir su ficha y revisar ambas listas, con dorsal, nombre y solo jugadores del rival. Para una revisión visual, dejar los selectores vacíos y salir de la ficha. Guardar únicamente votos reales.
+5. Cerrar sesión al terminar. En una pestaña privada de Safari se puede consultar el enlace de demostración, si está vigente, para confirmar que no aparece el panel de premios.
+
+La versión activa anterior se conserva como punto de restauración. Los cambios pendientes de audiencia geográfica, «Mi Trofeu» y el reto diario quedaron en `trabajo/pendientes-audiencia-inicio-quiz`; los premios se integraron sobre el contenido previamente activo.

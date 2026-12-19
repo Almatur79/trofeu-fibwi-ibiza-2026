@@ -49,7 +49,7 @@ def run(browser,engine):
     page.goto('http://trofeu.test/')
     enter=page.locator('#tournament-welcome[open] .welcome-enter')
     if enter.count():enter.click()
-    quiz=page.locator('details').filter(has_text='Trofeu Quiz Challenge')
+    quiz=page.locator('.quiz-challenge')
     expect(quiz.locator('summary')).to_be_visible()
     assert not any(path.endswith('.json') for _,path in requests)
     status=page.locator('#connection-status')
@@ -94,13 +94,28 @@ def run(browser,engine):
         for width,height in ((320,700),(390,844),(820,1180),(844,390),(1440,900)):
             page.set_viewport_size({'width':width,'height':height})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), (engine,language,width)
-    for group in quiz.locator('fieldset').all():
-        group.locator('input').first.check()
+    progress=quiz.get_by_role('progressbar')
+    expect(progress).to_have_attribute('aria-valuenow','0')
+    bank=json.loads((ROOT/'lib/quiz/Trofeu_Quiz_Challenge_2026.json').read_text())
+    answers={question['id']:question['correctIndex'] for question in bank['questions']}
+    javascript_result=0
+    for index,group in enumerate(quiz.locator('fieldset').all(),1):
+        assert group.locator('.quiz-letter').all_text_contents() == list('ABCD')
+        first=group.locator('input').first
+        javascript_result += answers[first.get_attribute('name')] == 0
+        group.locator('.quiz-option').first.click()
+        expect(first).to_be_checked()
+        expect(progress).to_have_attribute('aria-valuenow',str(index))
     quiz.locator('button[type=submit]').click()
-    expect(quiz.locator('[role=status]')).to_contain_text('/ 5')
+    expect(quiz.locator('.quiz-score')).to_have_text(f'{javascript_result} / 5')
+    expect(quiz.locator('[data-feedback=correct]')).to_have_count(5)
+    expect(quiz.locator('[data-feedback=incorrect]')).to_have_count(5-javascript_result)
+    expect(quiz.locator('.quiz-result')).to_be_focused()
+    expect(quiz.locator('input:disabled')).to_have_count(20)
+    assert sum(path.endswith('Trofeu_Quiz_Challenge_2026.json') for _,path in requests)==1
     page.reload()
     quiz.locator('summary').click()
-    expect(quiz.locator('[role=status]')).to_contain_text('/ 5')
+    expect(quiz.locator('.quiz-score')).to_have_text(f'{javascript_result} / 5')
     assert all(method=='GET' or path=='/api/audiencia/visita' for method,path in requests)
     assert not errors,errors
     print(engine+': cinco idiomas, cinco tamaños, carga diferida, puntuación persistente y recuperación tras 429')

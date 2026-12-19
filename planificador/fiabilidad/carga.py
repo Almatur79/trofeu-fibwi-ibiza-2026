@@ -12,7 +12,8 @@ import time
 from urllib.request import urlopen
 
 
-async def burst(users,port,digest,validate=None, *, tls=None, spread=0):
+async def burst(users,port,digest,validate=None, *, tls=None, spread=0, host=None):
+    request_host=host or f'127.0.0.1:{port}'
     gate=asyncio.Event()
     entered=0
     peak=0
@@ -31,7 +32,7 @@ async def burst(users,port,digest,validate=None, *, tls=None, spread=0):
             async with asyncio.timeout(12):
                 reader,writer=await asyncio.open_connection('127.0.0.1',port,ssl=tls)
                 phase="send"
-                writer.write(f'GET /api/publico HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAccept-Encoding: gzip\r\nConnection: close\r\n\r\n'.encode())
+                writer.write(f'GET /api/publico HTTP/1.1\r\nHost: {request_host}\r\nAccept-Encoding: gzip\r\nConnection: close\r\n\r\n'.encode())
                 await writer.drain()
                 phase="headers"
                 headers=await reader.readuntil(b'\r\n\r\n')

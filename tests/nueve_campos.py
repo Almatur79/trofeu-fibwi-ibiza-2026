@@ -81,7 +81,13 @@ def run(database,verify_panel=False,official_inventory=None):
             db.execute("insert into public.user_roles(user_id,role) values (%s,'admin')",(actor,))
         db.execute('update trofeu_private.workspace set published=%s where id=1',(json.dumps(BASE['partidos']),))
 
-    class LocalAuth(Handler):
+    opening=os.environ.get('TROFEU_CERT_APERTURA_CARGA')=='1'
+    if opening:
+        from preproduccion.render.servicio import COOKIE, PrivateHandler, signature
+        host='fixture.onrender.com'
+        https_origin='https://'+host
+        invitation='synthetic-invitation-never-use-on-render'
+    class LocalAuth(PrivateHandler if opening else Handler):
         def supabase_auth(self,path,body=None,token=None):
             if path.startswith('/token') and body and body.get('password')==test_password:
                 actor=accounts.get(body.get('email'))
@@ -99,6 +105,8 @@ def run(database,verify_panel=False,official_inventory=None):
     dsn=f'postgresql://{login}:{password}@{local}'
     with App(('127.0.0.1',0),dsn,None,auth_url='http://127.0.0.1:1',integrated=True) as server:
         server.RequestHandlerClass=LocalAuth
+        if opening:
+            server.invitation=invitation.encode()
         thread=threading.Thread(target=server.serve_forever,daemon=True)
         thread.start()
         backend_origin=f'http://127.0.0.1:{server.server_port}'
@@ -113,6 +121,9 @@ def run(database,verify_panel=False,official_inventory=None):
 
         def call(path,actor=None,body=None,expect=200):
             headers={'Authorization':'Bearer '+actor} if actor else {}
+            if opening:
+                issued=str(int(time.time()))
+                headers.update(Host=host,Origin=https_origin,Cookie=f'{COOKIE}={issued}.{signature(invitation.encode(),issued)}')
             if body is not None:
                 headers['Content-Type']='application/json'
             request=Request((backend_origin if sustained and path=='/api/publico' else origin)+path,headers=headers,data=json.dumps(body).encode() if body is not None else None)
@@ -133,9 +144,13 @@ def run(database,verify_panel=False,official_inventory=None):
                 listener.bind(('127.0.0.1',0))
                 reader_port=listener.getsockname()[1]
             gateway_options=['-limit-snapshot-reads'] if sustained else ['-public-only']
+            if opening:
+                assert sustained
+                gateway_options=['-render-private-host',host,'-render-public-view']
             gateway=subprocess.Popen([os.environ['TROFEU_CERT_PASARELA'],'-listen',f'127.0.0.1:{reader_port}',
                                       '-backend',f'127.0.0.1:{server.server_port}',*gateway_options],
-                                     stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                                     stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                                     env={**os.environ,'PREPROD_INVITATION':invitation} if opening else None)
 
         def sign_in(actor):
             session=call('/sandbox/auth/v1/token',body={'email':actor+'@ensayo.test','password':test_password})
@@ -163,7 +178,7 @@ def run(database,verify_panel=False,official_inventory=None):
             if sustained:
                 assert gateway
                 origin=f'http://127.0.0.1:{reader_port}'
-                server.preview_origin=origin
+                server.preview_origin=https_origin if opening else origin
                 for _ in range(50):
                     try:
                         with socket.create_connection(('127.0.0.1',reader_port),timeout=.2):
@@ -227,7 +242,7 @@ def run(database,verify_panel=False,official_inventory=None):
                                 {m['id']:(m['kickoff_at'],m['pitch_id']) for m in snapshot['matches']}==schedule)
                         return validated[digest]
                     def reader_wave(count):
-                        return asyncio.run(burst(count,reader_port,None,validate,spread=arrival_window if sustained and count>1 else 0))
+                        return asyncio.run(burst(count,reader_port,None,validate,spread=arrival_window if sustained and count>1 else 0,host=host if opening else None))
                     def timed_event(actor):
                         began=time.monotonic()
                         try:
@@ -245,6 +260,7 @@ def run(database,verify_panel=False,official_inventory=None):
 
                     baseline=None
                     if sustained:
+                        wave_size=1500 if opening else 500
                         assert reader_wave(1)['resultados']=={'200':1}, 'La pasarela no pudo cargar la copia inicial.'
                         ready=threading.Event()
                         waves=[]
@@ -253,7 +269,7 @@ def run(database,verify_panel=False,official_inventory=None):
                             ready.set()
                             while time.monotonic()<deadline:
                                 began=time.monotonic()
-                                waves.append(reader_wave(500))
+                                waves.append(reader_wave(wave_size))
                                 time.sleep(max(0, .5-(time.monotonic()-began)))
                         with ThreadPoolExecutor(1) as readers:
                             load=readers.submit(sustained_readers)
@@ -271,8 +287,8 @@ def run(database,verify_panel=False,official_inventory=None):
                         codes=Counter()
                         for wave in waves:
                             codes.update(wave['resultados'])
-                        print(json.dumps({'duracion_minima_s':60,'lecturas':500*len(waves),
-                                          'lectores_por_tanda':500,'ventana_llegada_s':arrival_window,'http_lecturas':dict(codes),'escrituras_iniciales':len(first),
+                        print(json.dumps({'duracion_minima_s':60,'lecturas':wave_size*len(waves),
+                                          'lectores_por_tanda':wave_size,'ventana_llegada_s':arrival_window,'http_lecturas':dict(codes),'escrituras_iniciales':len(first),
                                           'reenvios_idempotentes_durante_carga':len(replay),
                                           'verificaciones_posteriores':len(baseline),
                                           'acta_max_ms':max(ms for _,ms,_ in first+replay)}),flush=True)

@@ -39,13 +39,28 @@ def main():
         rb'window\.TROFEU_INTEGRATED=true;window\.TROFEU_PERSONAL_LOGIN=(?:true|false);'
         rb'window\.TROFEU_PERSONAL_LOGIN_TRIAL=(?:true|false);</script><script nonce="\1">',
         b'<script>',actual,count=1)
-    require(count==1 and actual==expected.encode(),'El HTML HTTPS difiere de la candidata del repositorio.')
+    expected_bytes=expected.encode()
+    same_html=count==1 and actual==expected_bytes
+    if not same_html:
+        offset=next((i for i,(left,right) in enumerate(zip(actual,expected_bytes)) if left!=right),
+                    min(len(actual),len(expected_bytes)))
+        markers=('actaTimeoutMs=30000','Calendario y marcador aún no disponibles','nav-standings')
+        print(f'HTML esperado={len(expected_bytes)} recibido={len(actual)} normalizaciones={count} primer byte distinto={offset}',flush=True)
+        print('Marcadores de candidata: '+str([marker.encode() in actual for marker in markers]),flush=True)
+        print('Indicadores de capas externas: '+str({
+            name:needle in actual for name,needle in (
+                ('cloudflare',b'/cdn-cgi/'),('render',b'render.com'),('demo',b'TROFEU_DEMO'),
+                ('bypass',b'TROFEU_PREVIEW'),('doctype',b'<!doctype html>'),
+            )}),flush=True)
     for path in ('lib/premios.mjs','lib/acta-pendiente.mjs','lib/quiz/quiz-ui.mjs'):
         with observer.open(RENDER+'/'+path,timeout=25) as response:
             require(response.read(400_001)==Path(path).read_bytes(),'El módulo HTTPS difiere de la candidata.')
-    print('HTML y tres módulos verificados byte a byte; SHA-256 HTML: '+hashlib.sha256(actual).hexdigest(),flush=True)
+    print('Tres módulos HTTPS verificados byte a byte.',flush=True)
+    if same_html:
+        print('HTML verificado byte a byte; SHA-256 normalizado: '+hashlib.sha256(actual).hexdigest(),flush=True)
     os.environ['TROFEU_GATEWAY_TEST_INVITATION']=invitation
     verify_snapshot()
+    require(same_html,'El HTML HTTPS difiere de la candidata del repositorio.')
 
 
 if __name__=='__main__':

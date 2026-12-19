@@ -1,4 +1,4 @@
-name: Certificación HTTPS de la candidata desplegada
+name: Certificación HTTPS de la candidata desplegada y su inventario
 on:
   push:
     branches: [trabajo/certificacion-interna]

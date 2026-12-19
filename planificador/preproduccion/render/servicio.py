@@ -52,7 +52,14 @@ def spectator_flags(env):
     squads=env.get('TROFEU_PUBLIC_SQUADS','off')
     if view not in ('off','on') or squads not in ('off','on') or (squads=='on' and view!='on'):
         raise ValueError('Configuración de apertura pública inválida.')
-    return (['-render-public-view'] if view=='on' else []) + (['-render-public-squads'] if squads=='on' else [])
+    deadline=env.get('TROFEU_PUBLIC_UNTIL','')
+    if view=='off':
+        if deadline:
+            raise ValueError('Configuración de apertura pública inválida.')
+        return []
+    if not deadline:
+        raise ValueError('Configuración de apertura pública inválida: falta la fecha de cierre.')
+    return ['-render-public-view','-render-public-until',deadline] + (['-render-public-squads'] if squads=='on' else [])
 
 
 def signature(key,issued):

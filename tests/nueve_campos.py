@@ -146,7 +146,8 @@ def run(database,verify_panel=False,official_inventory=None):
             gateway_options=['-limit-snapshot-reads'] if sustained else ['-public-only']
             if opening:
                 assert sustained
-                gateway_options=['-render-private-host',host,'-render-public-view']
+                gateway_options=['-render-private-host',host,'-render-public-view','-render-public-until',
+                    time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()+600))]
             gateway=subprocess.Popen([os.environ['TROFEU_CERT_PASARELA'],'-listen',f'127.0.0.1:{reader_port}',
                                       '-backend',f'127.0.0.1:{server.server_port}',*gateway_options],
                                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,

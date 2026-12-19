@@ -26,7 +26,17 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: |
-          python3 -m pip install playwright==1.51.0
-          python3 -m playwright install --with-deps webkit
-          TROFEU_BROWSER=webkit python3 tests/quiz-integracion-browser.py
+      - name: Preparar WebKit aislado
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/quiz-webkit"
+          py="$RUNNER_TEMP/quiz-webkit/bin/python"
+          "$py" -m pip install playwright==1.51.0 > "$RUNNER_TEMP/quiz-pip.log" 2>&1 ||
+            { tail -12 "$RUNNER_TEMP/quiz-pip.log" | sed 's/^/::error::/'; exit 1; }
+          "$py" -m playwright install --with-deps webkit > "$RUNNER_TEMP/quiz-install.log" 2>&1 ||
+            { tail -12 "$RUNNER_TEMP/quiz-install.log" | sed 's/^/::error::/'; exit 1; }
+      - name: Cinco idiomas y formatos con WebKit
+        run: |
+          TROFEU_BROWSER=webkit "$RUNNER_TEMP/quiz-webkit/bin/python" tests/quiz-integracion-browser.py > "$RUNNER_TEMP/quiz-test.log" 2>&1 ||
+            { tail -15 "$RUNNER_TEMP/quiz-test.log" | sed 's/^/::error::/'; exit 1; }
+          sed 's/^/::notice::/' "$RUNNER_TEMP/quiz-test.log"

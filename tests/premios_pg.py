@@ -80,7 +80,8 @@ class AwardsHttpTest(unittest.TestCase):
         dsn = os.environ['TROFEU_TEST_AWARDS_DSN'].replace('://postgres@', '://trofeu_worker@')
         app = App(('127.0.0.1',0), dsn, None, integrated=True)
         for token,(number,role) in {'operator':(10,'field_operator'),'admin':(11,'admin'),
-            'communication':(12,'communication'),'competition':(13,'competition')}.items():
+            'communication':(12,'communication'),'competition':(13,'competition'),
+            'superadmin':(14,'superadmin'),'advertising':(15,'advertising')}.items():
             app.sessions[token] = {'id':uid(number),'role':role,'expires':time.monotonic()+60}
         thread = threading.Thread(target=app.serve_forever)
         thread.start()
@@ -101,7 +102,12 @@ class AwardsHttpTest(unittest.TestCase):
 
         self.assertEqual(401,request('premios')[0])
         self.assertEqual(403,request('premios','operator')[0])
-        self.assertEqual(403,request('premios','communication')[0])
+        for role in ('communication','advertising'):
+            self.assertEqual(403,request('premios',role)[0])
+            self.assertEqual(403,request('voto-rival?match=one',role)[0])
+            self.assertEqual(403,request('voto-rival',role,{'match':'one','votes':{'a':uid(2)}})[0])
+        self.assertEqual(200,request('premios','superadmin')[0])
+        self.assertEqual(200,request('voto-rival?match=other','superadmin')[0])
         self.assertEqual(403,request('voto-rival?match=other','operator')[0])
         self.assertEqual(200,request('voto-rival?match=one','operator')[0])
         self.assertEqual(403,request('voto-rival','operator',{'match':'other','votes':{'a':uid(2)}})[0])
@@ -110,6 +116,8 @@ class AwardsHttpTest(unittest.TestCase):
         self.assertEqual(403,request('premios','competition',{'category':'u9','player':uid(2)})[0])
         self.assertEqual(200,request('premios','admin',{'category':'u9','player':uid(2)})[0])
         self.assertEqual(uid(2),request('premios','admin')[1]['confirmed']['u9']['player_id'])
+        self.assertEqual(200,request('premios','superadmin',{'category':'u9','player':uid(1)})[0])
+        self.assertEqual(uid(1),request('premios','superadmin')[1]['confirmed']['u9']['player_id'])
         with psycopg.connect(os.environ['TROFEU_TEST_AWARDS_DSN']) as cleanup:
             cleanup.execute('delete from trofeu_awards.winners')
             cleanup.execute('delete from trofeu_awards.votes')

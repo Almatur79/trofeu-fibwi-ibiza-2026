@@ -42,7 +42,7 @@ insert into public.matches values
  ('other','u9','a','b','finished','kiko2','Campo 2','2026-12-29 12:00+01'),
  ('scheduled','u9','a','b','scheduled','kiko1','Campo 1',null),
  ('cancelled','u9','a','b','cancelled','kiko1','Campo 1',null);
-insert into public.user_roles values ('00000000-0000-0000-0000-00000000000a','field_operator'),('00000000-0000-0000-0000-00000000000b','admin'),('00000000-0000-0000-0000-00000000000c','communication'),('00000000-0000-0000-0000-00000000000d','competition');
+insert into public.user_roles values ('00000000-0000-0000-0000-00000000000a','field_operator'),('00000000-0000-0000-0000-00000000000b','admin'),('00000000-0000-0000-0000-00000000000c','communication'),('00000000-0000-0000-0000-00000000000d','competition'),('00000000-0000-0000-0000-00000000000e','superadmin'),('00000000-0000-0000-0000-00000000000f','advertising');
 insert into public.field_assignments values ('00000000-0000-0000-0000-00000000000a','kiko1');
 SQL
 psql -v ON_ERROR_STOP=1 -d premios_test -f fixes/premios_individuales.sql >/dev/null

@@ -597,6 +597,7 @@ const area=el('div','');adminBox.append(area);
 
 let session=null;const authBase=endpoint.replace('/rest/v1/','/auth/v1/');
 async function request(url,method='GET',body,token,signal){let headers={apikey:apiKey,'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;let r=await fetch(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal});if(!r.ok){let err=await r.json().catch(()=>({}));const failure=Error(err.message||'HTTP '+r.status);failure.status=r.status;throw failure}let raw=await r.text();return raw?JSON.parse(raw):null}
+const actaTimeoutMs=30000;
 const pendingActa=new Map();
 let refreshPendingActa=()=>{};
 async function saveActa(url,body,key,token){
@@ -610,7 +611,7 @@ async function saveActa(url,body,key,token){
   const {saveEvent}=await import('/lib/acta-pendiente.mjs');
   try{
    const result=await saveEvent({storage:localStorage,actor,url:new URL(url,location.href).pathname,
-    body,key,send:(path,payload)=>request(path,'POST',payload,token,networkDeadline(20000)),uuid:()=>crypto.randomUUID(),legacyId:saved,onQueued:()=>refreshPendingActa(2)});
+    body,key,send:(path,payload)=>request(path,'POST',payload,token,networkDeadline(actaTimeoutMs)),uuid:()=>crypto.randomUUID(),legacyId:saved,onQueued:()=>refreshPendingActa(2)});
    if(saved)try{sessionStorage.removeItem(cacheKey)}catch{}
    refreshPendingActa(4);
    return result;
@@ -687,7 +688,7 @@ async function mountPendingActa(current){
   if(!ready()||active||expired||!navigator.onLine)return;
   active=true;last=actaText(3);renderPending();
   try{
-   await retryEvent(localStorage,row,(url,body)=>request(url,'POST',body,current.access_token,networkDeadline(20000)));
+   await retryEvent(localStorage,row,(url,body)=>request(url,'POST',body,current.access_token,networkDeadline(actaTimeoutMs)));
    failures=0;last=actaText(4);
   }catch(error){
    if(error.status===401){expired=true;last=actaText(7);}

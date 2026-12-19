@@ -56,3 +56,15 @@ test('dos reintentos locales simultáneos comparten la misma petición',async()=
   [{id:'mismo-id'},{id:'mismo-id'}]);
  assert.equal(calls,1);
 });
+
+test('un acta a la espera de respuesta permanece pendiente hasta la confirmación',async()=>{
+ const storage=memory();
+ let acknowledge;
+ const response=new Promise(resolve=>{acknowledge=resolve;});
+ const operation=saveEvent({storage,actor:'campo',url,body,key:'p_request_id',
+  uuid:()=>'confirmacion-lenta',send:()=>response});
+ assert.equal(pendingEvents(storage,'campo')[0].id,'confirmacion-lenta');
+ acknowledge({id:'confirmacion-lenta'});
+ assert.deepEqual(await operation,{id:'confirmacion-lenta'});
+ assert.deepEqual(pendingEvents(storage,'campo'),[]);
+});

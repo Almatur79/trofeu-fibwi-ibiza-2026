@@ -47,7 +47,8 @@ def external():
             or os.getenv('TROFEU_PUBLIC_VIEW') != 'off'
             or os.getenv('TROFEU_PUBLIC_SQUADS') != 'off'):
         raise SystemExit('Ensayo HTTPS: contexto de aislamiento incorrecto.')
-    threading.Thread(target=external_benchmark, daemon=True).start()
+    if os.getenv('TROFEU_ENSAYO_GENERADOR','1')=='1':
+        threading.Thread(target=external_benchmark, daemon=True).start()
     # Keep the private application as the container entry point.
     from importlib.util import module_from_spec, spec_from_file_location
     spec = spec_from_file_location('trofeu_render_trial', 'planificador/preproduccion/render/servicio.py')

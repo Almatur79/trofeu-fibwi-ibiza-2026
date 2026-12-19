@@ -1,0 +1,30 @@
+name: Regresión aislada de apertura pública
+on:
+  push:
+    branches: [trabajo/apertura-publica-controlada]
+    paths:
+      - 'planificador/fiabilidad/gateway/**'
+      - 'planificador/preproduccion/render/servicio.py'
+      - 'planificador/preproduccion/render/public_config_test.py'
+      - '.github/workflows/verificar-apertura-publica.yml'
+permissions:
+  contents: read
+jobs:
+  politica:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Validar interruptores cerrados por defecto
+        run: |
+          python3 -m py_compile planificador/preproduccion/render/servicio.py
+          python3 planificador/preproduccion/render/public_config_test.py -v
+      - name: Regresión de pasarela y aislamiento
+        working-directory: planificador/fiabilidad/gateway
+        env:
+          GO111MODULE: 'off'
+        run: |
+          go version
+          go test -race -count=1 -v

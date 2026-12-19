@@ -181,6 +181,30 @@ func allowsGzip(header string) bool {
 	return false
 }
 
+// Only cold readers wait. They share the in-flight refresh without contacting
+// the backend or using the capacity reserved for the organization.
+func (f *feed) waitForColdSnapshot(ctx context.Context) *snapshot {
+ ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+ defer cancel()
+ ticker := time.NewTicker(20*time.Millisecond)
+ defer ticker.Stop()
+ for {
+  if data := f.saved.Load(); data != nil {
+   return data
+  }
+  if f.mu.TryLock() {
+   data := f.saved.Load()
+   f.mu.Unlock()
+   return data
+  }
+  select {
+  case <-ctx.Done():
+   return nil
+  case <-ticker.C:
+  }
+ }
+}
+
 func (f *feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if f.previewHost != "" && !f.privateAccess(r, time.Now()) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -216,9 +240,11 @@ func (f *feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					_, _ = f.refresh(request)
 				}(r.Clone(context.Background()))
 			}
+		} else if data == nil {
+			data = f.waitForColdSnapshot(r.Context())
 		}
 	}
-	if data == nil || now.Sub(data.created) >= maxSnapshotAge {
+	if data == nil || time.Since(data.created) >= maxSnapshotAge {
 		w.Header().Set("Retry-After", "5")
 		w.Header().Set("Cache-Control", "no-store")
 		http.Error(w, "Calendario temporalmente no disponible", http.StatusServiceUnavailable)

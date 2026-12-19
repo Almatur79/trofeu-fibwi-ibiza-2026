@@ -1,8 +1,10 @@
 """Read-only HTTPS checks for awards. No ballot or result writes."""
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import hmac
 import os
 import sys
+from time import monotonic
 from urllib.parse import urlencode
 from urllib.request import build_opener
 
@@ -48,6 +50,16 @@ def main():
         print('La invitación de demostración no está disponible en esta ejecución.', flush=True)
     probe = session(invitation)
     http(probe, RENDER, report, status=401, stage='Invitado sin sesión')
+    for concurrency in (1, 2, 4):
+        readers = [session(invitation) for _ in range(concurrency)]
+        def read(reader):
+            begin = monotonic()
+            data = http(reader, RENDER, '/api/publico', stage='Calendario concurrente')
+            require(data['matchCount']==145 and len(data['teams'])==53, 'Inventario inesperado bajo concurrencia.')
+            return round((monotonic()-begin)*1000)
+        with ThreadPoolExecutor(max_workers=concurrency) as executor:
+            durations = list(executor.map(read, readers))
+        print(f'::notice::Preproducción HTTPS: {concurrency}/{concurrency} lecturas de calendario al primer intento, máximo {max(durations)} ms.', flush=True)
     catalogue = http(probe, RENDER, '/api/publico', stage='Inventario HTTPS')
     require(catalogue['matchCount']==145 and len(catalogue['teams'])==53, 'Inventario inesperado.')
     verified = set()

@@ -273,3 +273,35 @@ func TestSnapshotETagAvoidsTransferringUnchangedBody(t *testing.T) {
 		t.Fatal("unchanged snapshot transferred a body or lost its age")
 	}
 }
+
+func TestColdReadersShareOneRefresh(t *testing.T) {
+ started, release := make(chan struct{}), make(chan struct{})
+ var calls atomic.Int32
+ backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+  if calls.Add(1)==1 {close(started)}
+  <-release
+  fmt.Fprint(w, `{"matchCount":1,"matches":[{"id":"test"}]}`)
+ }))
+ defer backend.Close()
+ f := &feed{origin:backend.URL,client:backend.Client()}
+ hits := make(chan int, 2)
+ get := func() {
+  w := httptest.NewRecorder()
+  f.ServeHTTP(w,httptest.NewRequest(http.MethodGet,"/api/publico",nil))
+  hits <- w.Code
+ }
+ go get()
+ <-started
+ go get()
+ select {
+ case status:=<-hits:
+  close(release)
+  t.Fatalf("cold reader did not wait for the in-flight request: %d",status)
+ case <-time.After(100*time.Millisecond):
+  close(release)
+ }
+ for i:=0;i<2;i++ {
+  if status:=<-hits;status!=200 {t.Errorf("status=%d",status)}
+ }
+ if calls.Load()!=1 {t.Errorf("backend calls=%d",calls.Load())}
+}

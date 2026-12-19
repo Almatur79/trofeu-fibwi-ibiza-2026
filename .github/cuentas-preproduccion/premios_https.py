@@ -1,0 +1,78 @@
+"""Read-only HTTPS checks for awards. No ballot or result writes."""
+import os
+import sys
+from urllib.parse import urlencode
+from urllib.request import build_opener
+
+from aprovisionar import CheckFailed, NoRedirect, PROFILE, RENDER, http, mask, require
+from certificar import close, session
+from verificar_145 import encrypted_config, mask_strings
+
+
+def main():
+    report = '/api/organizacion/premios'
+    ballot = '/api/organizacion/voto-rival'
+    for path in (report, ballot):
+        http(build_opener(NoRedirect()), RENDER, path, status=401, stage='Premios sin invitación')
+    invitation = os.environ.pop('TROFEU_GATEWAY_TEST_INVITATION', '').strip()
+    code = os.environ.pop('TROFEU_GATEWAY_TEST_CODE', '').strip()
+    raw = os.environ.pop('TROFEU_PREPROD_145_TEST_INPUT', '')
+    archive = os.environ.pop('TROFEU_PREPROD_145_GPG', '')
+    for secret in (invitation, code, raw, archive):
+        for line in secret.splitlines():
+            mask(line)
+    accounts = []
+    if raw and archive:
+        invitation, all_accounts = encrypted_config(raw, archive)
+        accounts = [next(a for a in all_accounts if a['role'] == role)
+                    for role in ('admin','field_operator')]
+    elif code:
+        accounts = [{'code':code}]
+    require(invitation, 'La denegación sin invitación pasó. Falta la invitación para comprobar sesiones.')
+    probe = session(invitation)
+    http(probe, RENDER, report, status=401, stage='Invitado sin sesión')
+    catalogue = http(probe, RENDER, '/api/publico', stage='Inventario HTTPS')
+    require(catalogue['matchCount']==145 and len(catalogue['teams'])==53, 'Inventario inesperado.')
+    verified = set()
+    for account in accounts:
+        opener = session(invitation)
+        auth = http(opener, RENDER, '/sandbox/auth/v1/token', headers={'Origin':RENDER},
+                    value={'code':account['code']}, stage='Sesión de ensayo')
+        mask_strings(auth)
+        credentials = {'Authorization':'Bearer '+auth['access_token'],'Origin':RENDER}
+        try:
+            roles = http(opener, RENDER, PROFILE, headers=credentials, stage='Perfil')
+            require(len(roles)==1 and roles[0]['user_id']==auth['user']['id'], 'Identidad incoherente.')
+            role = roles[0]['role']
+            require(role==account.get('role',role), 'Rol inesperado.')
+            def match_path(match):
+                return ballot+'?'+urlencode({'match':match['id']})
+            if role == 'admin':
+                value = http(opener, RENDER, report, headers=credentials, stage='Informe de Dirección')
+                require(len(value['rankings'])==6, 'Deben existir seis clasificaciones.')
+                http(opener, RENDER, match_path(catalogue['matches'][0]), headers=credentials, stage='Ficha desde Dirección')
+            elif role == 'field_operator':
+                fields = {a['pitch_id'] for a in http(opener, RENDER, '/sandbox/rest/v1/field_assignments',
+                                                       headers=credentials, stage='Asignación')}
+                require(len(fields)==1, 'Asignación inesperada.')
+                own = next(m for m in catalogue['matches'] if m['pitch_id'] in fields)
+                other = next(m for m in catalogue['matches'] if m['pitch_id'] not in fields)
+                http(opener, RENDER, match_path(own), headers=credentials, stage='Ficha asignada')
+                http(opener, RENDER, match_path(other), headers=credentials, status=403, stage='Ficha ajena')
+                http(opener, RENDER, report, headers=credentials, status=403, stage='Informe denegado')
+            else:
+                raise CheckFailed('El ensayo requiere operador o Dirección.')
+            verified.add(role)
+            print('HTTPS verificado para '+role, flush=True)
+        finally:
+            close(opener, credentials)
+    require(verified=={'admin','field_operator'}, 'Falta verificar al menos uno de Dirección y responsable de campo.')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except CheckFailed as exc:
+        sys.exit(str(exc))
+    except Exception as exc:
+        sys.exit('Fallo interno en el ensayo HTTPS: '+type(exc).__name__)

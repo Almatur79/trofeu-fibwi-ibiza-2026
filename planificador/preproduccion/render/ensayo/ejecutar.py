@@ -49,8 +49,19 @@ def external():
         raise SystemExit('Ensayo HTTPS: contexto de aislamiento incorrecto.')
     threading.Thread(target=external_benchmark, daemon=True).start()
     # Keep the private application as the container entry point.
-    from runpy import run_path
-    run_path('planificador/preproduccion/render/servicio.py', run_name='__main__')
+    from importlib.util import module_from_spec, spec_from_file_location
+    spec = spec_from_file_location('trofeu_render_trial', 'planificador/preproduccion/render/servicio.py')
+    service = module_from_spec(spec)
+    spec.loader.exec_module(service)
+    # Render mounts /etc/secrets at runtime. Use the public CA shipped in this image.
+    service.CA = Path(__file__).with_name('supabase-root-2021.crt').resolve()
+    try:
+        service.main()
+    except Exception as exc:
+        known = ('certificate verify failed','password authentication failed',
+                 'tenant or user not found','connection refused','timeout')
+        diagnostic = next((item for item in known if item in str(exc).lower()),'sin diagnóstico público')
+        raise SystemExit(f'Arranque del ensayo fallido: {type(exc).__name__} ({diagnostic})') from None
 
 
 def external_benchmark():

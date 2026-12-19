@@ -17,7 +17,7 @@ Rama autorizada `trabajo/certificacion-interna`; aplicación activa `45d7e799b69
 | Dorsales duplicados dentro del equipo | 0 |
 | Coincidencias de nombre mostrado entre jugador y técnico del mismo equipo | 3 (revisar fuente; no implica duplicado de identidad) |
 
-Las huellas completas de equipos, partidos y roles coinciden con el cotejo anterior a la importación. Los recuentos de escudos y camisetas verifican existencia en base de datos, no la calidad visual de cada imagen. La visualización de plantillas se confirmó en HTTPS de escritorio y el organizador confirmó en un iPhone real; el último ajuste del rótulo técnico se verificó en HTTPS de escritorio. 
+Las huellas completas de equipos, partidos y roles coinciden con el cotejo anterior a la importación. Los recuentos de escudos y camisetas verifican existencia en base de datos, no la calidad visual de cada imagen. La visualización de plantillas se confirmó en HTTPS de escritorio y el organizador confirmó en un iPhone real; el último ajuste del rótulo técnico se verificó en HTTPS de escritorio.
 
 ## Cobertura de plantillas
 

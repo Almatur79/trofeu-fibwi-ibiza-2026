@@ -1,4 +1,6 @@
 """Read-only HTTPS checks for awards. No ballot or result writes."""
+import hashlib
+import hmac
 import os
 import sys
 from urllib.parse import urlencode
@@ -6,6 +8,7 @@ from urllib.request import build_opener
 
 from aprovisionar import CheckFailed, NoRedirect, PROFILE, RENDER, http, mask, require
 from certificar import close, session
+from demo_smoke import CONTEXT, get as demo_get, opener as demo_opener
 from verificar_145 import encrypted_config, mask_strings
 
 
@@ -14,6 +17,7 @@ def main():
     ballot = '/api/organizacion/voto-rival'
     for path in (report, ballot):
         http(build_opener(NoRedirect()), RENDER, path, status=401, stage='Premios sin invitación')
+    print('HTTPS sin invitación: ambas rutas de premios denegadas.', flush=True)
     invitation = os.environ.pop('TROFEU_GATEWAY_TEST_INVITATION', '').strip()
     code = os.environ.pop('TROFEU_GATEWAY_TEST_CODE', '').strip()
     raw = os.environ.pop('TROFEU_PREPROD_145_TEST_INPUT', '')
@@ -29,6 +33,16 @@ def main():
     elif code:
         accounts = [{'code':code}]
     require(invitation, 'La denegación sin invitación pasó. Falta la invitación para comprobar sesiones.')
+    demo = demo_opener()
+    token = hmac.new(invitation.encode(), CONTEXT.encode(), hashlib.sha256).hexdigest()
+    mask(token)
+    if demo_get(demo, '/demostracion/'+token)[0]==200:
+        require(demo_get(demo, '/api/publico')[0]==200, 'Demostración sin calendario.')
+        for path in (report, ballot):
+            require(demo_get(demo, path)[0]==403, 'La demostración debe denegar premios.')
+        print('HTTPS de demostración: premios denegados.', flush=True)
+    else:
+        print('La invitación de demostración no está disponible en esta ejecución.', flush=True)
     probe = session(invitation)
     http(probe, RENDER, report, status=401, stage='Invitado sin sesión')
     catalogue = http(probe, RENDER, '/api/publico', stage='Inventario HTTPS')

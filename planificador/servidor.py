@@ -286,7 +286,8 @@ class Handler(BaseHTTPRequestHandler):
         if name:
             self.send_header('Content-Disposition',f'attachment; filename="{name}"')
         self.end_headers()
-        self.wfile.write(data)
+        if self.command!='HEAD':
+            self.wfile.write(data)
 
     def json(self,data,status=200):
         self.send(status,json.dumps(data,ensure_ascii=False).encode())

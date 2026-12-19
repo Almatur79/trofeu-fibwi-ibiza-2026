@@ -67,6 +67,12 @@ def valid_session(key,value,now):
 
 
 class PrivateHandler(Handler):
+    def do_HEAD(self):
+        if urlsplit(self.path).path in ('/', '/healthz'):
+            self.respond('GET')
+        else:
+            self.send(405,b'', 'text/plain; charset=utf-8')
+
     def dispatch(self,method):
         path=urlsplit(self.path).path
         if method=='GET' and path=='/healthz':

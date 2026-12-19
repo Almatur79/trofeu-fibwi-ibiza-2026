@@ -24,6 +24,7 @@ insert into public.pitches(id,venue_id,name,formats) values
  ('kiko1','kiko','Kiko Serra 1','{7,8}'),('kiko2','kiko','Kiko Serra 2','{7,8}');
 delete from public.matches;
 delete from public.teams;
+update trofeu_private.workspace set published=draft where id=1;
 """)
     for table, rows in [('teams',teams),('matches',matches)]:
         keys = ','.join(rows[0])

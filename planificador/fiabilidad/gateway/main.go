@@ -348,11 +348,17 @@ type publicAccess struct {
 func (a publicAccess) middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		now := a.now()
+		// Platform readiness checks can use a local Host. This endpoint returns
+		// only health, never tournament data or an invitation.
+		if r.Method == http.MethodGet && r.URL.Path == "/healthz" {
+			next.ServeHTTP(w, r)
+			return
+		}
 		if r.Host != a.private.previewHost {
 			http.Error(w, "Origen inválido", http.StatusForbidden)
 			return
 		}
-		if a.private.privateAccess(r, now) || r.URL.Path == "/acceso" || (r.Method == http.MethodGet && r.URL.Path == "/healthz") {
+		if a.private.privateAccess(r, now) || r.URL.Path == "/acceso" {
 			next.ServeHTTP(w, r)
 			return
 		}

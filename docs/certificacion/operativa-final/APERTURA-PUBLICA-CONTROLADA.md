@@ -24,3 +24,5 @@ El personal de organización empieza por `/acceso` con su invitación, y despué
 5. Dirección autoriza expresamente la publicación y, por separado, qué registros de plantilla podrán ser visibles; preparar la ventana de apertura y el punto de restauración. Mantener el servicio cerrado si falta una comprobación. Tras una apertura autorizada, repetir el control anónimo y operativo desde una red externa.
 
 Las pruebas unitarias no certifican la capacidad externa ni los permisos reales de la base alojada. En particular, queda pendiente la simulación HTTPS de escrituras bajo saturación. Este cambio no activa la web ni configura su alojamiento.
+
+La regresión aislada incluye el simulacro PostgreSQL existente dos veces dentro de un contenedor cerrado a red externa, con un clúster nuevo en cada ejecución: por defecto y con apertura explícita sobre registros sintéticos. Coteja la visibilidad de la plantilla publicada, el escudo, el rechazo a operaciones anónimas y la actualización de los resultados tras las escrituras autenticadas. No mide la conexión TLS externa de Render.

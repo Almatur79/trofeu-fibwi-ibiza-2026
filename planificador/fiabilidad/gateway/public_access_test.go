@@ -87,6 +87,8 @@ func TestOfficialSpectatorPolicy(t *testing.T) {
 	wrong := httptest.NewRequest("GET", "https://other.onrender.com/api/publico", nil)
 	w := httptest.NewRecorder(); route.ServeHTTP(w, wrong)
 	if w.Code != 403 { t.Fatal("wrong host accepted") }
+	w = httptest.NewRecorder(); route.ServeHTTP(w, httptest.NewRequest("GET", "http://127.0.0.1:10000/healthz", nil))
+	if w.Code != 200 { t.Fatal("platform health probe rejected") }
 	access.publishedSquads = true
 	route = access.middleware(mux)
 	if out := hit(route, "GET", "/api/plantilla-publicada?team=team", "", nil); out.Code != 200 || !strings.Contains(out.Body.String(), "fixture approved") { t.Fatal("authorized published roster route not forwarded") }

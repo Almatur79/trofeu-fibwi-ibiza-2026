@@ -15,5 +15,6 @@ RUN python -c "from pathlib import Path; import re; p=Path('index.html'); s=p.re
 COPY planificacion/ planificacion/
 COPY planificador/ planificador/
 COPY --from=gateway /trofeu-gateway /usr/local/bin/trofeu-gateway
+RUN chmod -R a+rX /app
 USER 65534:65534
 ENTRYPOINT ["python","-u","planificador/produccion/render/servicio.py"]

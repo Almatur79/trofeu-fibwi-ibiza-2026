@@ -17,4 +17,4 @@
 
 La preparación queda bloqueada para despliegue real hasta disponer del proyecto activo, origen oficial, CA de ejecución, cuenta técnica y diferencial alojado. No se realizaron migraciones, no se consumieron recursos Render nuevos y no se modificó la candidata.
 
-Imagen de producción construida localmente con CA de compilación y verificación TLS activa. Huella local `sha256:fb6fd9231d09d4ce38578470e4c67c7a4ee810d65f7f9926c883378adee38924`. El contenedor rechazó el arranque sin configuración. Se comprobaron los módulos de Quiz y Premios y la eliminación de endpoints directos de Supabase del HTML servido por la imagen.
+La imagen de producción se construyó localmente con la CA del proxy como secreto de BuildKit. El primer arranque reveló permisos de archivo insuficientes para el usuario sin privilegios. Se corrigieron los permisos de lectura en la imagen y se reconstruyó con huella `sha256:9dda61a2bd9efe8e9a46c7b5d933a48d1e692909f2d42374c54da944fd4a27bd`. La imagen final rechazó correctamente arrancar sin configuración. El mismo usuario pudo leer HTML, Quiz y Premios y se verificó la ausencia de endpoints directos de Supabase en el HTML.

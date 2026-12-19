@@ -381,7 +381,12 @@ func main() {
 	previewHost := flag.String("render-private-host", "", "expected external host behind Render TLS termination")
 	bounded := flag.Bool("limit-snapshot-reads", false, "bound spectator traffic on a loopback test listener")
 	only := flag.Bool("public-only", false, "disable operations routes on the public listener")
+	release := flag.Bool("render-release", false, "disable demonstration in production")
+	open := flag.Bool("release-public", false, "open only release spectator paths")
 	flag.Parse()
+	if (*open && !*release) || (*release && *previewHost == "") {
+		log.Fatal("invalid production gateway options")
+	}
 	if (*cert == "") != (*key == "") {
 		log.Fatal("configure both tls-cert and tls-key")
 	}
@@ -428,7 +433,13 @@ func main() {
         viewer := &feed{client: public.client, origin: public.origin, previewHost: public.previewHost,
             invitation: public.invitation, readBudget: public.readBudget, demoRedact:true}
         access := demoAccess{digest:demoTokenDigest(public.invitation),until:deadline,now:time.Now,private:public,snapshot:viewer}
-        handler = access.middleware(handler)
+        if *release {
+            if *open {
+                handler = access.releaseSpectators(handler)
+            }
+        } else {
+            handler = access.middleware(handler)
+        }
     }
 	if *only {
 		handler = publicOnly(handler)
@@ -487,6 +498,45 @@ func demoReadPath(path string) bool {
     return false
 }
 
+// Production viewers have no organization authority. The signing cookie is
+// used solely on the loopback upstream request and never returned to a viewer.
+func (d demoAccess) releaseSpectators(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+        if r.Host!=d.private.previewHost || d.private.privateAccess(r,d.now()) ||
+            r.Method!=http.MethodGet || r.Header.Get("Authorization")!="" {
+            next.ServeHTTP(w,r)
+            return
+        }
+        if r.URL.Path=="/api/plantilla-publicada" {
+            w.Header().Set("Cache-Control","no-store")
+            w.Header().Set("Content-Type","application/json; charset=utf-8")
+            _,_=io.WriteString(w,`{"players":[],"coaches":[]}`)
+            return
+        }
+        if !demoReadPath(r.URL.Path) {
+            next.ServeHTTP(w,r)
+            return
+        }
+        q:=d.spectatorRequest(r,d.now())
+        if q.URL.Path=="/api/publico" {
+            d.snapshot.ServeHTTP(w,q)
+        } else {
+            next.ServeHTTP(w,q)
+        }
+    })
+}
+
+func (d demoAccess) spectatorRequest(r *http.Request, now time.Time) *http.Request {
+    q:=r.Clone(r.Context())
+    q.Header.Del("Cookie")
+    q.Header.Del("Authorization")
+    issued:=strconv.FormatInt(now.Unix(),10)
+    mac:=hmac.New(sha256.New,d.private.invitation)
+    _,_=mac.Write([]byte("trofeu-preprod:"+issued))
+    q.AddCookie(&http.Cookie{Name:invitationCookie,Value:issued+"."+hex.EncodeToString(mac.Sum(nil))})
+    return q
+}
+
 func (d demoAccess) middleware(next http.Handler) http.Handler {
     return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
         now := d.now()
@@ -538,14 +588,8 @@ func (d demoAccess) middleware(next http.Handler) http.Handler {
             http.Error(w, "Demostración de solo lectura", http.StatusForbidden)
             return
         }
-        q := r.Clone(r.Context())
+        q := d.spectatorRequest(r,now)
         if audience {q=q.WithContext(context.WithValue(q.Context(),audienceSourceKey{},"demo"))}
-        q.Header.Del("Cookie")
-        q.Header.Del("Authorization")
-        issued := strconv.FormatInt(now.Unix(), 10)
-        mac := hmac.New(sha256.New, d.private.invitation)
-        _, _ = mac.Write([]byte("trofeu-preprod:" + issued))
-        q.AddCookie(&http.Cookie{Name: invitationCookie, Value: issued+"."+hex.EncodeToString(mac.Sum(nil))})
         if q.URL.Path == "/api/publico" {
             d.snapshot.ServeHTTP(w, q)
             return

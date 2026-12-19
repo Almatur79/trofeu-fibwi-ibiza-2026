@@ -112,8 +112,14 @@ def main():
         if not mark or mark['project_ref']!=ref:
             raise RuntimeError('La base no está identificada como este proyecto de pruebas.')
     print('Arranque: identidad de pruebas validada', flush=True)
+    serve(ref,origin,dsn,key,invitation)
+
+
+def serve(ref,origin,dsn,key,invitation,release=False,public=False):
     from audiencia_pg import PersistentAudience
     with App(('127.0.0.1',0),dsn,None,origin,f'https://{ref}.supabase.co/auth/v1',True,key) as app:
+        if release:
+            app.personal_login=True
         app.invitation=invitation
         app.audience=PersistentAudience(dsn)
         app.RequestHandlerClass=PrivateHandler
@@ -127,7 +133,8 @@ def main():
             gateway=subprocess.Popen(['/usr/local/bin/trofeu-gateway',
                 '-listen','0.0.0.0:'+str(int(os.getenv('PORT','10000'))),
                 '-backend',f'127.0.0.1:{app.server_port}',
-                '-render-private-host',urlsplit(origin).netloc],
+                '-render-private-host',urlsplit(origin).netloc,
+                *(['-render-release'] if release else []), *(['-release-public'] if public else [])],
                 env={'PREPROD_INVITATION':invitation.decode()})
             while not stopped.wait(.25):
                 if gateway.poll() is not None:

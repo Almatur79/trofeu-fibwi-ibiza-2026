@@ -1,3 +1,4 @@
 2026-12-17T14:45:41Z
 Verificación de Mi Trofeu y Quiz en despliegue privado
 Repetir WebKit desde un entorno virtual dedicado
+Fijar WebKit a Ubuntu 24.04 y publicar el diagnóstico HTTP

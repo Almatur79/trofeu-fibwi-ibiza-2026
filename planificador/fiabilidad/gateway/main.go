@@ -317,7 +317,7 @@ func publicOnly(next http.Handler) http.Handler {
   }
   switch r.URL.Path {
 		case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/equipaciones", "/planner-core.js", "/planner-ui.js",
-			"/planificador/interfaz.js", "/planificador/estilos.css", "/lib/audiencia.mjs", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
+			"/planificador/interfaz.js", "/planificador/estilos.css", "/lib/quiz/quiz-ui.mjs", "/lib/quiz/quiz-day.mjs", "/lib/quiz/Trofeu_Quiz_Challenge_2026.json", "/lib/audiencia.mjs", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
         "/lib/ibiza/marca.webp", "/lib/ibiza/ultima-hora.webp", "/lib/ibiza/afb.webp",
         "/lib/ibiza/tribuna-sol.webp", "/lib/ibiza/veloviajes.webp", "/lib/ibiza/genova.webp",
         "/lib/ibiza/dalt-vila.webp", "/lib/ibiza/carrer-conquista.webp", "/lib/ibiza/ses-salines.webp":
@@ -476,7 +476,7 @@ func demoReadPath(path string) bool {
     switch path {
     case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/escudos", "/api/equipaciones",
         "/planner-core.js", "/planner-ui.js", "/planificador/interfaz.js", "/planificador/estilos.css",
-        "/lib/audiencia.mjs", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
+        "/lib/quiz/quiz-ui.mjs", "/lib/quiz/quiz-day.mjs", "/lib/quiz/Trofeu_Quiz_Challenge_2026.json", "/lib/audiencia.mjs", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
         "/lib/ibiza/marca.webp", "/lib/ibiza/ultima-hora.webp", "/lib/ibiza/afb.webp",
         "/lib/ibiza/tribuna-sol.webp", "/lib/ibiza/veloviajes.webp", "/lib/ibiza/genova.webp",
         "/lib/ibiza/dalt-vila.webp", "/lib/ibiza/carrer-conquista.webp", "/lib/ibiza/ses-salines.webp", "/lib/acta-pendiente.mjs", "/lib/kit-image.mjs",

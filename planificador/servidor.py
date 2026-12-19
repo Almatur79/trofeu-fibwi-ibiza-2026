@@ -41,7 +41,11 @@ INITIAL={'book':BASE['partidos'],'locks':[],'closures':[]}
 TEST_ACCOUNTS={'admin@trofeu.test':'admin','superadmin@trofeu.test':'superadmin','campo@trofeu.test':'field_operator'}
 FIELD_IDS={r['id'] for r in rest_rows('pitches',None)}
 
-STATIC={'/lib/premios.mjs':('lib/premios.mjs','text/javascript; charset=utf-8'),
+STATIC={
+        '/lib/quiz/quiz-ui.mjs':('lib/quiz/quiz-ui.mjs','text/javascript; charset=utf-8'),
+        '/lib/quiz/quiz-day.mjs':('lib/quiz/quiz-day.mjs','text/javascript; charset=utf-8'),
+        '/lib/quiz/Trofeu_Quiz_Challenge_2026.json':('lib/quiz/Trofeu_Quiz_Challenge_2026.json','application/json; charset=utf-8'),
+        '/lib/premios.mjs':('lib/premios.mjs','text/javascript; charset=utf-8'),
         '/lib/audiencia.mjs':('lib/audiencia.mjs','text/javascript; charset=utf-8'),
         '/lib/descubre-ibiza.mjs':('lib/descubre-ibiza.mjs','text/javascript; charset=utf-8'),
         '/lib/actualizacion-publica.mjs':('lib/actualizacion-publica.mjs','text/javascript; charset=utf-8'),

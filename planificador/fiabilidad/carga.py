@@ -4,6 +4,8 @@ import asyncio
 from collections import Counter
 import hashlib
 import gzip
+import errno
+import resource
 import json
 import math
 import time
@@ -14,6 +16,7 @@ async def burst(users,port,digest,validate=None, *, tls=None, spread=0):
     gate=asyncio.Event()
     entered=0
     peak=0
+    failures=Counter()
     async def request(index):
         nonlocal entered,peak
         await gate.wait()
@@ -23,13 +26,17 @@ async def burst(users,port,digest,validate=None, *, tls=None, spread=0):
         peak=max(peak,entered)
         start=time.perf_counter()
         writer=None
+        phase="connect"
         try:
             async with asyncio.timeout(12):
                 reader,writer=await asyncio.open_connection('127.0.0.1',port,ssl=tls)
+                phase="send"
                 writer.write(f'GET /api/publico HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAccept-Encoding: gzip\r\nConnection: close\r\n\r\n'.encode())
                 await writer.drain()
+                phase="headers"
                 headers=await reader.readuntil(b'\r\n\r\n')
                 status=headers.split()[1].decode()
+                phase="body"
                 payload=await reader.read()
                 if status=='200' and b'content-encoding: gzip' in headers.lower():
                     payload=gzip.decompress(payload)
@@ -41,6 +48,8 @@ async def burst(users,port,digest,validate=None, *, tls=None, spread=0):
                     reason='200' if verified else 'cuerpo_distinto'
                 return reason,time.perf_counter()-start
         except (OSError,ValueError,EOFError,TimeoutError) as exc:
+            detail=errno.errorcode.get(getattr(exc,'errno',None),type(exc).__name__)
+            failures[f'{phase}:{detail}']+=1
             return type(exc).__name__,time.perf_counter()-start
         finally:
             entered-=1
@@ -55,6 +64,7 @@ async def burst(users,port,digest,validate=None, *, tls=None, spread=0):
     def pct(q):
         return round(times[max(0,math.ceil(q*len(times))-1)]*1000,1) if times else None
     return {'usuarios':users,'solapamiento_cliente':peak,'resultados':dict(Counter(code for code,_ in sample)),
+            'fallos_transporte':dict(failures),'limite_fd':list(resource.getrlimit(resource.RLIMIT_NOFILE)),
             'p50_ms_ok':pct(.5),'p95_ms_ok':pct(.95),'p99_ms_ok':pct(.99),'total_s':round(time.perf_counter()-start,3)}
 
 

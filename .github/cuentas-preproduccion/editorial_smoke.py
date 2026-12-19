@@ -44,6 +44,15 @@ def main():
         status, body, _ = get(viewer, f'/lib/ibiza/{asset}.webp')
         check(status == 200 and body.startswith(b'RIFF'), 'recurso editorial no disponible: '+asset)
     check(get(viewer,'/lib/audiencia.mjs')[0]==200,'el módulo de audiencia no carga en demostración')
+    check(b'my-trofeu-clock' in page, 'Mi Trofeu no está en la versión alojada')
+    for asset in ('quiz-ui.mjs','quiz-day.mjs','Trofeu_Quiz_Challenge_2026.json'):
+        status,body,_=get(viewer,'/lib/quiz/'+asset)
+        check(status==200 and bool(body), 'recurso del Quiz no disponible: '+asset)
+        if asset.endswith('.json'):
+            quiz=json.loads(body)
+            check(len(quiz['questions'])==160,'banco del Quiz incompleto')
+    check(get(viewer,'/api/organizacion/premios')[0]==403,'la demostración puede leer premios')
+    print('::notice::Mi Trofeu y los tres recursos del Quiz disponibles por HTTPS; premios privados.')
     check(get(viewer,'/api/organizacion/audiencia')[0]==403,'la demostración puede leer audiencia')
     check(get(opener(),'/api/organizacion/audiencia')[0]==401,'informe de audiencia anónimo')
     print('::notice::Audiencia HTTPS: el módulo carga en la demostración y el informe queda protegido.')

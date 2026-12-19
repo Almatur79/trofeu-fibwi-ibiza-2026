@@ -1069,6 +1069,7 @@ function renderHomeNews(){
  }
  host.append(section);
 }
+let homeQuiz=null;
 function renderHome(){
  document.documentElement.lang=language.value;
  document.querySelector('label[for=cat]').textContent=tr(27);
@@ -1112,6 +1113,14 @@ function renderHome(){
  }else{
   const fallback=homeSection(tr(1),t[12],()=>homeMatches());fallback.append(el('p',t[23]));hub.append(fallback);
  }
+ if(homeQuiz?.language!==language.value){
+  const widget={language:language.value,element:el('div','')};
+  homeQuiz=widget;
+  void import('/lib/quiz/quiz-ui.mjs').then(({mountQuiz})=>{
+   if(homeQuiz===widget)mountQuiz(widget.element,widget.language);
+  }).catch(()=>{});
+ }
+ hub.append(homeQuiz.element);
  const promotions=el('div','');promotions.id='my-trofeu-promotions';promotions.hidden=true;hub.append(promotions);renderHomeNews();
  const sponsor=el('section','');sponsor.className='panel sponsor-panel sponsor-home';
  for(const group of document.querySelector('footer').children)sponsor.append(group.cloneNode(true));

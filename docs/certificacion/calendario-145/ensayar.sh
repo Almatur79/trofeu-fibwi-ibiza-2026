@@ -52,6 +52,13 @@ if official:
     if os.environ.get('TROFEU_CERT_CARGA_SOSTENIDA')!='1':
         nine.run('trofeu_cert_nueve_campos_panel',True,official)
     if gateway:
+        # runuser can lower the soft limit to 1024 even when the hard limit
+        # can accommodate every socket in this loopback-only experiment.
+        import resource
+        soft,hard=resource.getrlimit(resource.RLIMIT_NOFILE)
+        target=8192 if hard==resource.RLIM_INFINITY else min(8192,hard)
+        if soft!=resource.RLIM_INFINITY and soft<target:
+            resource.setrlimit(resource.RLIMIT_NOFILE,(target,hard))
         os.environ['TROFEU_CERT_PASARELA']=gateway
         nine.run('trofeu_cert_nueve_campos_pasarela',True,official)
 else:

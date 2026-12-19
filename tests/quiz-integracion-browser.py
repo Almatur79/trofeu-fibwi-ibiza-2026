@@ -1,0 +1,67 @@
+"""Mi Trofeu and Quiz on the real page, with only local browser fixtures."""
+import json
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright,expect
+
+ROOT=Path(__file__).resolve().parents[1]
+html=(ROOT/'index.html').read_text().replace('<script>','<script>window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED=true;</script><script>',1)
+inventory=json.loads((ROOT/'docs/certificacion/calendario-145/inventario.json').read_text())
+categories=[{'id':k,'name':k} for k in ('u9','u10','u11','u12','infantil','cadete')]
+catalogue={'categories':categories,'teams':inventory['equipos'],'matches':inventory['partidos'],
+           'matchCount':145,'venues':[],'pitches':[],'groups':[]}
+def run(browser,engine):
+    page=browser.new_page(viewport={'width':320,'height':800})
+    errors=[]
+    requests=[]
+    page.on('pageerror',lambda error: errors.append(str(error)))
+    def route(handler):
+        url=urlparse(handler.request.url)
+        path=url.path
+        if url.hostname!='trofeu.test':return handler.abort()
+        requests.append((handler.request.method,path))
+        if path=='/':return handler.fulfill(body=html,content_type='text/html')
+        if path=='/api/publico':return handler.fulfill(json=catalogue)
+        if path=='/api/contenidos':return handler.fulfill(json=[])
+        if path=='/api/audiencia/visita':return handler.fulfill(status=204)
+        file=ROOT/path.lstrip('/')
+        if file.is_file():
+            mime='text/javascript' if path.endswith(('.mjs','.js')) else None
+            return handler.fulfill(path=file,content_type=mime)
+        return handler.fulfill(status=404)
+    page.route('**/*',route)
+    page.clock.install(time=__import__('datetime').datetime.fromisoformat('2026-12-19T13:00:00+00:00'))
+    page.add_init_script("localStorage.setItem('trofeu-welcome-2026-day','2026-12-19')")
+    page.goto('http://trofeu.test/')
+    enter=page.locator('#tournament-welcome[open] .welcome-enter')
+    if enter.count():enter.click()
+    quiz=page.locator('details').filter(has_text='Trofeu Quiz Challenge')
+    expect(quiz.locator('summary')).to_be_visible()
+    assert not any(path.endswith('.json') for _,path in requests)
+    summaries={'es':'Reto diario','ca':'Repte diari','en':'Daily challenge','pt':'Desafio diário','uz':'Kunlik sinov'}
+    for language,title in summaries.items():
+        page.select_option('#language',language)
+        expect(quiz.locator('summary')).to_contain_text(title)
+        quiz.locator('summary').click()
+        expect(quiz.locator('fieldset')).to_have_count(5)
+        for width,height in ((320,700),(390,844),(820,1180),(844,390),(1440,900)):
+            page.set_viewport_size({'width':width,'height':height})
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), (engine,language,width)
+    for group in quiz.locator('fieldset').all():
+        group.locator('input').first.check()
+    quiz.locator('button[type=submit]').click()
+    expect(quiz.locator('[role=status]')).to_contain_text('/ 5')
+    page.reload()
+    quiz.locator('summary').click()
+    expect(quiz.locator('[role=status]')).to_contain_text('/ 5')
+    assert all(method=='GET' or path=='/api/audiencia/visita' for method,path in requests)
+    assert not errors,errors
+    print(engine+': cinco idiomas, cinco tamaños, carga diferida y puntuación persistente')
+    page.close()
+
+with sync_playwright() as pw:
+    with pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']) as browser:
+        run(browser,'Chromium')
+    if Path(pw.webkit.executable_path).exists():
+        with pw.webkit.launch() as browser:
+            run(browser,'WebKit')

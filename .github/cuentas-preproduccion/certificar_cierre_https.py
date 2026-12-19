@@ -79,7 +79,14 @@ def main():
             verify_snapshot()
             break
         except HTTPError as error:
-            print(f'Copia HTTPS: HTTP {error.code} en intento {attempt+1}.',flush=True)
+            with error:
+                body=error.read(4096)
+                source=('pasarela de copias' if b'Calendario temporalmente no disponible' in body
+                        else 'pasarela de operaciones' if b'Servicio temporalmente no disponible' in body
+                        else 'sin firma de la aplicación')
+                retry_after=error.headers.get('Retry-After','')
+            print(f'Copia HTTPS: HTTP {error.code} en intento {attempt+1}; origen {source}; '
+                  f'Retry-After {retry_after if retry_after.isdecimal() else "no numérico"}.',flush=True)
             if error.code not in (429,503) or attempt:
                 raise
             sleep(6)

@@ -4,7 +4,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
-from playwright.sync_api import sync_playwright,expect
+from playwright.sync_api import Error, sync_playwright,expect
 
 ROOT=Path(__file__).resolve().parents[1]
 html=(ROOT/'index.html').read_text().replace('<script>','<script>window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED=true;</script><script>',1)
@@ -17,10 +17,11 @@ def run(browser,engine):
     errors=[]
     requests=[]
     rate_limit_next=False
+    initial_failure=True
     feed_requests=0
     page.on('pageerror',lambda error: errors.append(str(error)))
     def route(handler):
-        nonlocal rate_limit_next,feed_requests
+        nonlocal rate_limit_next,feed_requests,initial_failure
         url=urlparse(handler.request.url)
         path=url.path
         if url.hostname!='trofeu.test':return handler.abort()
@@ -28,6 +29,9 @@ def run(browser,engine):
         if path=='/':return handler.fulfill(body=html,content_type='text/html')
         if path=='/api/publico':
             feed_requests+=1
+            if initial_failure:
+                initial_failure=False
+                return handler.fulfill(status=503)
             if rate_limit_next:
                 rate_limit_next=False
                 return handler.fulfill(status=429,headers={'Retry-After':'45'})
@@ -49,6 +53,10 @@ def run(browser,engine):
     expect(quiz.locator('summary')).to_be_visible()
     assert not any(path.endswith('.json') for _,path in requests)
     status=page.locator('#connection-status')
+    expect(status).to_contain_text('aún no disponibles')
+    expect(status).not_to_contain_text('última copia')
+    with page.expect_response(lambda response: response.url.endswith('/api/publico') and response.status==200):
+        page.clock.fast_forward(31000)
     expect(status).to_contain_text('Última actualización')
     saved_count=page.locator('#total-matches').text_content()
     rate_limit_next=True
@@ -63,6 +71,19 @@ def run(browser,engine):
         page.clock.fast_forward(3000)
     expect(status).not_to_contain_text('Sin conexión')
     expect(page.locator('#total-matches')).to_have_text(saved_count)
+
+    page.context.set_offline(True)
+    expect(status).to_contain_text('Se conserva la última copia')
+    page.locator('#nav > button').nth(1).click()
+    expect(page.locator('.match-card').first).to_be_visible()
+    assert page.locator('.match-card').count()>0
+    with page.expect_response(lambda response: response.url.endswith('/api/publico') and response.status==200):
+        page.context.set_offline(False)
+    expect(status).not_to_contain_text('Sin conexión')
+    page.locator('#nav > button').first.click()
+    label = page.locator('#nav .nav-standings')
+    expect(label).to_have_text('Clasificación')
+    assert label.evaluate('el=>el.scrollWidth <= el.clientWidth && getComputedStyle(el).whiteSpace === "nowrap"')
 
     summaries={'es':'Reto diario','ca':'Repte diari','en':'Daily challenge','pt':'Desafio diário','uz':'Kunlik sinov'}
     for language,title in summaries.items():
@@ -83,6 +104,15 @@ def run(browser,engine):
     assert all(method=='GET' or path=='/api/audiencia/visita' for method,path in requests)
     assert not errors,errors
     print(engine+': cinco idiomas, cinco tamaños, carga diferida, puntuación persistente y recuperación tras 429')
+    page.unroute('**/*',route)
+    page.context.set_offline(True)
+    try:
+        page.reload(timeout=5000)
+    except Error as error:
+        assert 'INTERNET_DISCONNECTED' in str(error) or 'offline' in str(error).lower(), error
+    else:
+        raise AssertionError('The fixture unexpectedly provided a cold offline reload')
+    print(engine+': calendario consultable en pestaña abierta sin red; recarga offline no disponible')
     page.close()
 
 with sync_playwright() as pw:

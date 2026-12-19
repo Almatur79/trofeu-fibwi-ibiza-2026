@@ -21,10 +21,17 @@ Cambios de lanzamiento: activar una lista pública de lectura únicamente por in
 3. En una ventana aprobada, habilitar únicamente `TROFEU_PUBLIC_VIEW=on`. Abrir desde red externa y verificar portada, calendario y resultados sin cookies. Repetir las denegaciones de organización y comprobar que el operador solo ve su campo.
 4. Si falla salud, integridad o permisos, devolver ambos interruptores a `off` y restaurar el despliegue privado. Verificar de nuevo el rechazo anónimo y el acceso legítimo. No restaurar la base activa para hacer una reversión de código. Si hay actas ambiguas, conciliar folios sin duplicar operaciones.
 
-## Comprobación física mínima
+## Validación física y continuidad sin conexión
 
-- **iPhone / Safari.** Abrir la portada, girar la pantalla y comprobar que un favorito persiste al reabrir. Como Dirección, abrir Premios y la vista de impresión, sin guardar.
-- **Android / Chrome.** Abrir el Quiz y cambiar de idioma. Como operador, entrar por `/acceso`, comprobar su campo y cerrar sesión. Abrir además una página del calendario offline del paquete de emergencia.
+| Comprobación | Evidencia y alcance |
+|---|---|
+| iPhone y Android | Dirección confirma que superaron las pruebas físicas, incluido el acceso de operador restringido a su campo. En iPhone consta además la vista de impresión de Premios con las seis categorías. |
+| Aviso inicial | Dirección observó que el marcador recuperaba la conexión. La prueba Chromium inyectó un HTTP 503 en la primera lectura y verificó la recuperación automática. El código anterior anunciaba que conservaba la última copia incluso antes de la primera descarga correcta. La corrección distingue ambos casos y el test conserva la cobertura de HTTP 429 y Retry-After. El proxy de salida de Codex devolvió HTTP 403 al abrir el túnel hacia Render y la consulta de registros de peticiones no devolvió entradas. La causa real en el dispositivo queda sin atribuir. |
+| Navegación Android | Dirección observó que «Clasificación» se partía. La corrección mantiene la etiqueta en una línea. Chromium comprobó ajuste a 320 px y regresión con cinco idiomas y resoluciones. Las dos correcciones quedan en esta rama para revisión, fuera del despliegue activo `dep-dcjg0ld6e07s73cr9c60` (SHA `75c4eee`). |
+| Calendario de la web sin red | Chromium mantuvo visibles los partidos tras desconectar una pestaña ya cargada y se recuperó al reconectar. Una recarga completa sin red falló. Esta comprobación automatizada no equivale a una nueva prueba física. |
+| Calendario de emergencia sin red | ZIP y cinco huellas SHA-256 comprobados. PDF local de nueve páginas, tres jornadas y 145 filas cotejadas por identificador y hora. XLSX cotejado por ID, día, hora, sede, campo, categoría, fase y ambos equipos u orígenes para las 145 filas. Guardar el PDF de [Paquete-emergencia.zip](Paquete-emergencia.zip) en Archivos o Descargas antes de salir al campo para poder abrirlo en modo avión. |
+
+Reproducción de la prueba de navegador con datos aislados. Ejecutar `python tests/quiz-integracion-browser.py` y `python tests/premios_browser.py`.
 
 ## Resultado de carga para 1.500 espectadores
 
@@ -42,4 +49,10 @@ Misma pasarela en modo público con plantillas cerradas, en un contenedor sin re
 
 El ensayo anterior en Render con PostgreSQL aislado es una referencia de alojamiento, no una comparación directa de latencias. La nueva apertura no se desplegó, por lo que la certificación combinada con TLS, el proxy externo y la base alojada no se ha ejecutado. [Registro del ensayo](lanzamiento-1500-evidencia.jsonl)
 
-**NO APTO para apertura oficial todavía.** Premio de Dirección aprobado por HTTPS en la versión privada y apertura técnica aprobada en aislamiento. Para cambiar el dictamen faltan el ensayo HTTPS de la nueva candidata en modo cerrado, la comprobación física y el visto bueno de Dirección antes de habilitar tráfico público.
+## Ensayo externo con Supabase gestionado
+
+Se creó el proyecto independiente `pewfuuirqfvcxmjezmtr`, cotizado a 0 USD al mes. Se verificó por SQL que tenía cero tablas en `public`. No recibió datos deportivos ni credenciales operativas. El servicio Free de ensayo `srv-dchpsjc0916s73e5mus0` estaba suspendido y usa una imagen que publica únicamente `/healthz` y ejecuta la carga contra PostgreSQL local. Esa imagen no ofrece actas por HTTPS ni conecta con Supabase. El conector disponible permite actualizar variables, pero no configurar el archivo secreto con la CA ni sustituir la imagen de ese servicio por la privada con autenticación. No se conectó el proyecto a Render ni se ejecutó carga contra preproducción. El proyecto temporal se pausó. Su eliminación definitiva no está disponible en el conector.
+
+Para completar la certificación hace falta habilitar un despliegue de ensayo cerrado con la imagen privada, la CA de Supabase y cuentas ficticias, apuntado exclusivamente a un proyecto desechable. El generador externo debe medir lecturas HTTP 200 y 429, escrituras y reenvíos concurrentes, 5xx, latencia e integridad final. La prueba anterior de PostgreSQL local no acredita esa combinación.
+
+**NO APTO para apertura oficial.** Dirección superó las pruebas físicas y se comprobó la alternativa offline. Sigue sin acreditarse la escritura deportiva bajo carga concurrente a través del proxy externo de Render y Supabase gestionado. El acceso público permaneció cerrado.

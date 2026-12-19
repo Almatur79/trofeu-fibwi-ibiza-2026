@@ -258,6 +258,7 @@ body[data-tournament-page="11"] main{padding-bottom:calc(105px + env(safe-area-i
  .stats b{font-size:1.35rem}
  #nav{position:fixed;z-index:30;bottom:0;left:0;right:0;margin:0;border-radius:14px 14px 0 0;padding:6px 5px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));box-shadow:0 -4px 24px #080e2980}
  #nav button{font-size:.66rem;line-height:1.15;padding:6px 2px;white-space:normal;overflow-wrap:anywhere;width:100%}
+ #nav .nav-standings{font-size:clamp(.54rem,2.4vw,.66rem);white-space:nowrap;overflow-wrap:normal;padding-inline:0}
  #nav .nav-more{margin:0}
  #content .panel{padding:12px}
  #content .match-card{padding:10px}
@@ -553,9 +554,16 @@ const feedWords={
 };
 function feedStatus(){
  const [updated,offline]=feedWords[language.value]||feedWords.es;
+ const pending={
+  es:'Calendario y marcador aún no disponibles. Volveremos a intentarlo cuando haya conexión.',
+  ca:'El calendari i el marcador encara no estan disponibles. Ho tornarem a provar quan hi hagi connexió.',
+  en:'Calendar and scores are not available yet. We will retry when connected.',
+  pt:'O calendário e o marcador ainda não estão disponíveis. Voltaremos a tentar quando houver ligação.',
+  uz:'Taqvim va hisoblar hozircha mavjud emas. Aloqa tiklanganda qayta urinamiz.',
+ };
  notice.classList.toggle('connection-error',!!feedFailures);
  retry.classList.toggle('connection-error',!!feedFailures);
- notice.textContent=[feedFailures?offline:'',lastSnapshot?updated+' · '+new Intl.DateTimeFormat(
+ notice.textContent=[feedFailures?(verifiedSnapshot?offline:pending[language.value]||pending.es):'',lastSnapshot?updated+' · '+new Intl.DateTimeFormat(
   language.value,{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Europe/Madrid'}).format(lastSnapshot):'']
   .filter(Boolean).join(' ');
 }
@@ -1576,7 +1584,8 @@ function renderNavigation(){
  nav.replaceChildren();
  const button=(index,name,symbol)=>{
   const item=el('button',name);if(symbol)item.prepend(icon(symbol));
-  if(page===index||(index===12&&morePages.has(page))){item.className='active';item.setAttribute('aria-current',page===index?'page':'location')}
+  if(index===2)item.classList.add('nav-standings');
+  if(page===index||(index===12&&morePages.has(page))){item.classList.add('active');item.setAttribute('aria-current',page===index?'page':'location')}
   item.onclick=()=>openPage(index);
   return item
  };
@@ -1696,7 +1705,8 @@ const baseRender=render;render=function(){document.documentElement.lang=language
 render();
 
 document.addEventListener('visibilitychange',schedulePublicRefresh);
-window.addEventListener('online',schedulePublicRefresh);
+window.addEventListener('online',()=>{if(document.hidden||session||feedRetryAfter){void schedulePublicRefresh();return;}
+ if(teamProfile||[0,1,2,3,7,8,9,10].includes(page))void refresh();});
 window.addEventListener('offline',()=>{clearTimeout(feedTimer);feedTimer=undefined;feedFailures=Math.max(1,feedFailures);feedStatus();});
 language.addEventListener('change',feedStatus);
 

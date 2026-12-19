@@ -27,6 +27,11 @@ fi
 psql -v ON_ERROR_STOP=1 -d "$database" -f fixes/team_kits_schema.sql >"$cluster/kits.log"
 createdb -T "$database" trofeu_cert_nueve_campos_panel
 if [[ ${TROFEU_CERT_CARGA_SOSTENIDA:-} != 1 ]]; then
+    if [[ ${TROFEU_CERT_PREMIOS:-} == 1 ]]; then
+        psql -v ON_ERROR_STOP=1 -d "$database" -c "update trofeu_private.preprod_identity set project_ref='xlazediodcplxnkusakb'" >/dev/null
+        psql -v ON_ERROR_STOP=1 -d "$database" -f fixes/premios_individuales.sql >/dev/null
+        psql -v ON_ERROR_STOP=1 -d "$database" -c "update trofeu_private.preprod_identity set project_ref='abcdefghijklmnopqrst'" >/dev/null
+    fi
     python docs/certificacion/calendario-145/simular_145.py
     python docs/certificacion/calendario-145/ensayar_migracion.py
 fi

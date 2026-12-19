@@ -3,7 +3,9 @@ import hashlib
 import os
 from pathlib import Path
 import re
+from urllib.error import HTTPError
 from urllib.request import build_opener
+from time import sleep
 
 from aprovisionar import CheckFailed, NoRedirect, RENDER, http, mask, require
 from carga_privada import health
@@ -34,11 +36,22 @@ def main():
     expected=re.sub(r'sb_publishable_[A-Za-z0-9_-]+','',expected)
     with observer.open(RENDER+'/',timeout=25) as response:
         actual=response.read(2_000_001)
-    actual,count=re.subn(
-        rb'<script nonce="([A-Za-z0-9_-]+)">window\.TROFEU_SANDBOX=true;'
-        rb'window\.TROFEU_INTEGRATED=true;window\.TROFEU_PERSONAL_LOGIN=(?:true|false);'
-        rb'window\.TROFEU_PERSONAL_LOGIN_TRIAL=(?:true|false);</script><script nonce="\1">',
-        b'<script>',actual,count=1)
+    injected=re.compile(rb'<script nonce="([A-Za-z0-9_-]+)">'
+        rb'((?:window\.TROFEU_[A-Z_]+=(?:true|false);?)+)'
+        rb'</script><script nonce="([A-Za-z0-9_-]+)">')
+    boot=injected.search(actual)
+    count=0
+    if boot:
+        _,flags,_=boot.groups()
+        require(set(re.findall(rb'window\.(TROFEU_[A-Z_]+)=',flags))=={
+            b'TROFEU_SANDBOX',b'TROFEU_INTEGRATED',b'TROFEU_PERSONAL_LOGIN',b'TROFEU_PERSONAL_LOGIN_TRIAL',
+        },'El arranque del HTML contiene indicadores inesperados.')
+        require(b'window.TROFEU_INTEGRATED=true' in flags,'El servicio HTTPS no está integrado.')
+        actual,count=injected.subn(b'<script>',actual,count=1)
+    else:
+        bootstrap=re.search(rb'<script[^>]*>(window\.TROFEU_[^<]{0,450})</script>',actual)
+        if bootstrap:
+            print('Variables de arranque '+str(re.findall(rb'TROFEU_[A-Z_]+',bootstrap[1])),flush=True)
     expected_bytes=expected.encode()
     same_html=count==1 and actual==expected_bytes
     if not same_html:
@@ -58,8 +71,18 @@ def main():
     print('Tres módulos HTTPS verificados byte a byte.',flush=True)
     if same_html:
         print('HTML verificado byte a byte; SHA-256 normalizado: '+hashlib.sha256(actual).hexdigest(),flush=True)
-    os.environ['TROFEU_GATEWAY_TEST_INVITATION']=invitation
-    verify_snapshot()
+    code=os.environ.get('TROFEU_GATEWAY_TEST_CODE','')
+    for attempt in range(2):
+        try:
+            os.environ['TROFEU_GATEWAY_TEST_INVITATION']=invitation
+            os.environ['TROFEU_GATEWAY_TEST_CODE']=code
+            verify_snapshot()
+            break
+        except HTTPError as error:
+            print(f'Copia HTTPS: HTTP {error.code} en intento {attempt+1}.',flush=True)
+            if error.code not in (429,503) or attempt:
+                raise
+            sleep(6)
     require(same_html,'El HTML HTTPS difiere de la candidata del repositorio.')
 
 

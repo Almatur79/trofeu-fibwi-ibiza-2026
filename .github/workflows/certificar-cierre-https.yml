@@ -2,7 +2,7 @@ name: Certificación HTTPS de la candidata desplegada y su inventario
 on:
   push:
     branches: [trabajo/certificacion-interna]
-    paths: [.github/workflows/certificar-cierre-https.yml]
+    paths: [.github/workflows/certificar-cierre-https.yml, .github/cuentas-preproduccion/certificar_cierre_https.py]
 permissions:
   contents: read
 concurrency: trofeu-cierre-https
@@ -23,7 +23,8 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 .github/cuentas-preproduccion/certificar_cierre_https.py
-      - if: success() || failure()
+      - name: Certificar premios con Dirección y operador
+        if: always()
         run: python3 .github/cuentas-preproduccion/premios_https.py
       - if: success() || failure()
         run: python3 .github/cuentas-preproduccion/verificar_145.py

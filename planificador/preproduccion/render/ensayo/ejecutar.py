@@ -40,7 +40,31 @@ def benchmark():
     print(f'Ensayo PostgreSQL aislado terminado con código {load.returncode or cache.returncode}', flush=True)
 
 
+def external():
+    if (os.getenv('RENDER_SERVICE_ID') != 'srv-dchpsjc0916s73e5mus0'
+            or os.getenv('RENDER_EXTERNAL_URL') != 'https://trofeu-ibiza-ensayo-efimero.onrender.com'
+            or os.getenv('PREPROD_SUPABASE_REF') != 'pewfuuirqfvcxmjezmtr'
+            or os.getenv('TROFEU_PUBLIC_VIEW') != 'off'
+            or os.getenv('TROFEU_PUBLIC_SQUADS') != 'off'):
+        raise SystemExit('Ensayo HTTPS: contexto de aislamiento incorrecto.')
+    threading.Thread(target=external_benchmark, daemon=True).start()
+    # Keep the private application as the container entry point.
+    from runpy import run_path
+    run_path('planificador/preproduccion/render/servicio.py', run_name='__main__')
+
+
+def external_benchmark():
+    result = subprocess.run(
+        ['python','-u','planificador/preproduccion/render/ensayo/https_externo.py'],
+        check=False, timeout=360,
+    )
+    print(f'Ensayo Supabase HTTPS terminado con código {result.returncode}', flush=True)
+
+
 if __name__ == '__main__':
+    if os.getenv('TROFEU_ENSAYO_MANAGED') == '1':
+        external()
+        raise SystemExit
     with HTTPServer(('0.0.0.0', int(os.environ.get('PORT', '10000'))), Health) as server:
         threading.Thread(target=benchmark, daemon=True).start()
         server.serve_forever()

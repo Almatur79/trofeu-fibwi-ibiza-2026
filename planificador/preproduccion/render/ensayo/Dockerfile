@@ -21,3 +21,5 @@ COPY --chown=ensayo:ensayo index.html planner-core.js planner-ui.js ./
 COPY --chown=ensayo:ensayo lib/ lib/
 USER ensayo
 ENTRYPOINT ["python", "-u", "planificador/preproduccion/render/ensayo/ejecutar.py"]
+COPY --chown=ensayo:ensayo planificador/preproduccion/render/ensayo/supabase-root-2021.crt /etc/secrets/supabase-ca.crt
+RUN python -c "from pathlib import Path; import re; p=Path('index.html'); s=p.read_text(); s=re.sub(r'https://[a-z0-9]+[.]supabase[.]co/(rest|auth)/v1/',r'/sandbox/\\1/v1/',s); s=re.sub(r'sb_publishable_[A-Za-z0-9_-]+','',s); p.write_text(s)"

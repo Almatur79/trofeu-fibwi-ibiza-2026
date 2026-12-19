@@ -14,7 +14,7 @@
 
 ## Carga local con base desechable
 
-Cada sesión simulada generó una petición en diez segundos. La columna «solapadas» mide peticiones simultáneas observadas en el generador. El alojamiento externo no participó. En cada escalón se realizaron once escrituras y once reenvíos, todos HTTP 200. Las lecturas públicas dieron cero 5xx y cero errores de transporte. La pasarela limitó el tráfico a partir de su cuota bajo los picos. 
+Cada sesión simulada generó una petición en diez segundos. La columna «solapadas» mide peticiones simultáneas observadas en el generador. El alojamiento externo no participó. En cada escalón se realizaron once escrituras y once reenvíos, todos HTTP 200. Las lecturas públicas dieron cero 5xx y cero errores de transporte. La pasarela limitó el tráfico a partir de su cuota bajo los picos.
 
 | Sesiones / peticiones | Solapadas | HTTP 200 / 429 | Lecturas 200 p50 / p95 / p99, ms | Actas p50 / p95 / p99, ms |
 |---:|---:|---:|---|---|

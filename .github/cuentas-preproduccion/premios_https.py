@@ -42,11 +42,11 @@ def main():
     token = hmac.new(invitation.encode(), CONTEXT.encode(), hashlib.sha256).hexdigest()
     mask(token)
     if demo_get(demo, '/demostracion/'+token)[0]==200:
-        demo_status,_=demo_get(demo, '/api/publico')
+        demo_status=demo_get(demo, '/api/publico')[0]
         if demo_status in (429,503):
             print(f'La demostración recibió HTTP {demo_status} antes del reintento.',flush=True)
             sleep(6)
-            demo_status,_=demo_get(demo, '/api/publico')
+            demo_status=demo_get(demo, '/api/publico')[0]
         require(demo_status==200, f'Demostración sin calendario: HTTP {demo_status}.')
         for path in (report, ballot):
             require(demo_get(demo, path)[0]==403, 'La demostración debe denegar premios.')

@@ -2,7 +2,10 @@ name: Certificación HTTPS de la candidata desplegada y su inventario
 on:
   push:
     branches: [trabajo/certificacion-interna]
-    paths: [.github/workflows/certificar-cierre-https.yml, .github/cuentas-preproduccion/certificar_cierre_https.py]
+    paths:
+      - .github/workflows/certificar-cierre-https.yml
+      - .github/cuentas-preproduccion/certificar_cierre_https.py
+      - .github/cuentas-preproduccion/premios_https.py
 permissions:
   contents: read
 concurrency: trofeu-cierre-https

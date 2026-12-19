@@ -157,7 +157,7 @@ def main():
                     raw=response.read()
                     if response.headers.get('Content-Encoding')=='gzip':
                         raw=gzip.decompress(raw)
-                    return json.loads(raw) if response.headers.get_content_type()=='application/json' else raw
+                    return json.loads(raw) if raw and response.headers.get_content_type()=='application/json' else raw
 
             def wait_for_snapshot(predicate):
                 deadline=time.monotonic()+9
@@ -168,6 +168,9 @@ def main():
                     time.sleep(.15)
                 raise AssertionError('La actualización pública no apareció dentro del margen de prueba.')
 
+            if public_view:
+                call('/api/publico',expect=401,invited=False)
+                call('/api/organizacion/ventana-publica',{},token='fixture-superadmin',expect=204)
             snapshot=call('/api/publico',invited=not public_view)
             assert snapshot['matchCount']==145 and len(snapshot['teams'])==53
             if public_view:
@@ -267,19 +270,31 @@ def check_spectator_deadline(identities):
         issued=str(int(time.time()))
         cookie=f'{COOKIE}={issued}.{signature(INVITATION.encode(),issued)}'
         with local_gateway(app,True,deadline,(cert,key)) as (base,context):
-            def hit(path, token=None, extra=None):
-                headers={'Host':HOST,**(extra or {})}
+            def hit(path, token=None, extra=None, method=None):
+                headers={'Host':HOST}
                 if token:
-                    headers.update(Authorization='Bearer '+token,Cookie=cookie)
+                    headers.update(Authorization='Bearer '+token,Cookie=cookie,Origin=ORIGIN)
+                headers.update(extra or {})
                 try:
-                    res=urlopen(Request(base+path,headers=headers),timeout=4,context=context)
+                    res=urlopen(Request(base+path,headers=headers,method=method),timeout=4,context=context)
                 except HTTPError as exc:
                     res=exc
                 with res:
                     return res.code,dict(res.headers),res.read()
 
-            status,headers,body=hit('/api/publico')
-            assert status==200 and 'Set-Cookie' not in headers
+            switch='/api/organizacion/ventana-publica'
+            assert hit('/api/publico')[0]==401
+            assert hit(switch,method='POST')[0]==403
+            assert hit(switch,'fixture-admin',extra={'Origin':'https://different.test'},method='POST')[0]==403
+            assert hit(switch,'fixture-operator',method='POST')[0]==403
+            assert hit(switch,'fixture-admin',method='POST')[0]==204
+            with ThreadPoolExecutor(12) as pool:
+                cold=list(pool.map(lambda _:hit('/api/publico'), range(72)))
+            codes=[status for status,_,_ in cold]
+            assert set(codes)=={200,429},codes
+            assert all(headers.get('Retry-After')=='2' for status,headers,_ in cold if status==429)
+            status,headers,body=next(item for item in cold if item[0]==200)
+            assert 'Set-Cookie' not in headers
             public=json.loads(body)
             assert public['matchCount']==145 and len(public['teams'])==53 and len(public['groups'])==11
             assert 'players' not in public and all('photo_url' not in row for row in public['teams'])
@@ -288,9 +303,6 @@ def check_spectator_deadline(identities):
             own=next(m['id'] for m in public['matches'] if m['pitch_id']=='kiko-1')
             other=next(m['id'] for m in public['matches'] if m['pitch_id']!='kiko-1')
             path=lambda match:'/sandbox/rest/v1/match_events?match_id=eq.'+match
-            with ThreadPoolExecutor(12) as pool:
-                codes=list(pool.map(lambda _:hit('/api/publico')[0], range(72)))
-            assert set(codes)=={200,429},codes
             assert hit('/api/publico','fixture-operator')[0]==200
             assert hit(path(own),'fixture-operator')[0]==200
             assert hit(path(other),'fixture-operator')[0]==403
@@ -299,7 +311,15 @@ def check_spectator_deadline(identities):
             assert hit('/api/planificador/competition')[0]==401
             time.sleep(.15)
             assert hit('/api/publico')[0]==200
+            assert hit(switch,'fixture-operator',method='DELETE')[0]==403
+            assert hit(switch,'fixture-admin',method='DELETE')[0]==204
+            assert hit('/api/publico',extra={'If-None-Match':headers['Etag']})[0]==401
+            assert hit(path(own),'fixture-operator')[0]==200
+            assert hit('/api/planificador/competition','fixture-admin')[0]==200
+            assert hit(switch,'fixture-admin',method='POST')[0]==204
+            assert hit('/api/publico')[0]==200
             time.sleep(max(0,(deadline-datetime.now(timezone.utc)).total_seconds())+.03)
+            assert hit(switch,'fixture-admin',method='POST')[0]==403
             assert hit('/api/publico',extra={'If-None-Match':headers['Etag']})[0]==401
             for route in ('/', '/api/escudos?id=u11-penya-independent','/api/plantilla-publicada?team=u11-penya-independent'):
                 assert hit(route)[0]==401
@@ -307,12 +327,15 @@ def check_spectator_deadline(identities):
             assert hit('/acceso')[0]==200
             assert hit(path(own),'fixture-operator')[0]==200
             assert hit('/api/planificador/competition','fixture-admin')[0]==200
+        with local_gateway(app,True,datetime.now(timezone.utc)+timedelta(seconds=30),(cert,key)) as (base,context):
+            assert hit('/api/publico')[0]==401
+            assert hit(path(own),'fixture-operator')[0]==200
     print(json.dumps({'entorno':'HTTPS loopback y PostgreSQL desechable','autenticacion':'identidades simuladas',
                       'partidos':145,'equipos':53,'grupos':11,
-                      'lecturas_200':codes.count(200),'limites_429':codes.count(429),
+                      'lecturas_200':codes.count(200),'limites_429':codes.count(429),'cache_fría_inicial':True,
                       'acta_ajena_operador_403':True,'acta_a_direccion_200':True,
                       'recuperacion_lectura_200':True,'cierre_con_etag_401':True,
-                      'personal_operativo_tras_cierre':True}),flush=True)
+                      'personal_operativo_tras_cierre':True,'cierre_inmediato_direccion':True,'reinicio_cerrado':True}),flush=True)
 
 
 if __name__=='__main__':

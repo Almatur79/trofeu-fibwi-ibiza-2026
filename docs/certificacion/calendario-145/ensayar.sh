@@ -33,6 +33,7 @@ if [[ ${TROFEU_CERT_CARGA_SOSTENIDA:-} != 1 ]]; then
         psql -v ON_ERROR_STOP=1 -d "$database" -c "update trofeu_private.preprod_identity set project_ref='abcdefghijklmnopqrst'" >/dev/null
     fi
     python docs/certificacion/calendario-145/simular_145.py
+    if [[ ${TROFEU_CERT_COPIA_PREMIOS:-} == 1 ]]; then exit; fi
     python docs/certificacion/calendario-145/ensayar_migracion.py
 fi
 python - <<'PY'

@@ -346,8 +346,79 @@ type publicAccess struct {
 	private *feed
 	snapshot *feed
 	publishedSquads bool
+	control *spectatorSwitch
 	until time.Time
 	now func() time.Time
+}
+
+const spectatorControlPath = "/api/organizacion/ventana-publica"
+
+// State is deliberately process-local and closed at startup. Nothing can
+// reopen anonymous admission automatically after a restart or rollback.
+type spectatorSwitch struct {
+    opened atomic.Bool
+    requests atomic.Uint64
+    stateMu sync.Mutex
+    lastChange uint64
+    client *http.Client
+    origin string
+}
+
+func (s *spectatorSwitch) change(w http.ResponseWriter, r *http.Request, allowed bool) {
+    w.Header().Set("Cache-Control", "no-store")
+    if !allowed || r.URL.RawPath != "" || r.Header.Get("Origin") != "https://"+r.Host ||
+        !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+        w.WriteHeader(http.StatusForbidden)
+        return
+    }
+    if r.Method != http.MethodPost && r.Method != http.MethodDelete {
+        w.Header().Set("Allow", "POST, DELETE")
+        w.WriteHeader(http.StatusMethodNotAllowed)
+        return
+    }
+    sequence:=s.requests.Add(1)
+    q, err := http.NewRequestWithContext(r.Context(),http.MethodGet,s.origin+"/sandbox/rest/v1/user_roles",nil)
+    if err != nil {
+        w.WriteHeader(http.StatusServiceUnavailable)
+        return
+    }
+    q.Host = r.Host
+    q.Header.Set("Authorization",r.Header.Get("Authorization"))
+    cookie, _ := r.Cookie(invitationCookie)
+    q.AddCookie(cookie)
+    reply, err := s.client.Do(q)
+    if err != nil {
+        w.WriteHeader(http.StatusServiceUnavailable)
+        return
+    }
+    defer reply.Body.Close()
+    if reply.StatusCode != http.StatusOK {
+        if reply.StatusCode == 401 || reply.StatusCode == 403 {
+            w.WriteHeader(reply.StatusCode)
+        } else {
+            w.WriteHeader(http.StatusServiceUnavailable)
+        }
+        return
+    }
+    body, err := io.ReadAll(io.LimitReader(reply.Body,4097))
+    var rows []struct{ Role string }
+    if err != nil || len(body)>4096 || json.Unmarshal(body, &rows) != nil || len(rows) != 1 {
+        w.WriteHeader(http.StatusServiceUnavailable)
+        return
+    }
+    if rows[0].Role != "admin" && rows[0].Role != "superadmin" {
+        w.WriteHeader(http.StatusForbidden)
+        return
+    }
+    s.stateMu.Lock()
+    defer s.stateMu.Unlock()
+    if sequence < s.lastChange {
+        w.WriteHeader(http.StatusConflict)
+        return
+    }
+    s.lastChange = sequence
+    s.opened.Store(r.Method == http.MethodPost)
+    w.WriteHeader(http.StatusNoContent)
 }
 
 func (a publicAccess) middleware(next http.Handler) http.Handler {
@@ -363,6 +434,15 @@ func (a publicAccess) middleware(next http.Handler) http.Handler {
 			http.Error(w, "Origen inválido", http.StatusForbidden)
 			return
 		}
+        if r.URL.Path == spectatorControlPath && a.control != nil {
+            if r.Method == http.MethodPost && !now.Before(a.until) {
+                w.Header().Set("Cache-Control", "no-store")
+                w.WriteHeader(http.StatusForbidden)
+                return
+            }
+            a.control.change(w, r, a.private.privateAccess(r, now))
+            return
+        }
 		if a.private.privateAccess(r, now) || r.URL.Path == "/acceso" {
 			next.ServeHTTP(w, r)
 			return
@@ -374,7 +454,7 @@ func (a publicAccess) middleware(next http.Handler) http.Handler {
 			w.WriteHeader(http.StatusUnauthorized)
 			_, _ = io.WriteString(w, `{"message":"Acceso de organización requerido. Entra primero por /acceso."}`)
 		}
-		if !now.Before(a.until) || r.Header.Get("Authorization") != "" || r.URL.RawPath != "" {
+		if !now.Before(a.until) || (a.control != nil && !a.control.opened.Load()) || r.Header.Get("Authorization") != "" || r.URL.RawPath != "" {
 			deny()
 			return
 		}
@@ -512,14 +592,16 @@ func main() {
 			reverse.ServeHTTP(w, r)
 		})
 	}
-	mux.Handle("/", reserveOperations(reverse, 24, 8, 48))
+    // Nine field operators, two directors and superadministration may all
+    // reconnect after the same interruption. The lane remains bounded.
+    mux.Handle("/", reserveOperations(reverse, 24, 12, 48))
 	var handler http.Handler = mux
     if renderPrivate {
         spectatorBudget := &snapshotBudget{last: time.Now(), tokens: 24}
         if *publicView {
             spectator := &feed{client: public.client, origin: public.origin, previewHost: public.previewHost,
                 invitation: public.invitation, readBudget: spectatorBudget, spectatorProjection: true}
-            admission := publicAccess{private: public, snapshot: spectator, publishedSquads: *publicSquads, until: publicDeadline, now: time.Now}
+            admission := publicAccess{private: public, snapshot: spectator, publishedSquads: *publicSquads, control: &spectatorSwitch{origin: public.origin, client: public.client}, until: publicDeadline, now: time.Now}
             handler = admission.middleware(handler)
         }
         // Keep demo admission outside official spectator admission so that an

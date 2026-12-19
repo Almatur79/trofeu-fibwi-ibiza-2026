@@ -17,7 +17,7 @@ def main():
     ballot = '/api/organizacion/voto-rival'
     for path in (report, ballot):
         http(build_opener(NoRedirect()), RENDER, path, status=401, stage='Premios sin invitación')
-    print('HTTPS sin invitación: ambas rutas de premios denegadas.', flush=True)
+    print('::notice::HTTPS sin invitación: ambas rutas de premios denegadas.', flush=True)
     invitation = os.environ.pop('TROFEU_GATEWAY_TEST_INVITATION', '').strip()
     code = os.environ.pop('TROFEU_GATEWAY_TEST_CODE', '').strip()
     raw = os.environ.pop('TROFEU_PREPROD_145_TEST_INPUT', '')
@@ -40,7 +40,7 @@ def main():
         require(demo_get(demo, '/api/publico')[0]==200, 'Demostración sin calendario.')
         for path in (report, ballot):
             require(demo_get(demo, path)[0]==403, 'La demostración debe denegar premios.')
-        print('HTTPS de demostración: premios denegados.', flush=True)
+        print('::notice::HTTPS de demostración: premios denegados.', flush=True)
     else:
         print('La invitación de demostración no está disponible en esta ejecución.', flush=True)
     probe = session(invitation)
@@ -77,7 +77,7 @@ def main():
             else:
                 raise CheckFailed('El ensayo requiere operador o Dirección.')
             verified.add(role)
-            print('HTTPS verificado para '+role, flush=True)
+            print('::notice::HTTPS verificado para '+role, flush=True)
         finally:
             close(opener, credentials)
     require(verified=={'admin','field_operator'}, 'Falta verificar al menos uno de Dirección y responsable de campo.')
@@ -87,6 +87,8 @@ if __name__ == '__main__':
     try:
         main()
     except CheckFailed as exc:
-        sys.exit(str(exc))
+        print('::error::'+str(exc), flush=True)
+        sys.exit(1)
     except Exception as exc:
-        sys.exit('Fallo interno en el ensayo HTTPS: '+type(exc).__name__)
+        print('::error::Fallo interno en el ensayo HTTPS: '+type(exc).__name__, flush=True)
+        sys.exit(1)

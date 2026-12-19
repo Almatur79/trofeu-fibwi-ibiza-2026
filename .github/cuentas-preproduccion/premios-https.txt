@@ -1,1 +1,2 @@
 Verificación de premios en el despliegue privado de Render
+Registrar diagnósticos seguros en las anotaciones de GitHub

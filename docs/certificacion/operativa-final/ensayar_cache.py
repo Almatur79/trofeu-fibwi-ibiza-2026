@@ -86,6 +86,11 @@ def main():
             db.execute("""insert into public.players(team_id,shirt_number,full_name,published)
               values ('u11-penya-independent',97,'Fixture visible',true),
                      ('u11-penya-independent',98,'Fixture privada',false)""")
+            # The historical disposable seed predates the dedicated coaches schema.
+            db.execute((HERE.parents[2]/'fixes'/'roster_coaches_schema.sql').read_text())
+            db.execute("""insert into public.coaches(team_id,full_name,role,published)
+              values ('u11-penya-independent','Fixture técnico visible','técnico',true),
+                     ('u11-penya-independent','Fixture técnico privado','técnico',false)""")
 
     class FixtureAuth(PrivateHandler):
         def supabase_auth(self,path,body=None,token=None):
@@ -141,6 +146,7 @@ def main():
                 assert b'Trofeu' in call('/',invited=False)
                 roster=call('/api/plantilla-publicada?team=u11-penya-independent',invited=False)
                 assert roster['players']==[{'shirt_number':97,'full_name':'Fixture visible'}],roster
+                assert roster['coaches']==[{'full_name':'Fixture técnico visible','role':'técnico'}],roster
                 call('/api/equipaciones?team=u11-penya-independent',invited=False)
                 for path in ('/api/organizacion/premios','/api/planificador/state','/api/plantillas/existing?team=u11-penya-independent','/sandbox/rest/v1/players'):
                     call(path,expect=401,invited=False)

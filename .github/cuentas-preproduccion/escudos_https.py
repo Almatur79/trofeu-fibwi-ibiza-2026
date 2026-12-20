@@ -1,0 +1,120 @@
+"""Read-only visual verification of the private, hosted crest inventory."""
+import json
+import os
+from pathlib import Path
+from urllib.parse import urlparse
+
+from playwright.sync_api import expect, sync_playwright
+
+from aprovisionar import RENDER, mask, require
+from certificar import session
+
+stage = "invitación"
+
+
+def main():
+    global stage
+    invitation = os.environ.get('TROFEU_GATEWAY_TEST_INVITATION', '').strip()
+    require(bool(invitation), 'Falta la invitación HTTPS protegida.')
+    mask(invitation)
+    opener = session(invitation)
+    with opener.open(RENDER + '/api/publico', timeout=30) as reply:
+        snapshot = json.load(reply)
+    teams = snapshot['teams']
+    expected = {team['crest_url'] for team in teams}
+    assert len(teams) == len(expected) == 53
+    assert all(url.startswith('/api/escudos?id=') for url in expected)
+    jar = next(handler.cookiejar for handler in opener.handlers if hasattr(handler, 'cookiejar'))
+    cookies = []
+    for cookie in jar:
+        mask(cookie.value)
+        cookies.append({'name': cookie.name, 'value': cookie.value, 'url': RENDER,
+                        'secure': cookie.secure, 'httpOnly': True})
+    captures = Path(os.environ['RUNNER_TEMP']) / 'escudos-webkit'
+    captures.mkdir(exist_ok=True)
+    host = urlparse(RENDER).hostname
+    with sync_playwright() as pw, pw.webkit.launch() as browser:
+        context = browser.new_context(**pw.devices['iPhone 13'])
+        context.add_cookies(cookies)
+
+        def allow_read(route):
+            request = route.request
+            if request.method not in ('GET', 'HEAD') or urlparse(request.url).hostname != host:
+                route.abort()
+            else:
+                route.continue_()
+
+        context.route('**/*', allow_read)
+        page = context.new_page()
+        stage = "portada y calendario"
+        assert page.goto(RENDER, wait_until='domcontentloaded', timeout=45000).status == 200
+        welcome = page.locator('#tournament-welcome[open] .welcome-enter')
+        if welcome.count():
+            welcome.tap()
+        expect(page.locator('#total-matches')).to_have_text('145', timeout=25000)
+        nav = page.locator('#nav > button')
+        category = page.locator('#cat')
+
+        def crests(selector):
+            badges = page.locator(selector)
+            assert badges.count(), stage
+            # Force decode of lazy images below the fold. Layout and HTTP remain real.
+            badges.evaluate_all("(images) => images.forEach(image => image.loading = 'eager')")
+            page.wait_for_function(
+                "(selector) => [...document.querySelectorAll(selector)].every(image => image.complete)", arg=selector,
+                timeout=20000)
+            result = badges.evaluate_all("""images => images.map(image => {
+                const r=image.getBoundingClientRect(), style=getComputedStyle(image);
+                return {src:image.getAttribute('src'), width:r.width, height:r.height,
+                       natural:image.naturalWidth, visible:style.visibility==='visible'};
+            })""")
+            assert result and all(x['width']>0 and x['height']>0 and x['natural']>0 and x['visible'] for x in result), stage
+            values = {x['src'] for x in result}
+            assert values <= expected, stage
+            return values
+
+        nav.nth(1).tap()
+        expect(page.locator('.match-card')).to_have_count(145)
+        assert crests('.match-card img.team-crest') == expected
+        assert page.locator('.match-card .teamlink .crest-placeholder').count() == 0
+        page.screenshot(path=str(captures / '01-partidos-iphone.png'))
+
+        totals = {'clasificación': set(), 'equipos': set(), 'grupos': set(), 'fichas': set()}
+        for cat_id in ('u9', 'u10', 'u11', 'u12', 'infantil', 'cadete'):
+            category.select_option(cat_id)
+            wanted = {t['crest_url'] for t in teams if t['category_id']==cat_id}
+            stage = f"clasificación {cat_id}"
+            nav.nth(2).tap()
+            assert crests('#content table img.team-crest') == wanted
+            totals['clasificación'].update(wanted)
+            if cat_id == 'u11':
+                page.screenshot(path=str(captures / '02-clasificacion-iphone.png'))
+            stage = f"grupos {cat_id}"
+            nav.nth(4).tap()
+            page.locator('.more-option').nth(1).tap()
+            assert crests('#content img.team-crest') == wanted
+            totals['grupos'].update(wanted)
+            stage = f"equipos y fichas {cat_id}"
+            nav.nth(3).tap()
+            assert crests('.team-card img.team-crest') == wanted
+            totals['equipos'].update(wanted)
+            if cat_id == 'u11':
+                page.screenshot(path=str(captures / '03-equipos-iphone.png'))
+            for team in (t for t in teams if t['category_id']==cat_id):
+                nav.nth(3).tap()
+                page.locator('.team-card .teamlink').filter(has_text=team['name']).filter(
+                    has=page.locator(f'img[src="{team["crest_url"]}"]')).tap()
+                assert crests('.team-profile-heading img.team-crest') == {team['crest_url']}
+                totals['fichas'].add(team['crest_url'])
+            if cat_id == 'u11':
+                page.screenshot(path=str(captures / '04-ficha-iphone.png'))
+        assert all(found == expected for found in totals.values())
+        print('::notice::WebKit iPhone 13 por HTTPS: 53 escudos renderizados en partidos, clasificación, grupos, equipos y fichas.')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception as error:
+        print(f'::error::Escudos HTTPS, {stage}: {type(error).__name__}.')
+        raise SystemExit(1) from None

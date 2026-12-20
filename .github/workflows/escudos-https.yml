@@ -1,0 +1,35 @@
+name: Escudos en iPhone WebKit por HTTPS privado
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths:
+      - '.github/workflows/escudos-https.yml'
+      - '.github/cuentas-preproduccion/escudos_https.py'
+permissions:
+  contents: read
+jobs:
+  comprobar:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: cuentas-preproduccion
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/trofeu-escudos"
+          py="$RUNNER_TEMP/trofeu-escudos/bin/python"
+          "$py" -m pip install playwright==1.51.0
+          "$py" -m playwright install --with-deps webkit
+      - name: Validar imágenes renderizadas por WebKit
+        env:
+          TROFEU_GATEWAY_TEST_INVITATION: ${{ secrets.TROFEU_GATEWAY_TEST_INVITATION }}
+        run: '"$RUNNER_TEMP/trofeu-escudos/bin/python" .github/cuentas-preproduccion/escudos_https.py'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: escudos-webkit-iphone
+          path: ${{ runner.temp }}/escudos-webkit/
+          retention-days: 7
+          if-no-files-found: ignore

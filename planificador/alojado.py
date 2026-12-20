@@ -121,12 +121,19 @@ def store_results(db,rows,mid):
 
 
 def store_bracket(db,rows):
-    for mid,m in rows.items():
-        if m['phase']!='group' and m['status']=='scheduled':
-            db.execute("""update public.matches set home_team_id=?,away_team_id=?,
-               updated_at=clock_timestamp() where id=? and status='scheduled'
-               and (home_team_id,away_team_id) is distinct from (?,?)""",
-               (m['home_team_id'],m['away_team_id'],mid,m['home_team_id'],m['away_team_id']))
+    scheduled=[(mid,m['home_team_id'],m['away_team_id']) for mid,m in rows.items()
+               if m['phase']!='group' and m['status']=='scheduled']
+    if not scheduled:
+        return
+    # Match writes hold the workspace lock. Compare all prospective assignments
+    # in one database round trip, and change only rows whose participants differ.
+    values=','.join(['(?::text,?::text,?::text)']*len(scheduled))
+    db.execute(f"""update public.matches as match
+        set home_team_id=desired.home_id,away_team_id=desired.away_id,updated_at=clock_timestamp()
+        from (values {values}) as desired(id,home_id,away_id)
+        where match.id=desired.id and match.status='scheduled'
+        and (match.home_team_id,match.away_team_id) is distinct from (desired.home_id,desired.away_id)""",
+        tuple(value for match in scheduled for value in match))
 
 
 def store_player(db,player):

@@ -21,7 +21,7 @@ from psycopg import sql
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'planificador'))
 import alojado
 from modelo import BASE, F11, MATCHES, field_label
-from servidor import ApiError, App, Handler
+from servidor import ApiError, App, Handler, PostgresSession
 
 LOCAL_PREFIX='127.0.0.1:55432/'
 RPC='/sandbox/rest/v1/rpc/'
@@ -31,6 +31,16 @@ def run(database,verify_panel=False,official_inventory=None):
     if not re.fullmatch(r'trofeu_cert_nueve_campos(?:_[a-z0-9_]+)?',database):
         raise ValueError('Usa una base desechable local de certificación.')
     local=LOCAL_PREFIX+database
+    database_delay=float(os.environ.get('TROFEU_CERT_RTT_SQL_MS','0'))/1000
+    original_execute=PostgresSession.execute
+
+    def execute_with_delay(session,query,params=()):
+        count=2 if query=='begin immediate' else 1
+        time.sleep(database_delay*count)
+        return original_execute(session,query,params)
+
+    if database_delay:
+        PostgresSession.execute=execute_with_delay
     lanes=[(site,pitch) for site in ('putxet','rafel','josep','canto') for pitch in (1,2)]+[('antoni',0)]
     games=[]; selected=set()
     accounts={}
@@ -273,7 +283,37 @@ def run(database,verify_panel=False,official_inventory=None):
                     from collections import Counter
 
                     baseline=None
-                    if sustained and steps:
+                    if os.environ.get('TROFEU_CERT_SESIONES')=='1':
+                        import hashlib
+                        from sesiones_espectadores import viewers
+                        for number in (500,1000,1500):
+                            original={actor:{**requests[actor],'p_request_id':'visit-'+str(number)+'-'+str(i)}
+                                      for i,actor in enumerate(all_actors)}
+                            requests.update(original)
+                            started=time.monotonic()
+                            with ThreadPoolExecutor(1) as readers:
+                                load=readers.submit(lambda: asyncio.run(viewers(number,reader_port,host,
+                                    lambda body:validate(body,hashlib.sha256(body).digest()))))
+                                time.sleep(2)
+                                first=list(pool.map(timed_event,all_actors))
+                                replay=list(pool.map(timed_event,all_actors))
+                                wave=load.result()
+                            times=sorted(ms for _,ms,_ in first+replay)
+                            print(json.dumps({**wave,'rtt_sql_inyectada_ms':database_delay*1000,
+                                'actas':dict(Counter(str(status) for _,_,status in first)),
+                                'reenvios':dict(Counter(str(status) for _,_,status in replay)),
+                                'acta_p95_ms':times[20],'acta_max_ms':times[-1],
+                                'segundos':round(time.monotonic()-started,2)}),flush=True)
+                            assert all(code==200 and row is not None for row,_,code in first+replay)
+                            assert [row for row,_,_ in first]==[row for row,_,_ in replay]
+                            assert wave['sesiones_solapadas']==number and not wave['fallos'],wave
+                            assert all(key.rsplit(':',1)[1] in ('200','304','429') for key in wave['estados']),wave
+                            assert wave['goles_observados']==11,wave
+                            if number!=1500:
+                                for actor,(row,_,_) in zip(all_actors,first):
+                                    call(RPC+'cancel_match_event',sessions[actor],{'p_event_id':row['id']})
+                        baseline=[row for row,_,_ in first]
+                    elif sustained and steps:
                         import math
                         for size in steps:
                             original={actor:{**requests[actor],'p_request_id':'step-'+str(size)+'-'+str(index)}

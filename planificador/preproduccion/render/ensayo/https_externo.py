@@ -202,6 +202,8 @@ def run():
     print(json.dumps({'ensayo':'HTTPS externo Render y Supabase gestionado',
         'generador':'Render de ensayo por URL HTTPS externa','lecturas':dict(counters),
         'actas_finalizadas':9,'escrituras':11,'reenvios':11,'eventos_persistidos':persisted,
+        'acta_inicial_max_ms':max(ms for _,ms in first),
+        'reenvio_max_ms':max(ms for _,ms in replay),
         'acta_max_ms':max(ms for _,ms in first+replay),'bytes_contabilizados':traffic}),flush=True)
 
 

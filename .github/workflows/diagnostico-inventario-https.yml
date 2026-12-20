@@ -1,0 +1,22 @@
+name: Diagnostico HTTPS de inventario sin sesiones
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/cuentas-preproduccion/diagnosticar_inventario.py]
+permissions:
+  contents: read
+concurrency: trofeu-diagnostico-inventario
+jobs:
+  comprobar:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    environment: cuentas-preproduccion
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Diagnosticar lecturas y revalidacion sin cuentas
+        env:
+          TROFEU_GATEWAY_TEST_INVITATION: ${{ secrets.TROFEU_GATEWAY_TEST_INVITATION }}
+        run: python3 .github/cuentas-preproduccion/diagnosticar_inventario.py

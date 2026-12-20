@@ -53,3 +53,9 @@ class AggregateService:
 
 class AggregateSQLiteAudience(AggregateService):
     def __init__(self,path,**options):super().__init__(SQLiteAggregateStore(path),**options)
+
+
+class DisabledAggregateAudience:
+    def track(self,channel,body,now):return False
+    def report(self,start,end,channel,now):raise OSError('Aggregate audience is disabled')
+    def close(self):pass

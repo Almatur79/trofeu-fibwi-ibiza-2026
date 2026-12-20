@@ -1,4 +1,5 @@
 """Public user journeys on the actual frontend with an isolated calendar fixture."""
+from base64 import b64decode
 from datetime import datetime
 import json
 import os
@@ -17,6 +18,10 @@ snapshot={
     'matches':[{**m,'status':'scheduled','home_score':None,'away_score':None} for m in inventory['partidos']],
     'groups':[], 'venues':[], 'pitches':[],
 }
+crest_target,crest_source=snapshot['teams'][:2]
+crest_source.update(crest_revision='source-inicial',crest_url=f"/api/escudos?id={crest_source['id']}&v=source-inicial")
+fixture_crest=b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRaoAAAAASUVORK5CYII=')
+
 for match in snapshot['matches']:
     match['pitch_id']={'kiko1':'kiko-1','kiko2':'kiko-2','putxet1':'putxet-1','putxet2':'putxet-2',
                        'rafel1':'rafel-1','rafel2':'rafel-2','antoni':'antoni-0'}.get(match['pitch_id'],match['pitch_id'])
@@ -29,6 +34,7 @@ for match in {m['pitch_id']:m for m in snapshot['matches']}.values():
 def run(browser,engine):
     page=browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=engine=='Chromium')
     exceptions=[]
+    crest_edits=[]
     screenshots=os.environ.get('TROFEU_CAPTURAS')
     def capture(name):
         if screenshots:
@@ -43,6 +49,12 @@ def run(browser,engine):
             return handler.fulfill(body=html,content_type='text/html')
         if path=='/api/publico':
             return handler.fulfill(json=snapshot)
+        if path=='/api/escudos':
+            if handler.request.method=='POST':
+                assert handler.request.header_value('authorization')=='Bearer fixture-superadmin'
+                crest_edits.append(handler.request.post_data_json)
+                return handler.fulfill(json={'revision':f'guardado-{len(crest_edits)}'})
+            return handler.fulfill(body=fixture_crest,content_type='image/png')
         if path=='/api/plantilla-publicada':
             return handler.fulfill(json={'players':[],'coaches':[]})
         if path=='/api/equipaciones':
@@ -115,6 +127,27 @@ def run(browser,engine):
     quiz=page.locator('.quiz-challenge')
     quiz.locator('summary').tap()
     expect(quiz.locator('fieldset')).to_have_count(5)
+    # The public feed deliberately keeps returning an old version after each save.
+    page.evaluate("""() => {
+        session={access_token:'fixture-superadmin'};
+        const panel=document.createElement('section');
+        panel.id='crest-fixture';
+        document.querySelector('main').append(panel);
+        attachCrestAdmin(panel);
+    }""")
+    page.on('dialog',lambda dialog:dialog.accept())
+    crest=page.locator('#crest-fixture')
+    crest.locator('summary').tap()
+    crest.get_by_label('Equipo',exact=True).select_option(crest_target['id'])
+    assert crest.locator('.crest-placeholder').count()==1
+    for attempt in (1,2):
+        crest.get_by_label('Reutilizar escudo de').select_option(crest_source['id'])
+        crest.get_by_role('button',name='Guardar escudo').tap()
+        expect(crest.locator('img')).to_have_attribute('src',
+            f"/api/escudos?id={crest_target['id']}&v=guardado-{attempt}")
+        expected_revision=None if attempt==1 else 'guardado-1'
+        assert crest_edits[-1]['revision']==expected_revision
+    print(f'{engine}: edición consecutiva del escudo con la copia pública todavía antigua.',flush=True)
     assert not exceptions,exceptions
     print(f'{engine}: 145 tarjetas, filtro de equipo, campo/mapa, ficha, favoritos persistidos, plantilla vacía, clasificaciones, cruces, turismo y Quiz; 5 idiomas × 5 tamaños.',flush=True)
     page.close()

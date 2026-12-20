@@ -898,7 +898,13 @@ function attachCrestAdmin(host=area){
  const preview=el('div',''), status=el('p',''), save=el('button',words[5]);
  file.type='file';file.accept='image/png,image/jpeg,image/webp';file.setAttribute('aria-label',words[2]);
  status.setAttribute('role','status');save.type='submit';
- const teams=()=>data.categories.flatMap(c=>c.teams.map(t=>({...t,display:c.name+' · '+t.name})));
+ const savedCrests=new Map();
+ const teams=()=>data.categories.flatMap(c=>c.teams.map(t=>{
+  const saved=savedCrests.get(t.id);
+  const usesOldRevision=saved&&(t.crest_revision||null)===saved.previous;
+  if(saved&&!usesOldRevision)savedCrests.delete(t.id);
+  return {...t,...(usesOldRevision?{crest_url:saved.url,crest_revision:saved.revision}:{}),display:c.name+' · '+t.name};
+ }));
  const sync=()=>{
   const current=target.value;
   target.replaceChildren(...teams().map(t=>new Option(t.display+(t.crest_url?'':' · '+words[6]),t.id)));
@@ -922,9 +928,14 @@ function attachCrestAdmin(host=area){
   try{
    const image=sourceId?null:await (await import('/lib/kit-image.mjs')).normalizeKitImage(selected);
    if(session?.access_token!==token||!box.isConnected)return;
-   await request('/api/escudos','POST',{team:team.id,revision:team.crest_revision||null,image,source:sourceId||null},token);
+   const {revision}=await request('/api/escudos','POST',{team:team.id,revision:team.crest_revision||null,image,source:sourceId||null},token);
+   if(session?.access_token!==token||!box.isConnected)return;
+   const pending=savedCrests.get(team.id);
+   const previous=pending?pending.previous:team.crest_revision||null;
+   const query=new URLSearchParams({id:team.id,v:revision});
+   savedCrests.set(team.id,{previous,revision,url:'/api/escudos?'+query});
    await refresh();sync();status.textContent=words[7];
-  }catch(error){status.textContent=error.message;if(error.status===409){await refresh();sync()}}
+  }catch(error){status.textContent=error.message;if(error.status===409){savedCrests.delete(team.id);await refresh();sync()}}
   finally{save.disabled=target.disabled=source.disabled=false}
  };
  form.append(target,preview,source,file,save,status);

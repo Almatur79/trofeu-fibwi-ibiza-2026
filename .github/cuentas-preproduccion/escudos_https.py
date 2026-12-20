@@ -142,6 +142,8 @@ def main():
 
         totals = {'clasificación': set(), 'equipos': set(), 'grupos': set(), 'fichas': set()}
         for index, cat_id in enumerate(('u9', 'u10', 'u11', 'u12', 'infantil', 'cadete')):
+            stage = f"selector de categoría {cat_id}"
+            nav.nth(3).tap()
             category.select_option(index=index)
             wanted = {t['crest_url'] for t in teams if t['category_id']==cat_id}
             stage = f"clasificación {cat_id}"

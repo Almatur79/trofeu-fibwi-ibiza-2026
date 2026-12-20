@@ -113,7 +113,7 @@ def run(database,verify_panel=False,official_inventory=None):
         origin=backend_origin
         sustained=os.environ.get('TROFEU_CERT_CARGA_SOSTENIDA')=='1'
         arrival_window=int(os.environ.get('TROFEU_CERT_VENTANA_LLEGADA','1'))
-        steps=(100,500,1000,1500,2000,3000) if os.environ.get('TROFEU_CERT_ESCALONES')=='1' else ()
+        steps=(100,250,500,1000,1500,2000,3000) if os.environ.get('TROFEU_CERT_ESCALONES')=='1' else ()
 
         class UnexpectedStatus(AssertionError):
             def __init__(self,path,actual,expected,raw):

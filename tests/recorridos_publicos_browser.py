@@ -112,7 +112,7 @@ def run(browser,engine):
     page.locator('.more-option').nth(5).tap()
     expect(page.get_by_text('Ibiza en invierno',exact=False).first).to_be_visible()
     nav.nth(0).tap()
-    quiz=page.locator('details').filter(has_text='Trofeu Quiz Challenge')
+    quiz=page.locator('.quiz-challenge')
     quiz.locator('summary').tap()
     expect(quiz.locator('fieldset')).to_have_count(5)
     assert not exceptions,exceptions

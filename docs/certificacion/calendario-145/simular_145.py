@@ -1,6 +1,8 @@
 """Run three complete tournament simulations with the exact staged Excel fixtures."""
 import json
 import os
+import random
+from collections import Counter
 from uuid import UUID
 from pathlib import Path
 import sys
@@ -93,6 +95,24 @@ def main():
         initial=db.execute('select * from public.matches order by id').fetchall()
         assert len(initial)==146 and all(row['kickoff_at'] is None for row in initial)
         db.rollback()
+        runs=int(os.environ.get('TROFEU_CERT_MASIVA','0'))
+        if runs:
+            histogram=Counter()
+            for index in range(runs):
+                branch='ABC'[index%3]
+                rng=random.Random(20261227+index)
+                order={key:rng.sample(value,len(value)) for key,value in groups.items()}
+                result=exercise(db,branch,teams,order,fixtures,audit['sub11'][branch],
+                                independent=True,rng=rng,reverse=index%2==0)
+                db.rollback()
+                histogram[branch]+=1
+                if (index+1)%25==0 or index+1==runs:
+                    assert initial==db.execute('select * from public.matches order by id').fetchall()
+                    db.rollback()
+                    print(json.dumps({'torneos':index+1,'partidos':145*(index+1),
+                        'clasificaciones':result['clasificaciones']*(index+1),
+                        'ramas':dict(histogram),'rollback_verificado':True}),flush=True)
+            return
         for branch in 'ABC':
             result=exercise(db,branch,teams,groups,fixtures,audit['sub11'][branch],independent=True)
             if os.environ.get('TROFEU_CERT_PREMIOS')=='1':

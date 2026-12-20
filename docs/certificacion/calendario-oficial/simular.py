@@ -16,7 +16,7 @@ from servidor import PostgresSession
 DSN = 'postgresql://postgres@127.0.0.1:55432/trofeu_cert_calendario_oficial_local'
 
 
-def exercise(db,target,teams,groups,fixtures,expected,independent=False):
+def exercise(db,target,teams,groups,fixtures,expected,independent=False,rng=None,reverse=False):
     # The source provides neither internal IDs nor a twin Kiko pitch in the existing schema.
     for pitch in ('kiko1','kiko2'):
         db.execute("""insert into public.pitches(id,venue_id,name,formats)
@@ -41,7 +41,12 @@ def exercise(db,target,teams,groups,fixtures,expected,independent=False):
         'canto-0','putxet-1','putxet-2','kiko-1','kiko-2','antoni-0','josep-0','rafel-1','rafel-2'}
     results = {}
     regular = sorted(fixtures,key=lambda mid:fixtures[mid][2:4])
-    for mid in regular:
+    group_order = regular[:]
+    if reverse:
+        group_order.reverse()
+    if rng and not reverse:
+        rng.shuffle(group_order)
+    for mid in group_order:
         fixture = starters[mid]
         if fixture['phase']!='group':
             continue
@@ -49,9 +54,12 @@ def exercise(db,target,teams,groups,fixtures,expected,independent=False):
         participants = groups[category,group]
         x,y = (participants.index(fixture[side+'_team_id']) for side in ('home','away'))
         margin = 4 if category=='u11' and group==target else 1
+        if rng and category!='u11':
+            margin=rng.choice((1,2,3,7,9,12))
+        base=rng.randrange(4) if rng else 0
         if independent and category=='u11' and group==target and {x,y}=={0,4}:
             margin=12
-        score = (margin,0) if x<y else (0,margin)
+        score = (base+margin,base) if x<y else (base,base+margin)
         if category=='u11' and len(participants)==5 and group!=target and {x,y}=={1,4}:
             score = (1,1)
         results[mid] = score_update(fixture,dict(status='finished',home_score=score[0],away_score=score[1]))
@@ -82,7 +90,7 @@ def exercise(db,target,teams,groups,fixtures,expected,independent=False):
                 pts,gd,ga,fp,played=totals[order[1]]
                 candidates[key[1]]=tuple(Fraction(value,played) for value in (pts,gd,-fp,-ga))
         assert max(candidates,key=candidates.get)==target
-    if independent:
+    if independent and rng is None:
         from types import SimpleNamespace
         from servidor import ApiError, Handler
 
@@ -119,6 +127,13 @@ def exercise(db,target,teams,groups,fixtures,expected,independent=False):
             continue
         current = rows[mid]
         body = dict(status='finished',home_score=1,away_score=1,home_penalties=6,away_penalties=5)
+        if rng:
+            if rng.randrange(3)==0:
+                body=dict(status='finished',home_score=rng.randint(1,9),away_score=0)
+                if rng.randrange(2):
+                    body['home_score'],body['away_score']=body['away_score'],body['home_score']
+            elif rng.randrange(2):
+                body['home_penalties'],body['away_penalties']=5,6
         results[mid] = score_update(current,body)
         rows,tables = matches_with_results(None,results,{},starters)
         alojado.store_results(session,rows,mid)
@@ -133,13 +148,15 @@ def exercise(db,target,teams,groups,fixtures,expected,independent=False):
                 source=row[side+'_source']
                 if source and source.startswith(('W:','L:')):
                     parent=persisted[source[2:]]
-                    local_wins=parent['home_penalties']>parent['away_penalties']
+                    local_wins=(parent['home_score']>parent['away_score']
+                                if parent['home_score']!=parent['away_score']
+                                else parent['home_penalties']>parent['away_penalties'])
                     pick_home=local_wins==(source[0]=='W')
                     assert row[side+'_team_id']==parent[('home' if pick_home else 'away')+'_team_id']
     return dict(rama=target,partidos_finalizados=len(persisted),equipos=len(teams),campos_operativos=len(operational),
                 cruces_sub11=len(expected),consolaciones_sub11=len(expected)-2,
                 coeficiente_determinante=decision['criterion'],clasificaciones=len(tables),
-                verificador_independiente=independent,rectificacion_y_bloqueo=independent,
+                verificador_independiente=independent,rectificacion_y_bloqueo=independent and rng is None,
                 simulacion='Resultados ficticios sobre el inventario real. No certifica viabilidad horaria.')
 
 

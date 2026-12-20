@@ -1,7 +1,7 @@
 name: Recorridos de apertura en WebKit aislado
 on:
   push:
-    branches: [trabajo/apertura-segura-final]
+    branches: [trabajo/apertura-segura-final, trabajo/certificacion-quiz-masiva]
     paths:
       - '.github/workflows/auditar-apertura-webkit.yml'
       - 'tests/recorridos_publicos_browser.py'
@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   webkit:
-    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/apertura-segura-final'
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && (github.ref == 'refs/heads/trabajo/apertura-segura-final' || github.ref == 'refs/heads/trabajo/certificacion-quiz-masiva')
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     steps:
@@ -23,3 +23,6 @@ jobs:
           "$py" -m pip install playwright==1.51.0
           "$py" -m playwright install --with-deps webkit
           TROFEU_BROWSER=webkit "$py" tests/recorridos_publicos_browser.py
+          if [[ "$GITHUB_REF" == refs/heads/trabajo/certificacion-quiz-masiva ]]; then
+            TROFEU_BROWSER=webkit "$py" tests/quiz-integracion-browser.py
+          fi

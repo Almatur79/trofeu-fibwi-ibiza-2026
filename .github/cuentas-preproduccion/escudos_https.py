@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 from time import monotonic, sleep
+from urllib.error import HTTPError
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
@@ -19,8 +20,19 @@ def main():
     require(bool(invitation), 'Falta la invitación HTTPS protegida.')
     mask(invitation)
     opener = session(invitation)
-    with opener.open(RENDER + '/api/publico', timeout=30) as reply:
-        snapshot = json.load(reply)
+    stage = "inventario HTTPS"
+    for attempt in range(4):
+        try:
+            with opener.open(RENDER + '/api/publico', timeout=30) as reply:
+                snapshot = json.load(reply)
+            break
+        except HTTPError as error:
+            status = error.code
+            error.close()
+            print(f'Inventario HTTPS: HTTP {status}, intento {attempt + 1}.', flush=True)
+            if status not in (429, 503) or attempt == 3:
+                raise
+            sleep(5)
     teams = snapshot['teams']
     expected = {team['crest_url'] for team in teams}
     assert len(teams) == len(expected) == 53
@@ -54,7 +66,7 @@ def main():
             stage = 'entrada al torneo'
             welcome.tap()
         stage = 'inventario visible'
-        expect(page.locator('#total-matches')).to_have_text('145', timeout=25000)
+        expect(page.locator('#total-matches')).to_have_text('145', timeout=45000)
         nav = page.locator('#nav > button')
         category = page.locator('#cat')
 

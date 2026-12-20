@@ -140,12 +140,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),Fixture) as server:
         }""")
         spectator.clock.fast_forward(120000)
         assert calls==[None],calls
-        with spectator.expect_response(lambda response: response.url.endswith('/api/publico') and response.status==304):
-            spectator.evaluate("""() => {
-                delete document.hidden;
-                document.dispatchEvent(new Event('visibilitychange'));
-            }""")
-            spectator.clock.fast_forward(6000)
+        spectator.evaluate("""() => {
+            Object.defineProperty(document,'hidden',{configurable:true,value:false});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        spectator.wait_for_function('feedTimer!==undefined')
+        spectator.clock.fast_forward(6000)
+        spectator.wait_for_function('!busy && feedTimer!==undefined')
         assert calls==[None,'W/"fixture"'],calls
         browser.close()
     server.shutdown()

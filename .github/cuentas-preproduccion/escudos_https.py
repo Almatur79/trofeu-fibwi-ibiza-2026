@@ -72,15 +72,22 @@ def main():
 
         def crests(selector):
             badges = page.locator(selector)
-            assert badges.count(), stage
+            if not badges.count():
+                print(f'::error::{stage}: ningún elemento img.team-crest en la vista.')
+                raise AssertionError('No hay elementos de imagen')
             entries = badges.evaluate_all("""images => images.map(image => {
                 const r=image.getBoundingClientRect(), style=getComputedStyle(image);
                 return {src:image.getAttribute('src'), width:r.width, height:r.height,
                        visible:style.visibility==='visible'};
             })""")
             values = {entry['src'] for entry in entries}
-            assert values <= expected, (stage, len(values), len(values-expected))
-            assert all(x['width']>0 and x['height']>0 and x['visible'] for x in entries), stage
+            unexpected = len(values - expected)
+            hidden = sum(not (x['width']>0 and x['height']>0 and x['visible']) for x in entries)
+            if unexpected or hidden:
+                print(f'::error::{stage}: {len(entries)} imágenes, {len(values)} escudos, '
+                      f'{unexpected} URL fuera del inventario y {hidden} cajas sin geometría visible.')
+                raise AssertionError('Inventario o geometría de los escudos')
+
 
             # Progress through the lazy images as a reader scrolls. A request
             # storm from making every duplicate eager is not a mobile journey.
@@ -109,12 +116,16 @@ def main():
         stage = 'abrir Partidos'
         nav.nth(1).tap()
         expect(page.locator('.match-card')).to_have_count(145)
+        page.screenshot(path=str(captures / '00-diagnostico-partidos.png'))
         stage = 'decodificar escudos de Partidos'
         match_crests = crests('.match-card img.team-crest')
         if match_crests != expected:
             print(f'::error::Partidos: {len(match_crests)} de {len(expected)} escudos identificados.')
         assert match_crests == expected
-        assert page.locator('.match-card .teamlink .crest-placeholder').count() == 0
+        placeholders = page.locator('.match-card .teamlink .crest-placeholder').count()
+        if placeholders:
+            print(f'::error::Partidos presenta {placeholders} iniciales de equipo.')
+        assert placeholders == 0
         stage = 'captura de Partidos'
         page.screenshot(path=str(captures / '01-partidos-iphone.png'))
 

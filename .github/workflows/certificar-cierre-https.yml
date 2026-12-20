@@ -25,7 +25,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: python3 .github/cuentas-preproduccion/certificar_cierre_https.py
+      - name: Cotejar candidata exacta y rutas de privacidad
+        run: |
+          set -o pipefail
+          python3 .github/cuentas-preproduccion/certificar_cierre_https.py | tee "$RUNNER_TEMP/trofeu-https.log"
+          grep -E '^HTML verificado byte a byte; SHA-256 normalizado: [a-f0-9]{64}$|^HTTPS anónimo: HTTP 401' "$RUNNER_TEMP/trofeu-https.log" | sed 's/^/::notice::/'
       - name: Verificar Quiz en Chromium por HTTPS
         if: always()
         run: |
@@ -34,6 +38,7 @@ jobs:
           "$py" -m pip install playwright==1.51.0
           "$py" -m playwright install chromium
           "$py" .github/cuentas-preproduccion/quiz_https_browser.py
+          echo '::notice::Quiz HTTPS completado en cinco idiomas y cinco tamaños.'
       - name: Certificar premios con Dirección y operador
         if: always()
         run: python3 .github/cuentas-preproduccion/premios_https.py

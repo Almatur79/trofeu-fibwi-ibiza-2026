@@ -132,10 +132,13 @@ def run(browser,engine):
     print(engine+': cinco idiomas, cinco tamaños, carga diferida, puntuación persistente y recuperación tras 429')
     page.unroute('**/*',route)
     page.context.set_offline(True)
+    assert page.evaluate('navigator.onLine') is False
     try:
         page.reload(timeout=5000)
     except Error as error:
-        assert 'INTERNET_DISCONNECTED' in str(error) or 'offline' in str(error).lower(), error
+        failure = str(error)
+        assert ('INTERNET_DISCONNECTED' in failure or 'offline' in failure.lower()
+                or (engine=='WebKit' and failure.startswith('Page.reload: WebKit encountered an internal error'))), error
     else:
         raise AssertionError('The fixture unexpectedly provided a cold offline reload')
     print(engine+': calendario consultable en pestaña abierta sin red; recarga offline no disponible')

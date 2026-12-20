@@ -209,21 +209,28 @@ func allowsGzip(header string) bool {
 	return false
 }
 
-// Only cold readers wait. They share the in-flight refresh without contacting
-// the backend or using the capacity reserved for the organization.
+// Cold and expired readers wait for a usable copy, sharing any in-flight
+// refresh. They do not occupy the capacity reserved for the organization.
+func usableSnapshot(data *snapshot, now time.Time) bool {
+ return data != nil && now.Sub(data.created) < maxSnapshotAge
+}
+
 func (f *feed) waitForColdSnapshot(ctx context.Context) *snapshot {
  ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
  defer cancel()
  ticker := time.NewTicker(20*time.Millisecond)
  defer ticker.Stop()
  for {
-  if data := f.saved.Load(); data != nil {
+  if data := f.saved.Load(); usableSnapshot(data, time.Now()) {
    return data
   }
   if f.mu.TryLock() {
    data := f.saved.Load()
    f.mu.Unlock()
-   return data
+   if usableSnapshot(data, time.Now()) {
+    return data
+   }
+   return nil
   }
   select {
   case <-ctx.Done():
@@ -258,25 +265,35 @@ func (f *feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	if data == nil || now.Sub(data.created) >= refreshInterval {
 		if f.mu.TryLock() {
-			if latest := f.saved.Load(); latest != nil && now.Sub(latest.created) < refreshInterval {
+			latest := f.saved.Load()
+			lockedAt := time.Now()
+			if latest != nil && lockedAt.Sub(latest.created) < refreshInterval {
 				data = latest
 				f.mu.Unlock()
-			} else if now.Before(f.retryAfter) {
+			} else if lockedAt.Before(f.retryAfter) {
+				data = latest
 				f.mu.Unlock()
-			} else if data == nil {
+			} else if !usableSnapshot(latest, lockedAt) {
+				// An expired copy is equivalent to a cache miss: wait for the
+				// bounded refresh rather than returning an avoidable 503.
 				data, _ = f.refresh(r)
 				f.mu.Unlock()
 			} else {
+				data = latest
 				go func(request *http.Request) {
 					defer f.mu.Unlock()
 					_, _ = f.refresh(request)
 				}(r.Clone(context.Background()))
 			}
-		} else if data == nil {
+		} else if !usableSnapshot(data, time.Now()) {
 			data = f.waitForColdSnapshot(r.Context())
 		}
 	}
-	if data == nil || time.Since(data.created) >= maxSnapshotAge {
+	// A warm response may cross its expiry while a refresh is in flight.
+	if data != nil && !usableSnapshot(data, time.Now()) {
+		data = f.waitForColdSnapshot(r.Context())
+	}
+	if !usableSnapshot(data, time.Now()) {
 		w.Header().Set("Retry-After", "5")
 		w.Header().Set("Cache-Control", "no-store")
 		http.Error(w, "Calendario temporalmente no disponible", http.StatusServiceUnavailable)

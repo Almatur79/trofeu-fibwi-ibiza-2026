@@ -347,3 +347,70 @@ func TestColdReadersShareOneRefresh(t *testing.T) {
  }
  if calls.Load()!=1 {t.Errorf("backend calls=%d",calls.Load())}
 }
+
+func TestExpiredReadersShareOneRefreshWithoutAvoidable503(t *testing.T) {
+ started, release := make(chan struct{}), make(chan struct{})
+ var calls atomic.Int32
+ backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+  n := calls.Add(1)
+  if n == 2 { close(started); <-release }
+  fmt.Fprint(w, snapshotJSON(145))
+ }))
+ defer backend.Close()
+ f := &feed{origin:backend.URL, client:backend.Client()}
+ first := httptest.NewRecorder()
+ f.ServeHTTP(first, httptest.NewRequest(http.MethodGet,"/api/publico",nil))
+ if first.Code != 200 {t.Fatalf("prime status=%d",first.Code)}
+ expired := *f.saved.Load()
+ expired.created = time.Now().Add(-maxSnapshotAge-time.Second)
+ f.saved.Store(&expired)
+
+ hits := make(chan int, 6)
+ get := func() {
+  w := httptest.NewRecorder()
+  f.ServeHTTP(w,httptest.NewRequest(http.MethodGet,"/api/publico",nil))
+  hits <- w.Code
+ }
+ go get()
+ select {
+ case <-started:
+ case <-time.After(time.Second):
+  close(release)
+  t.Fatal("no refresh began after expiry")
+ }
+ for i:=0;i<5;i++ {go get()}
+ select {
+ case code:=<-hits:
+  close(release)
+  t.Fatalf("expired reader returned before the refresh: %d",code)
+ case <-time.After(100*time.Millisecond):
+  close(release)
+ }
+ for i:=0;i<6;i++ {
+  select {
+  case code:=<-hits: if code != 200 {t.Errorf("status=%d",code)}
+  case <-time.After(4*time.Second): t.Fatal("reader did not finish")
+  }
+ }
+ if calls.Load()!=2 {t.Errorf("backend calls=%d, want initial+one refresh", calls.Load())}
+}
+
+func TestExpiredSnapshotStillFailsClosedOnRealOutage(t *testing.T) {
+ var failing atomic.Bool
+ backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+  if failing.Load() {http.Error(w,"unavailable",503); return}
+  fmt.Fprint(w,snapshotJSON(145))
+ }))
+ defer backend.Close()
+ f := &feed{origin:backend.URL,client:backend.Client()}
+ f.ServeHTTP(httptest.NewRecorder(),httptest.NewRequest(http.MethodGet,"/api/publico",nil))
+ expired := *f.saved.Load()
+ expired.created = time.Now().Add(-maxSnapshotAge-time.Second)
+ f.saved.Store(&expired)
+ failing.Store(true)
+ w := httptest.NewRecorder()
+ f.ServeHTTP(w,httptest.NewRequest(http.MethodGet,"/api/publico",nil))
+ if w.Code!=503 || w.Header().Get("Retry-After")!="5" {
+  t.Fatalf("outage not failed closed: %d",w.Code)
+ }
+}

@@ -16,13 +16,22 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: |
+      - name: Instalar WebKit
+        run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/trofeu-webkit"
           py="$RUNNER_TEMP/trofeu-webkit/bin/python"
           "$py" -m pip install playwright==1.51.0
           "$py" -m playwright install --with-deps webkit
+      - name: Recorrer la interfaz pública
+        run: |
+          py="$RUNNER_TEMP/trofeu-webkit/bin/python"
           TROFEU_BROWSER=webkit "$py" tests/recorridos_publicos_browser.py
-          if [[ "$GITHUB_REF" == refs/heads/trabajo/certificacion-quiz-masiva ]]; then
-            TROFEU_BROWSER=webkit "$py" tests/quiz-integracion-browser.py
-          fi
+      - name: Verificar Quiz en WebKit
+        if: github.ref == 'refs/heads/trabajo/certificacion-quiz-masiva'
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/trofeu-webkit/bin/python" -c 'import os,runpy;os.environ["TROFEU_BROWSER"]="webkit";runpy.run_path("tests/quiz-integracion-browser.py")' 2>&1 | tee "$RUNNER_TEMP/resultado-quiz.txt" || {
+            printf '::error::%s\n' "$(tail -7 "$RUNNER_TEMP/resultado-quiz.txt" | paste -sd ' ' -)"
+            exit 1
+          }

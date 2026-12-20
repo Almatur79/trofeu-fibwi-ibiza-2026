@@ -83,7 +83,18 @@ def run(browser,engine):
     page.locator('#nav > button').first.click()
     label = page.locator('#nav .nav-standings')
     expect(label).to_have_text('Clasificación')
-    assert label.evaluate('el=>el.scrollWidth <= el.clientWidth && getComputedStyle(el).whiteSpace === "nowrap"')
+    layout=label.evaluate('''el=>{
+        const text=[...el.childNodes].find(node=>node.nodeType===Node.TEXT_NODE);
+        const range=document.createRange();
+        range.selectNode(text);
+        const ink=range.getBoundingClientRect(), box=el.getBoundingClientRect(), style=getComputedStyle(el);
+        return {ink:[ink.left,ink.right],box:[box.left,box.right],whiteSpace:style.whiteSpace,
+                width:innerWidth, scroll:el.scrollWidth, client:el.clientWidth, font:style.fontSize,
+                lines:range.getClientRects().length};
+    }''')
+    assert layout['whiteSpace']=='nowrap' and layout['lines']==1 and (
+        layout['box'][0] <= layout['ink'][0] <= layout['ink'][1] <= layout['box'][1]
+    ), layout
 
     summaries={'es':'Reto diario','ca':'Repte diari','en':'Daily challenge','pt':'Desafio diário','uz':'Kunlik sinov'}
     for language,title in summaries.items():

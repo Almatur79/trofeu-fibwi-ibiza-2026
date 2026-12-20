@@ -41,7 +41,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/trofeu-chromium"
           py="$RUNNER_TEMP/trofeu-chromium/bin/python"
           "$py" -m pip install playwright==1.51.0
-          "$py" -m playwright install chromium
+          "$py" -m playwright install --with-deps chromium
           "$py" .github/cuentas-preproduccion/quiz_https_browser.py
           echo '::notice::Quiz HTTPS completado en cinco idiomas y cinco tamaños.'
       - name: Certificar premios con Dirección y operador

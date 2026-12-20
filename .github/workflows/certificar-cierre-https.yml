@@ -32,6 +32,11 @@ jobs:
           grep -E '^HTML verificado byte a byte; SHA-256 normalizado: [a-f0-9]{64}$|^HTTPS anónimo: HTTP 401' "$RUNNER_TEMP/trofeu-https.log" | sed 's/^/::notice::/'
       - name: Verificar Quiz en Chromium por HTTPS
         if: always()
+        env:
+          TROFEU_PREPROD_145_TEST_INPUT: ""
+          TROFEU_PREPROD_145_GPG: ""
+          TROFEU_GATEWAY_TEST_CODE: ""
+          TROFEU_PREMIOS_ADMIN_CODE: ""
         run: |
           python3 -m venv "$RUNNER_TEMP/trofeu-chromium"
           py="$RUNNER_TEMP/trofeu-chromium/bin/python"

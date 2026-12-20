@@ -27,7 +27,7 @@ import alojado
 import premios
 from codigo_acceso import LoginAttempts, OPERATIONAL, decode, revocation_until
 from acta import EVENT_TYPES, totals
-from audiencia import Audience
+from audiencia_agregada_service import AggregateSQLiteAudience, DisabledAggregateAudience
 from competicion import (SCORE_KEYS, U11_BEST_SECOND, confirmed_u11_branch, matches_with_results,
                          score_update, source_options, standings, u11_groups, u11_second)
 
@@ -192,7 +192,6 @@ class App(ThreadingHTTPServer):
         self.slots=threading.BoundedSemaphore(128)
         self.snapshot_lock=threading.Lock()
         self.snapshot=None
-        self.audience=Audience(os.getenv('TROFEU_AUDIENCIA_DB', '/tmp/trofeu-audiencia.sqlite'))
         self.audience_slots=threading.BoundedSemaphore(1)
         if integrated:
             with connect(path) as db:
@@ -200,6 +199,26 @@ class App(ThreadingHTTPServer):
                     raise RuntimeError('Falta aplicar la migración de integración.')
         else:
             init(path)
+        # Fail closed: no automatic collection until the isolated candidate is
+        # certified and an explicit deployment switch is authorized.
+        self.audience=DisabledAggregateAudience()
+        self.audience_enabled=False
+        if os.getenv('TROFEU_AUDIENCIA_AGREGADA','off')=='on':
+            try:
+                if integrated and isinstance(path,str):
+                    from audiencia_agregada_pg import PersistentAggregateAudience
+                    self.audience=PersistentAggregateAudience(path)
+                else:
+                    self.audience=AggregateSQLiteAudience(os.getenv('TROFEU_AUDIENCIA_AGREGADA_DB','/tmp/trofeu-audiencia-agregada.sqlite'))
+                self.audience_enabled=True
+            except (OSError,sqlite3.Error,ImportError):
+                LOG.warning('Aggregate audience unavailable; competition continues without analytics')
+
+    def server_close(self):
+        try:
+            if hasattr(self,'audience'):self.audience.close()
+        finally:
+            super().server_close()
 
     def process_request(self,request,address):
         if not self.slots.acquire(blocking=False):
@@ -1223,7 +1242,7 @@ class Handler(BaseHTTPRequestHandler):
             if file=='index.html':
                 nonce=secrets.token_urlsafe(24)
                 tag=f'<script nonce="{nonce}">'.encode()
-                data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN='+str(self.server.personal_login).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN_TRIAL='+str(self.server.personal_login_trial).lower().encode()+b'</script>'+tag,1)
+                data=data.replace(b'<script>',tag+b'window.TROFEU_SANDBOX=true;window.TROFEU_INTEGRATED='+str(self.server.integrated).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN='+str(self.server.personal_login).lower().encode()+b';window.TROFEU_PERSONAL_LOGIN_TRIAL='+str(self.server.personal_login_trial).lower().encode()+b';window.TROFEU_AUDIENCIA_AGREGADA='+str(self.server.audience_enabled).lower().encode()+b'</script>'+tag,1)
             return self.send(200,data,mime,nonce=nonce)
         if self.server.integrated and path in ('/api/organizacion/voto-rival','/api/organizacion/premios'):
             user,_=self.authenticate()
@@ -1253,7 +1272,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(exc.status,str(exc)) from exc
             return self.json(result)
         if method=='POST' and path=='/api/audiencia/visita':
-            if self.headers.get('Sec-GPC')=='1' or self.headers.get('DNT')=='1':
+            if self.headers.get('Sec-GPC')=='1' or self.headers.get('DNT')=='1' or self.headers.get('Authorization'):
                 return self.send(204,b'')
             channel=self.headers.get('X-Trofeu-Audience','technical')
             if not self.server.audience_slots.acquire(blocking=False):
@@ -1275,7 +1294,7 @@ class Handler(BaseHTTPRequestHandler):
                 end=datetime.fromisoformat(query['end'][0])
                 if start.tzinfo is None or end.tzinfo is None:
                     raise ValueError
-                result=self.server.audience.report(start,end,query.get('channel',['all'])[0],time.time())
+                result=self.server.audience.report(start,end,query.get('channel',['public'])[0],time.time())
             except (KeyError,ValueError,OverflowError):
                 raise ApiError(400,'Intervalo o tráfico inválido.') from None
             except (sqlite3.Error,OSError):

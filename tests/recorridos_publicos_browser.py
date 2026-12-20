@@ -117,7 +117,7 @@ def run(browser,engine):
     was_home=favour['id']==revised['home_team_id']
     revised.update(status='finished',home_score=3 if was_home else 1,away_score=1 if was_home else 3)
     with page.expect_response(lambda response: response.url.endswith('/api/publico') and response.status==200):
-        page.clock.fast_forward(31000)
+        page.clock.fast_forward(71000)
     expect(favourite_card.locator('.match > b')).to_have_text('3 – 1' if was_home else '1 – 3')
     nav.nth(2).tap()
     page.locator('#cat').select_option(index=categories.index(favour['category_id']))

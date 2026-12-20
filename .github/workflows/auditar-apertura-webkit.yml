@@ -1,7 +1,7 @@
 name: Recorridos de apertura en WebKit aislado
 on:
   push:
-    branches: [trabajo/apertura-segura-final, trabajo/certificacion-quiz-masiva, trabajo/limites-publico-42cfa, trabajo/cierre-operativo-final]
+    branches: [trabajo/apertura-segura-final, trabajo/certificacion-quiz-masiva, trabajo/limites-publico-42cfa, trabajo/cierre-operativo-final, trabajo/cierre-cuotas-torneo]
     paths:
       - '.github/workflows/auditar-apertura-webkit.yml'
       - 'tests/recorridos_publicos_browser.py'
@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   webkit:
-    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && (github.ref == 'refs/heads/trabajo/apertura-segura-final' || github.ref == 'refs/heads/trabajo/certificacion-quiz-masiva' || github.ref == 'refs/heads/trabajo/limites-publico-42cfa' || github.ref == 'refs/heads/trabajo/cierre-operativo-final')
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && (github.ref == 'refs/heads/trabajo/apertura-segura-final' || github.ref == 'refs/heads/trabajo/certificacion-quiz-masiva' || github.ref == 'refs/heads/trabajo/limites-publico-42cfa' || github.ref == 'refs/heads/trabajo/cierre-operativo-final' || github.ref == 'refs/heads/trabajo/cierre-cuotas-torneo')
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     steps:
@@ -40,7 +40,7 @@ jobs:
             exit 1
           }
       - name: Verificar guardado lento y recuperación en WebKit
-        if: github.ref == 'refs/heads/trabajo/cierre-operativo-final'
+        if: github.ref == 'refs/heads/trabajo/cierre-operativo-final' || github.ref == 'refs/heads/trabajo/cierre-cuotas-torneo'
         run: |
           set -o pipefail
           TROFEU_BROWSER=webkit "$RUNNER_TEMP/trofeu-webkit/bin/python" tests/continuidad_browser.py 2>&1 | tee "$RUNNER_TEMP/resultado-acta.txt" || {

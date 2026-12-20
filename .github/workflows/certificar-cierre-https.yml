@@ -6,6 +6,7 @@ on:
       - .github/workflows/certificar-cierre-https.yml
       - .github/cuentas-preproduccion/certificar_cierre_https.py
       - .github/cuentas-preproduccion/capacidad_https.py
+      - lib/actualizacion-publica.mjs
       - .github/cuentas-preproduccion/premios_https.py
 permissions:
   contents: read

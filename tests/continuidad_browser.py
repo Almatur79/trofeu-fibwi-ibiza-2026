@@ -1,3 +1,4 @@
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -124,6 +125,28 @@ with ThreadingHTTPServer(('127.0.0.1',0),Fixture) as server:
         page.clock.fast_forward(8000)
         page.get_by_text('Acta · Guardado confirmado',exact=True).wait_for()
         assert len(attempts)==2 and len(events)==1 and attempts[0]==attempts[1]
+        # A separate spectator sees a quiet schedule and resumes via its existing ETag.
+        match['status']='scheduled'
+        calls.clear()
+        spectator=browser.new_page(viewport={'width':390,'height':844})
+        spectator.clock.install(time=datetime(2026,12,1))
+        spectator.goto(f'http://127.0.0.1:{server.server_port}')
+        spectator.wait_for_function("document.querySelector('#connection-status')?.textContent.includes('Última actualización')")
+        spectator.clock.fast_forward(31000)
+        assert calls==[None],calls
+        spectator.evaluate("""() => {
+            Object.defineProperty(document,'hidden',{configurable:true,value:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        spectator.clock.fast_forward(120000)
+        assert calls==[None],calls
+        with spectator.expect_response(lambda response: response.url.endswith('/api/publico') and response.status==304):
+            spectator.evaluate("""() => {
+                delete document.hidden;
+                document.dispatchEvent(new Event('visibilitychange'));
+            }""")
+            spectator.clock.fast_forward(6000)
+        assert calls==[None,'W/"fixture"'],calls
         browser.close()
     server.shutdown()
-print(('WebKit' if webkit else 'Chromium')+' 390 px: guardado visible durante 16 s simulados, doble toque bloqueado, confirmación solo tras respuesta y reenvío del mismo identificador después de 503; calendario conserva la copia y recupera 304.')
+print(('WebKit' if webkit else 'Chromium')+' 390 px: guardado visible durante 16 s simulados, doble toque bloqueado, confirmación solo tras respuesta y reenvío del mismo identificador después de 503; calendario conserva la copia y recupera 304; cadencia lenta en calma, cero peticiones oculto y reanudación con ETag.')

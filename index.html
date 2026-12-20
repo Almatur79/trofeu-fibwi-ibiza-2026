@@ -608,7 +608,7 @@ function secondSummary(){
 }
 
 let venues=[],pitches=[];
-let verifiedSnapshot=false,busy=false,lastSnapshot=0,snapshotTag='',feedFailures=0,feedRetryAfter=0,feedTimer;
+let verifiedSnapshot=false,busy=false,lastSnapshot=0,snapshotTag='',feedFailures=0,feedRetryAfter=0,feedTimer,feedMatches=[];
 const feedWords={
  es:['Última actualización','Sin conexión con el marcador. Se conserva la última copia.'],
  ca:['Darrera actualització','Sense connexió amb el marcador. Es conserva la darrera còpia.'],
@@ -631,16 +631,21 @@ function feedStatus(){
   language.value,{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Europe/Madrid'}).format(lastSnapshot):'']
   .filter(Boolean).join(' ');
 }
-async function schedulePublicRefresh(){
+const canPollPublicFeed=()=>!document.hidden&&!session&&navigator.onLine&&
+ (teamProfile||[0,1,2,3,7,8,9,10].includes(page));
+async function schedulePublicRefresh(resuming=false){
  clearTimeout(feedTimer);
  feedTimer=undefined;
- if(document.hidden||session||!navigator.onLine||!(teamProfile||[0,1,2,3,7,8,9,10].includes(page)))return;
- const {nextPublicRefresh}=await import('/lib/actualizacion-publica.mjs');
+ if(!canPollPublicFeed()||busy)return;
+ const {nextPublicRefresh,needsFastRefresh}=await import('/lib/actualizacion-publica.mjs');
+ if(!canPollPublicFeed()||busy)return;
  clearTimeout(feedTimer);
+ const quiet=window.TROFEU_INTEGRATED&&verifiedSnapshot&&!needsFastRefresh(feedMatches);
+ const resume=resuming&&(!verifiedSnapshot||Date.now()-lastSnapshot>=20000);
  feedTimer=setTimeout(()=>{
   feedTimer=undefined;
-  if(!document.hidden&&!session&&navigator.onLine&&(teamProfile||[0,1,2,3,7,8,9,10].includes(page)))refresh();
- },nextPublicRefresh(feedFailures,feedRetryAfter));
+  if(canPollPublicFeed())void refresh();
+ },nextPublicRefresh(feedFailures,feedRetryAfter,Math.random,{quiet,resume}));
 }
 function networkDeadline(ms){
  return typeof AbortSignal.timeout==='function'?AbortSignal.timeout(ms):undefined;
@@ -653,9 +658,9 @@ if(window.TROFEU_INTEGRATED){
  if(response.status===304&&verifiedSnapshot){lastSnapshot=when;feedFailures=0;feedRetryAfter=0;feedStatus();if(page===9&&!teamProfile){const model=myTrofeuModel(data.categories,favorites,Date.now(),homeWinner);const current=document.querySelector('[data-next-kickoff]');if(current&&Number(current.dataset.nextKickoff)<=Date.now())renderHome();else updateHomeClock(model);}return;}
  if(!response.ok){feedRetryAfter=Math.min(120000,(Number(response.headers.get('Retry-After'))||0)*1000);throw Error('HTTP '+response.status);}
  snapshot=await response.json();
-}const [cs,ts,ms,vs,ps]=snapshot?[snapshot.categories,snapshot.teams,snapshot.matches,snapshot.venues,snapshot.pitches]:await Promise.all(['categories','teams','matches','venues','pitches'].map(read));const groupTeams=new Set(ms.filter(m=>m.phase==='group').flatMap(m=>[m.home_team_id,m.away_team_id]));if(cs.length!==6||!ts.length||new Set(ts.map(t=>t.id)).size!==ts.length||groupTeams.size!==ts.length||ts.some(t=>!groupTeams.has(t.id))||!ms.length||new Set(ms.map(m=>m.id)).size!==ms.length||ms.some(m=>!m.id)||(snapshot&&snapshot.matchCount!==ms.length))throw Error('Inventario incompleto');u11Second=snapshot?.u11Second||null;venues=vs;pitches=ps;let next={};for(const c of data.categories){c.verifiedOrders=Object.fromEntries((snapshot?.groups||[]).filter(g=>g.category===c.id).map(g=>[g.group,g]));c.teams=ts.filter(t=>t.category_id===c.id).map(t=>({...t,group:t.group_name}));const names=new Map(c.teams.map(t=>[t.id,t.name]));const source=v=>/^\d[ABC]$/.test(v||'')?v[1]+v[0]:/^(SF|BR):/.test(v||'')?'Pendiente del mejor segundo':v?.startsWith('W:')?'winner:SF'+v.slice(-1):v?.startsWith('L:')?'loser:SF'+v.slice(-1):v||'Pendiente';const phases={semifinal:'Semifinal',final:'Final',third_place:'3.º/4.º',consolation:'Consolación'};const rows=ms.filter(m=>m.category_id===c.id).sort((a,b)=>{const rank={group:0,semifinal:1,final:2,third_place:3,consolation:4};return rank[a.phase]-rank[b.phase]||a.id.localeCompare(b.id)});c.serverRows=rows;c.matches=rows.map((m,i)=>{if(m.status==='finished'&&m.home_score!==null&&m.away_score!==null)next[key(c,i)]={a:m.home_score,b:m.away_score,pa:m.home_penalties,pb:m.away_penalties,fa:m.home_fair_play,fb:m.away_fair_play};return [m.phase==='group'?m.group_name:phases[m.phase],names.get(m.home_team_id)||source(m.home_source),names.get(m.away_team_id)||source(m.away_source)]});}scores=next;draws={};document.querySelector('#total-teams').textContent=ts.length;document.querySelector('#total-categories').textContent=cs.length;document.querySelector('#total-matches').textContent=ms.length;snapshotTag=response?.headers.get('ETag')||'';lastSnapshot=when;feedFailures=0;feedRetryAfter=0;verifiedSnapshot=true;feedStatus();render();}catch{feedFailures++;feedStatus();if(!verifiedSnapshot){if(page===9&&!teamProfile)renderHome();else content.replaceChildren();}}finally{busy=false;void schedulePublicRefresh()}}
+}const [cs,ts,ms,vs,ps]=snapshot?[snapshot.categories,snapshot.teams,snapshot.matches,snapshot.venues,snapshot.pitches]:await Promise.all(['categories','teams','matches','venues','pitches'].map(read));const groupTeams=new Set(ms.filter(m=>m.phase==='group').flatMap(m=>[m.home_team_id,m.away_team_id]));if(cs.length!==6||!ts.length||new Set(ts.map(t=>t.id)).size!==ts.length||groupTeams.size!==ts.length||ts.some(t=>!groupTeams.has(t.id))||!ms.length||new Set(ms.map(m=>m.id)).size!==ms.length||ms.some(m=>!m.id)||(snapshot&&snapshot.matchCount!==ms.length))throw Error('Inventario incompleto');u11Second=snapshot?.u11Second||null;venues=vs;pitches=ps;let next={};for(const c of data.categories){c.verifiedOrders=Object.fromEntries((snapshot?.groups||[]).filter(g=>g.category===c.id).map(g=>[g.group,g]));c.teams=ts.filter(t=>t.category_id===c.id).map(t=>({...t,group:t.group_name}));const names=new Map(c.teams.map(t=>[t.id,t.name]));const source=v=>/^\d[ABC]$/.test(v||'')?v[1]+v[0]:/^(SF|BR):/.test(v||'')?'Pendiente del mejor segundo':v?.startsWith('W:')?'winner:SF'+v.slice(-1):v?.startsWith('L:')?'loser:SF'+v.slice(-1):v||'Pendiente';const phases={semifinal:'Semifinal',final:'Final',third_place:'3.º/4.º',consolation:'Consolación'};const rows=ms.filter(m=>m.category_id===c.id).sort((a,b)=>{const rank={group:0,semifinal:1,final:2,third_place:3,consolation:4};return rank[a.phase]-rank[b.phase]||a.id.localeCompare(b.id)});c.serverRows=rows;c.matches=rows.map((m,i)=>{if(m.status==='finished'&&m.home_score!==null&&m.away_score!==null)next[key(c,i)]={a:m.home_score,b:m.away_score,pa:m.home_penalties,pb:m.away_penalties,fa:m.home_fair_play,fb:m.away_fair_play};return [m.phase==='group'?m.group_name:phases[m.phase],names.get(m.home_team_id)||source(m.home_source),names.get(m.away_team_id)||source(m.away_source)]});}scores=next;draws={};document.querySelector('#total-teams').textContent=ts.length;document.querySelector('#total-categories').textContent=cs.length;document.querySelector('#total-matches').textContent=ms.length;snapshotTag=response?.headers.get('ETag')||'';lastSnapshot=when;feedFailures=0;feedRetryAfter=0;verifiedSnapshot=true;feedMatches=ms;feedStatus();render();}catch{feedFailures++;feedStatus();if(!verifiedSnapshot){if(page===9&&!teamProfile)renderHome();else content.replaceChildren();}}finally{busy=false;void schedulePublicRefresh()}}
 window.addEventListener('trofeu-planner-published',e=>{if(window.TROFEU_SANDBOX&&e.detail)refresh()});
-const retry=el('button','Actualizar datos');retry.id='connection-retry';retry.className='connection-error';retry.onclick=refresh;notice.after(retry);refresh();
+const retry=el('button','Actualizar datos');retry.id='connection-retry';retry.className='connection-error';retry.onclick=refresh;notice.after(retry);if(!window.TROFEU_INTEGRATED||(!document.hidden&&navigator.onLine))refresh();
 const adminBox=el('section','');adminBox.className='panel organization';adminBox.hidden=true;content.before(adminBox);
 const area=el('div','');adminBox.append(area);
 
@@ -1787,9 +1792,8 @@ const baseRender=render;render=function(){document.documentElement.lang=language
 
 render();
 
-document.addEventListener('visibilitychange',schedulePublicRefresh);
-window.addEventListener('online',()=>{if(document.hidden||session||feedRetryAfter){void schedulePublicRefresh();return;}
- if(teamProfile||[0,1,2,3,7,8,9,10].includes(page))void refresh();});
+document.addEventListener('visibilitychange',()=>void schedulePublicRefresh(!document.hidden));
+window.addEventListener('online',()=>void schedulePublicRefresh(true));
 window.addEventListener('offline',()=>{clearTimeout(feedTimer);feedTimer=undefined;feedFailures=Math.max(1,feedFailures);feedStatus();});
 language.addEventListener('change',feedStatus);
 

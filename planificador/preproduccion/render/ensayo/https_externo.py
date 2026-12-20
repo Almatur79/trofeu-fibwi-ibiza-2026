@@ -40,7 +40,7 @@ def run():
                 exhausted.set()
                 raise RuntimeError('Presupuesto de transferencia agotado')
 
-    def request(path, *, value=None, token=None, expected=200, raw=None, invited=True):
+    def request(path, *, value=None, token=None, expected=200, raw=None, invited=True, timeout=18):
         payload = raw if raw is not None else (json.dumps(value).encode() if value is not None else None)
         headers = {'Origin':ORIGIN, 'Accept-Encoding':'gzip'}
         if payload is not None:
@@ -50,7 +50,7 @@ def run():
         req = Request(ORIGIN+path, data=payload, headers=headers)
         client = opener if invited else build_opener(NoRedirect())
         try:
-            response = client.open(req, timeout=18)
+            response = client.open(req, timeout=timeout)
         except HTTPError as exc:
             response = exc
         with response:
@@ -103,9 +103,10 @@ def run():
             'plazo_actas_ms':30000,'bytes_contabilizados':traffic}),flush=True)
         return
     if (len(teams)!=53 or len(matches)!=145
-            or not all(n.startswith('Equipo de ensayo ') for n in teams.values())
-            or not all(m['status']=='scheduled' and m['home_score'] is None for m in matches)):
-        raise RuntimeError('El inventario no corresponde a una copia ficticia limpia')
+            or not all(n.startswith('Equipo de ensayo ') for n in teams.values())):
+        raise RuntimeError('El inventario no corresponde a la copia ficticia autorizada')
+    eligible = [m for m in matches if m['phase']=='group' and m['status']=='scheduled'
+                and m['home_score'] is None and m['away_score'] is None]
     def hosted_pitch(pitch):
         if pitch in ('canto-0','josep-0'):
             return pitch
@@ -113,7 +114,10 @@ def run():
 
     lanes = sorted({hosted_pitch(m['pitch_id']) for m in matches})
     assert len(lanes)==9
-    games = [next(m for m in matches if hosted_pitch(m['pitch_id'])==lane and m['phase']=='group') for lane in lanes]
+    games = [next((m for m in eligible if hosted_pitch(m['pitch_id'])==lane),None) for lane in lanes]
+    if any(game is None for game in games):
+        raise RuntimeError('Faltan partidos de ensayo sin empezar en alguna instalación')
+    print(json.dumps({'partidos_de_ensayo':len(games),'plazo_acta_s':30}),flush=True)
     sessions = []
     for index in range(11):
         value = {'email':f'campo-{index+1:02d}@fixture.example','password':password}
@@ -137,7 +141,7 @@ def run():
     def event(operation):
         token,payload=operation
         start=monotonic()
-        result=json.loads(request(RPC+'add_event',token=token,value=payload)[1])
+        result=json.loads(request(RPC+'add_event',token=token,value=payload,timeout=30)[1])
         return result,round(1000*(monotonic()-start),1)
 
     cookie = '; '.join(item.name+'='+item.value for item in jar)

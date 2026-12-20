@@ -23,11 +23,11 @@ func TestOfficialSpectatorPolicy(t *testing.T) {
 			w.WriteHeader(401)
 			return
 		}
-		fmt.Fprint(w, `{"matchCount":1,"matches":[{"id":"fixture"}],"teams":[{"id":"team","crest_url":"/api/escudos?id=team&v=1","photo_url":"non-approved-photo"}],"players":[{"full_name":"non-approved-player"}],"match_events":[{}]}`)
+		fmt.Fprint(w, `{"matchCount":1,"matches":[{"id":"fixture","internal_note":"non-approved-match"}],"teams":[{"id":"team","crest_url":"/api/escudos?id=team&v=1","photo_url":"non-approved-photo"}],"players":[{"full_name":"non-approved-player"}],"match_events":[{}],"private_future_field":"non-approved-root","u11Second":{"status":"pending","candidates":[{"team":"team","gd":2,"private":"non-approved-candidate"}]}}`)
 	}))
 	defer backend.Close()
-	viewer := &feed{origin: backend.URL, client: backend.Client(), previewHost: host, invitation: key, demoRedact: true}
-	access := publicAccess{private: private, snapshot: viewer, now: func() time.Time { return now }}
+	viewer := &feed{origin: backend.URL, client: backend.Client(), previewHost: host, invitation: key, spectatorProjection: true}
+	access := publicAccess{private: private, snapshot: viewer, until: now.Add(time.Hour), now: func() time.Time { return now }}
 	calls := 0
 	upstream := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
@@ -97,6 +97,16 @@ func TestOfficialSpectatorPolicy(t *testing.T) {
 	mac := hmac.New(sha256.New, key); fmt.Fprint(mac, "trofeu-preprod:"+issued)
 	staff := &http.Cookie{Name: invitationCookie, Value: issued+"."+hex.EncodeToString(mac.Sum(nil))}
 	if out := hit(route, "GET", "/api/organizacion/premios", "Bearer staff-fixture", staff); out.Code != 204 { t.Fatal("staff permission path disrupted") }
+    access.until = now
+    closed := access.middleware(mux)
+    for _, path := range []string{"/", "/api/publico", "/api/escudos?id=team", "/api/plantilla-publicada?team=team"} {
+        if out := hit(closed, "GET", path, "", nil); out.Code != 401 {
+            t.Errorf("expired spectator window: %s returned %d", path, out.Code)
+        }
+    }
+    if out := hit(closed, "GET", "/api/organizacion/premios", "Bearer staff-fixture", staff); out.Code != 204 {
+        t.Fatal("deadline affected the staff")
+    }
 	// Even when squads are enabled, demonstration cookies must remain redacted.
 	token := strings.Repeat("a", 64)
 	demo := demoAccess{digest: sha256.Sum256([]byte(token)), until: now.Add(time.Hour), now: access.now, private: private, snapshot: viewer}
@@ -118,7 +128,7 @@ func TestSpectatorQueueDoesNotConsumeStaffLane(t *testing.T) {
 	now := time.Now().Truncate(time.Second)
 	host := "example.onrender.com"
 	private := &feed{previewHost: host, invitation: []byte("fixture-invitation-do-not-use-on-render")}
-	access := publicAccess{private: private, now: func() time.Time { return now }}
+	access := publicAccess{private: private, until: now.Add(time.Hour), now: func() time.Time { return now }}
 	entered, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
 	upstream := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !private.privateAccess(r, now) { t.Error("upstream invitation missing") }

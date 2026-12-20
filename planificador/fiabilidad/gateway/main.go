@@ -43,6 +43,7 @@ type feed struct {
 	previewHost string
 	invitation  []byte
 	demoRedact bool
+ spectatorProjection bool
 }
 
 // A short burst is allowed, but bulk copies must not monopolize the CPU.
@@ -147,7 +148,10 @@ func (f *feed) refresh(r *http.Request) (_ *snapshot, err error) {
 		}
 		ids[match.ID] = true
 	}
-	if f.demoRedact {
+	if f.spectatorProjection {
+        body, err = projectSpectatorSnapshot(body)
+        if err != nil {return nil, fmt.Errorf("invalid public snapshot")}
+    } else if f.demoRedact {
         body, err = redactDemoSnapshot(body)
         if err != nil {return nil, fmt.Errorf("invalid demo snapshot")}
     }
@@ -342,7 +346,79 @@ type publicAccess struct {
 	private *feed
 	snapshot *feed
 	publishedSquads bool
+	control *spectatorSwitch
+	until time.Time
 	now func() time.Time
+}
+
+const spectatorControlPath = "/api/organizacion/ventana-publica"
+
+// State is deliberately process-local and closed at startup. Nothing can
+// reopen anonymous admission automatically after a restart or rollback.
+type spectatorSwitch struct {
+    opened atomic.Bool
+    requests atomic.Uint64
+    stateMu sync.Mutex
+    lastChange uint64
+    client *http.Client
+    origin string
+}
+
+func (s *spectatorSwitch) change(w http.ResponseWriter, r *http.Request, allowed bool) {
+    w.Header().Set("Cache-Control", "no-store")
+    if !allowed || r.URL.RawPath != "" || r.Header.Get("Origin") != "https://"+r.Host ||
+        !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+        w.WriteHeader(http.StatusForbidden)
+        return
+    }
+    if r.Method != http.MethodPost && r.Method != http.MethodDelete {
+        w.Header().Set("Allow", "POST, DELETE")
+        w.WriteHeader(http.StatusMethodNotAllowed)
+        return
+    }
+    sequence:=s.requests.Add(1)
+    q, err := http.NewRequestWithContext(r.Context(),http.MethodGet,s.origin+"/sandbox/rest/v1/user_roles",nil)
+    if err != nil {
+        w.WriteHeader(http.StatusServiceUnavailable)
+        return
+    }
+    q.Host = r.Host
+    q.Header.Set("Authorization",r.Header.Get("Authorization"))
+    cookie, _ := r.Cookie(invitationCookie)
+    q.AddCookie(cookie)
+    reply, err := s.client.Do(q)
+    if err != nil {
+        w.WriteHeader(http.StatusServiceUnavailable)
+        return
+    }
+    defer reply.Body.Close()
+    if reply.StatusCode != http.StatusOK {
+        if reply.StatusCode == 401 || reply.StatusCode == 403 {
+            w.WriteHeader(reply.StatusCode)
+        } else {
+            w.WriteHeader(http.StatusServiceUnavailable)
+        }
+        return
+    }
+    body, err := io.ReadAll(io.LimitReader(reply.Body,4097))
+    var rows []struct{ Role string }
+    if err != nil || len(body)>4096 || json.Unmarshal(body, &rows) != nil || len(rows) != 1 {
+        w.WriteHeader(http.StatusServiceUnavailable)
+        return
+    }
+    if rows[0].Role != "admin" && rows[0].Role != "superadmin" {
+        w.WriteHeader(http.StatusForbidden)
+        return
+    }
+    s.stateMu.Lock()
+    defer s.stateMu.Unlock()
+    if sequence < s.lastChange {
+        w.WriteHeader(http.StatusConflict)
+        return
+    }
+    s.lastChange = sequence
+    s.opened.Store(r.Method == http.MethodPost)
+    w.WriteHeader(http.StatusNoContent)
 }
 
 func (a publicAccess) middleware(next http.Handler) http.Handler {
@@ -358,6 +434,15 @@ func (a publicAccess) middleware(next http.Handler) http.Handler {
 			http.Error(w, "Origen inválido", http.StatusForbidden)
 			return
 		}
+        if r.URL.Path == spectatorControlPath && a.control != nil {
+            if r.Method == http.MethodPost && !now.Before(a.until) {
+                w.Header().Set("Cache-Control", "no-store")
+                w.WriteHeader(http.StatusForbidden)
+                return
+            }
+            a.control.change(w, r, a.private.privateAccess(r, now))
+            return
+        }
 		if a.private.privateAccess(r, now) || r.URL.Path == "/acceso" {
 			next.ServeHTTP(w, r)
 			return
@@ -369,7 +454,7 @@ func (a publicAccess) middleware(next http.Handler) http.Handler {
 			w.WriteHeader(http.StatusUnauthorized)
 			_, _ = io.WriteString(w, `{"message":"Acceso de organización requerido. Entra primero por /acceso."}`)
 		}
-		if r.Header.Get("Authorization") != "" || r.URL.RawPath != "" {
+		if !now.Before(a.until) || (a.control != nil && !a.control.opened.Load()) || r.Header.Get("Authorization") != "" || r.URL.RawPath != "" {
 			deny()
 			return
 		}
@@ -455,6 +540,7 @@ func main() {
 	bounded := flag.Bool("limit-snapshot-reads", false, "bound spectator traffic on a loopback test listener")
 	only := flag.Bool("public-only", false, "disable operations routes on the public listener")
 	publicView := flag.Bool("render-public-view", false, "explicitly enable anonymous read-only spectator access on the private Render host")
+	publicUntil := flag.String("render-public-until", "", "RFC3339 deadline for anonymous access")
 	publicSquads := flag.Bool("render-public-squads", false, "explicitly enable published squad reads in public spectator mode")
 	flag.Parse()
 	if (*cert == "") != (*key == "") {
@@ -466,6 +552,14 @@ func main() {
 	if (*publicView && !renderPrivate) || (*publicSquads && !*publicView) {
 		log.Fatal("invalid spectator configuration")
 	}
+    var publicDeadline time.Time
+    if *publicView {
+        deadline, err := time.Parse(time.RFC3339, *publicUntil)
+        if err != nil {log.Fatal("invalid spectator deadline")}
+        publicDeadline = deadline
+    } else if *publicUntil != "" {
+        log.Fatal("spectator deadline requires public mode")
+    }
 	invitation := os.Getenv("PREPROD_INVITATION")
 	if renderPrivate && (!strings.HasSuffix(*previewHost, ".onrender.com") || strings.ContainsAny(*previewHost, "/: ") ||
 		len(invitation) < 32 || len(invitation) > 128 || *only) {
@@ -498,13 +592,16 @@ func main() {
 			reverse.ServeHTTP(w, r)
 		})
 	}
-	mux.Handle("/", reserveOperations(reverse, 24, 8, 48))
+    // Nine field operators, two directors and superadministration may all
+    // reconnect after the same interruption. The lane remains bounded.
+    mux.Handle("/", reserveOperations(reverse, 24, 12, 48))
 	var handler http.Handler = mux
     if renderPrivate {
+        spectatorBudget := &snapshotBudget{last: time.Now(), tokens: 24}
         if *publicView {
             spectator := &feed{client: public.client, origin: public.origin, previewHost: public.previewHost,
-                invitation: public.invitation, readBudget: public.readBudget, demoRedact: true}
-            admission := publicAccess{private: public, snapshot: spectator, publishedSquads: *publicSquads, now: time.Now}
+                invitation: public.invitation, readBudget: spectatorBudget, spectatorProjection: true}
+            admission := publicAccess{private: public, snapshot: spectator, publishedSquads: *publicSquads, control: &spectatorSwitch{origin: public.origin, client: public.client}, until: publicDeadline, now: time.Now}
             handler = admission.middleware(handler)
         }
         // Keep demo admission outside official spectator admission so that an
@@ -512,7 +609,7 @@ func main() {
         deadline, err := time.Parse(time.RFC3339, demoDeadline)
         if err != nil {log.Fatal("invalid demo deadline")}
         viewer := &feed{client: public.client, origin: public.origin, previewHost: public.previewHost,
-            invitation: public.invitation, readBudget: public.readBudget, demoRedact:true}
+            invitation: public.invitation, readBudget: spectatorBudget, demoRedact:true}
         access := demoAccess{digest:demoTokenDigest(public.invitation),until:deadline,now:time.Now,private:public,snapshot:viewer}
         handler = access.middleware(handler)
     }
@@ -664,3 +761,78 @@ func redactDemoSnapshot(body []byte) ([]byte, error) {
     return json.Marshal(doc)
 }
 
+
+// The anonymous API has its own schema. New private fields must be explicitly
+// approved for publication even when nested within a match or category.
+func projectSpectatorSnapshot(body []byte) ([]byte, error) {
+    var doc map[string]json.RawMessage
+    if err := json.Unmarshal(body, &doc); err != nil {
+        return nil, err
+    }
+    projected := make(map[string]json.RawMessage)
+    if count, ok := doc["matchCount"]; ok {
+        projected["matchCount"] = count
+    }
+    for key, fields := range map[string]string{
+        "categories": "id name birth_years",
+        "teams": "id category_id name group_name crest_url crest_revision",
+        "venues": "id name address maps_url",
+        "pitches": "id venue_id name formats active",
+        "matches": "id category_id phase group_name home_team_id away_team_id home_source away_source kickoff_at pitch_id venue status home_score away_score home_penalties away_penalties home_fair_play away_fair_play",
+        "groups": "category group complete confirmed order unresolved",
+    } {
+        value, ok := doc[key]
+        if !ok {
+            continue
+        }
+        var rows []map[string]json.RawMessage
+        if err := json.Unmarshal(value, &rows); err != nil {
+            return nil, err
+        }
+        for i, row := range rows {
+            rows[i] = spectatorFields(row, fields)
+        }
+        clean, err := json.Marshal(rows)
+        if err != nil {
+            return nil, err
+        }
+        projected[key] = clean
+    }
+    if value, ok := doc["u11Second"]; ok {
+        var second map[string]json.RawMessage
+        if err := json.Unmarshal(value, &second); err != nil {
+            return nil, err
+        }
+        clean := spectatorFields(second, "status group team criterion tied")
+        var candidates []map[string]json.RawMessage
+        if raw, ok := second["candidates"]; ok {
+            if err := json.Unmarshal(raw, &candidates); err != nil {
+                return nil, err
+            }
+            for i, row := range candidates {
+                candidates[i] = spectatorFields(row, "group team played points gd fp against")
+            }
+            data, err := json.Marshal(candidates)
+            if err != nil {
+                return nil, err
+            }
+            clean["candidates"] = data
+        }
+        result, err := json.Marshal(clean)
+        if err != nil {
+            return nil, err
+        }
+        projected["u11Second"] = result
+    }
+    return json.Marshal(projected)
+}
+
+func spectatorFields(row map[string]json.RawMessage, fields string) map[string]json.RawMessage {
+    result := make(map[string]json.RawMessage)
+    for _, key := range strings.Fields(fields) {
+        if value, ok := row[key]; ok {
+            result[key] = value
+        }
+    }
+    return result
+}

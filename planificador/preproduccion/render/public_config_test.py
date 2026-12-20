@@ -16,8 +16,10 @@ class PublicConfiguration(unittest.TestCase):
         for env, expected in (
             ({}, []),
             ({'TROFEU_PUBLIC_VIEW': 'off'}, []),
-            ({'TROFEU_PUBLIC_VIEW': 'on'}, ['-render-public-view']),
-            ({'TROFEU_PUBLIC_VIEW': 'on', 'TROFEU_PUBLIC_SQUADS': 'on'}, ['-render-public-view', '-render-public-squads']),
+            ({'TROFEU_PUBLIC_VIEW': 'on', 'TROFEU_PUBLIC_UNTIL': '2026-12-30T00:00:00Z'},
+             ['-render-public-view','-render-public-until','2026-12-30T00:00:00Z']),
+            ({'TROFEU_PUBLIC_VIEW': 'on', 'TROFEU_PUBLIC_UNTIL': '2026-12-30T00:00:00Z', 'TROFEU_PUBLIC_SQUADS': 'on'},
+             ['-render-public-view','-render-public-until','2026-12-30T00:00:00Z','-render-public-squads']),
         ):
             with self.subTest(env=env):
                 self.assertEqual(flags(env), expected)
@@ -25,6 +27,8 @@ class PublicConfiguration(unittest.TestCase):
     def test_reject_ambiguous_values(self):
         for env in (
             {'TROFEU_PUBLIC_VIEW': 'invalid'},
+            {'TROFEU_PUBLIC_VIEW': 'on'},
+            {'TROFEU_PUBLIC_UNTIL': '2026-12-30T00:00:00Z'},
             {'TROFEU_PUBLIC_SQUADS': 'on'},
             {'TROFEU_PUBLIC_VIEW': 'on', 'TROFEU_PUBLIC_SQUADS': 'invalid'},
         ):

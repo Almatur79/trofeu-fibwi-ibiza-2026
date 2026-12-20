@@ -113,6 +113,7 @@ def run(database,verify_panel=False,official_inventory=None):
         origin=backend_origin
         sustained=os.environ.get('TROFEU_CERT_CARGA_SOSTENIDA')=='1'
         arrival_window=int(os.environ.get('TROFEU_CERT_VENTANA_LLEGADA','1'))
+        steps=(100,500,1000,1500,2000,3000) if os.environ.get('TROFEU_CERT_ESCALONES')=='1' else ()
 
         class UnexpectedStatus(AssertionError):
             def __init__(self,path,actual,expected,raw):
@@ -135,7 +136,7 @@ def run(database,verify_panel=False,official_inventory=None):
                 raw=reply.read()
                 if reply.status!=expect:
                     raise UnexpectedStatus(path,reply.status,expect,raw)
-                return json.loads(raw)
+                return json.loads(raw) if raw else None
 
         gateway=None
         reader_port=server.server_port
@@ -146,7 +147,8 @@ def run(database,verify_panel=False,official_inventory=None):
             gateway_options=['-limit-snapshot-reads'] if sustained else ['-public-only']
             if opening:
                 assert sustained
-                gateway_options=['-render-private-host',host,'-render-public-view']
+                gateway_options=['-render-private-host',host,'-render-public-view','-render-public-until',
+                    time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()+600))]
             gateway=subprocess.Popen([os.environ['TROFEU_CERT_PASARELA'],'-listen',f'127.0.0.1:{reader_port}',
                                       '-backend',f'127.0.0.1:{server.server_port}',*gateway_options],
                                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
@@ -191,6 +193,8 @@ def run(database,verify_panel=False,official_inventory=None):
             all_actors=operators+admins
             sessions={actor:sign_in(actor) for actor in all_actors}
             assert len(set(sessions.values()))==11
+            if opening:
+                call('/api/organizacion/ventana-publica',sessions[admins[0]],{},204)
             began=time.monotonic()
             revisions={mid:match_revision(mid,sessions[actor]) for actor,mid,_ in games}
             foreign=[(actor,mid) for actor in operators for owner,mid,_ in games if actor!=owner]
@@ -259,7 +263,59 @@ def run(database,verify_panel=False,official_inventory=None):
                     from collections import Counter
 
                     baseline=None
-                    if sustained:
+                    if sustained and steps:
+                        import math
+                        for size in steps:
+                            original={actor:{**requests[actor],'p_request_id':'step-'+str(size)+'-'+str(index)}
+                                      for index,actor in enumerate(all_actors)}
+                            requests.update(original)
+                            started=time.monotonic()
+                            cpu_start=time.process_time()
+                            connections=[]
+                            gateway_rss=[]
+                            monitor_stop=threading.Event()
+                            def observe():
+                                with psycopg.connect('postgresql://postgres@'+local,autocommit=True) as monitor:
+                                    while not monitor_stop.is_set():
+                                        connections.append(monitor.execute("select count(*) from pg_stat_activity where datname=current_database() and pid<>pg_backend_pid()").fetchone()[0])
+                                        status_file=Path('/proc',str(gateway.pid),'status')
+                                        rss=next((line for line in status_file.read_text().splitlines() if line.startswith('VmRSS:')),None)
+                                        if rss:
+                                            gateway_rss.append(int(rss.split()[1]))
+                                        monitor_stop.wait(.05)
+                            with ThreadPoolExecutor(2) as readers:
+                                sampler=readers.submit(observe)
+                                try:
+                                    load=readers.submit(reader_wave,size)
+                                    time.sleep(1)
+                                    first=list(pool.map(timed_event,all_actors))
+                                    replay=list(pool.map(timed_event,all_actors))
+                                    wave=load.result()
+                                finally:
+                                    monitor_stop.set()
+                                    sampler.result()
+                            assert all(code==200 and row is not None for row,_,code in first+replay)
+                            assert [row for row,_,_ in first]==[row for row,_,_ in replay]
+                            assert wave['resultados'].keys()<={'200','429'},wave
+                            timings=sorted(ms for _,ms,_ in first+replay)
+                            quantile=lambda q:timings[math.ceil(q*len(timings))-1]
+                            print(json.dumps({**wave,'escenario':'una petición por sesión en la ventana',
+                                              'llegadas_s':arrival_window,'actas_200':len(first),
+                                              'reenvios_200':len(replay),'acta_p50_ms':quantile(.5),
+                                              'acta_p95_ms':quantile(.95),'acta_p99_ms':quantile(.99),
+                                              'cpu_python_mas_generador_s':round(time.process_time()-cpu_start,3),
+                                              'rss_python_acumulado_kib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                                              'rss_pasarela_pico_muestreado_kib':max(gateway_rss,default=None),
+                                              'conexiones_bd_muestreo':max(connections,default=None),
+                                              'tiempo_s':round(time.monotonic()-started,2)}),flush=True)
+                            # Cancel these fictitious events before the next stage to preserve
+                            # the original per-match expectations for the end-to-end checks.
+                            if size!=steps[-1]:
+                                for actor,(row,_,_) in zip(all_actors,first):
+                                    call(RPC+'cancel_match_event',
+                                         sessions[actor],{'p_event_id':row['id']})
+                        baseline=[row for row,_,_ in first]
+                    elif sustained:
                         wave_size=1500 if opening else 500
                         assert reader_wave(1)['resultados']=={'200':1}, 'La pasarela no pudo cargar la copia inicial.'
                         ready=threading.Event()
@@ -366,18 +422,23 @@ def run(database,verify_panel=False,official_inventory=None):
                        r['away_score']==0 and r['home_fair_play']==1 for r in finished)
 
             with psycopg.connect(dsn) as db:
-                persisted=db.execute('select match_id,event_type,created_by::text from public.match_events').fetchall()
+                persisted=db.execute('select match_id,event_type,created_by::text from public.match_events where cancelled_at is null').fetchall()
                 expected={(mid,'goal',actor) for actor,mid,_ in games}
                 expected.update((mid,'goal',admin) for admin,(_,mid,_) in zip(admins,games))
                 expected.update((mid,'yellow_card',actor) for actor,mid,_ in games)
                 assert len(persisted)==len(expected)==20 and set(persisted)==expected
                 audit=db.execute('select actor,action,count(*) from trofeu_private.history group by actor,action').fetchall()
                 audited={(actor,action):count for actor,action,count in audit}
+                extra=max(0,len(steps)-1)
                 for actor,match,_ in games:
-                    assert audited[actor,'Acta · '+match]==2
+                    assert audited[actor,'Acta · '+match]==2+extra
+                    if extra:
+                        assert audited[actor,'Anular acta · '+match]==extra
                     assert audited[actor,'Marcador · '+match]==2
                 for admin,(_,match,_) in zip(admins,games):
-                    assert audited[admin,'Acta · '+match]==1
+                    assert audited[admin,'Acta · '+match]==1+extra
+                    if extra:
+                        assert audited[admin,'Anular acta · '+match]==extra
                 assert audited[winner,'Marcador · '+mid]==1+(winner==admins[1])
                 assert sum(n for (_,action),n in audited.items() if action.startswith('Marcador · '))==20
             print(json.dumps({'campos':9,'operadores':9,'administradores':2,'cuentas':11,

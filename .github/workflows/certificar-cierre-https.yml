@@ -12,7 +12,7 @@ concurrency: trofeu-cierre-https
 jobs:
   comprobar:
     if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: cuentas-preproduccion
     timeout-minutes: 7
     env:
@@ -38,10 +38,15 @@ jobs:
           TROFEU_GATEWAY_TEST_CODE: ""
           TROFEU_PREMIOS_ADMIN_CODE: ""
         run: |
+          set -Eeuo pipefail
+          trap 'echo "::error::Paso de navegador interrumpido en la línea ${LINENO}."' ERR
           python3 -m venv "$RUNNER_TEMP/trofeu-chromium"
           py="$RUNNER_TEMP/trofeu-chromium/bin/python"
           "$py" -m pip install playwright==1.51.0
-          "$py" -m playwright install --with-deps chromium
+          "$py" -m playwright install --with-deps chromium > "$RUNNER_TEMP/browser-install.log" 2>&1 || {
+            printf '::error::%s\n' "$(tail -8 "$RUNNER_TEMP/browser-install.log" | paste -sd ' ' -)"
+            exit 1
+          }
           "$py" .github/cuentas-preproduccion/quiz_https_browser.py
           echo '::notice::Quiz HTTPS completado en cinco idiomas y cinco tamaños.'
       - name: Certificar premios con Dirección y operador

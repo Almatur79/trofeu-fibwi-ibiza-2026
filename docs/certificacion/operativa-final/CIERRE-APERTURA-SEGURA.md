@@ -14,10 +14,12 @@ Reproducir la integración con la imagen de `planificador/preproduccion/render/e
 
 ## Apertura y cierre
 
+Para el torneo, consultar la [referencia vigente, la reversión y los umbrales de guardia](../cierre-tarea-4/CIERRE.md).
+
 1. Solo tras la autorización, desplegar la rama con `TROFEU_PUBLIC_VIEW=off`, `TROFEU_PUBLIC_SQUADS=off` y `TROFEU_PUBLIC_UNTIL` ausente. Desde una red externa, verificar 401 anónimo, entrada de operador/Dirección, calendario y punto de reversión.
 2. En la ventana aprobada, fijar `TROFEU_PUBLIC_UNTIL` con fecha y zona horaria en formato RFC 3339, mantener plantillas en `off` y activar `TROFEU_PUBLIC_VIEW=on`. El proceso arrancará cerrado. Dirección abre explícitamente la ventana mediante el control autenticado indicado abajo. Confirmar desde una red externa calendario público y denegación de actas, premios, perfiles y plantillas privadas.
 3. Para cerrar antes de la fecha, Dirección ejecuta el cierre autenticado. Confirmar 401 en la portada y en `/api/publico` incluso con una copia en caché, mientras el personal conserva sus sesiones. El plazo produce el mismo cierre automático. Si se reinicia la instancia, arrancará cerrada y requerirá una nueva apertura presencialmente autorizada.
-4. Si el control de Dirección no está disponible y hace falta corte urgente, **Suspend Service** interrumpe también al personal. Antes de reanudar, verificar que se dispone de una reversión privada segura. Para volver a la versión certificada, restaurar `dep-dcjgqsm1egvs73bjjskg`, confirmar ambos interruptores en `off` y verificar 401 anónimo, salud y acceso del personal. La reversión es de código. [Despliegue privado](https://dashboard.render.com/web/srv-dc8rr7a9lscs73cvmr7g/deploys/dep-dcjgqsm1egvs73bjjskg)
+4. Si el control de Dirección no está disponible y hace falta corte urgente, **Suspend Service** interrumpe también al personal. Antes de reanudar, verificar que se dispone de una reversión privada segura. Para volver a la versión certificada, restaurar `3bd80104` mediante el despliegue `dep-dcjs26rtqb8s73f2rjcg`, confirmar ambos interruptores en `off` y verificar 401 anónimo, salud y acceso del personal. La reversión es de código. [Despliegue privado](https://dashboard.render.com/web/srv-dc8rr7a9lscs73cvmr7g/deploys/dep-dcjs26rtqb8s73f2rjcg)
 
 ### Control de Dirección
 

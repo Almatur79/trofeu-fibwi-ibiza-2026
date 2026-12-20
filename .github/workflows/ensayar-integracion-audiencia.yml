@@ -1,0 +1,44 @@
+name: Audiencia agregada - candidata integrada
+on:
+  push:
+    branches: [trabajo/audiencia-agregada-integracion]
+    paths:
+      - '.github/workflows/ensayar-integracion-audiencia.yml'
+      - 'planificador/servidor.py'
+      - 'planificador/preproduccion/render/servicio.py'
+      - 'planificador/audiencia_agregada*.py'
+      - 'planificador/test_audiencia_agregada*.py'
+      - 'lib/audiencia*.mjs'
+permissions:
+  contents: read
+jobs:
+  integrated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Cliente integrado y persistencia local
+        run: |
+          node --test lib/audiencia-agregada.test.mjs
+          (cd planificador && python3 -m unittest -v test_audiencia_agregada test_audiencia_agregada_store test_audiencia_agregada_service)
+      - name: Compilar imagen de ensayo
+        run: docker build --file planificador/preproduccion/render/ensayo/Dockerfile --tag trofeu-audience-integrated .
+      - name: Prueba HTTP real aislada y permisos
+        run: |
+          docker run --rm --network none --entrypoint bash trofeu-audience-integrated -c '
+            set -euo pipefail
+            export AUDIENCE_HTTP_FIXTURE=1 TROFEU_CERT_PASARELA=/usr/local/bin/trofeu-gateway
+            cd planificador
+            python3 -m unittest -v test_audiencia_agregada_http
+          '
+      - name: Regresión calendario oficial deportivo con analítica apagada
+        run: |
+          docker run --rm --network none --entrypoint bash trofeu-audience-integrated -c '
+            set -euo pipefail
+            pg_bin=$(dirname "$(find /usr/lib/postgresql -name pg_ctl -type f | head -1)")
+            export PATH="$pg_bin:$PATH" TROFEU_AUDIENCIA_AGREGADA=off TROFEU_CERT_CACHE=1 TROFEU_CERT_PASARELA=/usr/local/bin/trofeu-gateway
+            bash docs/certificacion/calendario-145/ensayar.sh
+            TROFEU_CERT_PUBLIC_VIEW=1 bash docs/certificacion/calendario-145/ensayar.sh
+          '

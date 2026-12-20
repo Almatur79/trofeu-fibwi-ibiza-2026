@@ -65,7 +65,9 @@ def main():
         page.on('response', lambda response: asset_status.update([response.status])
                 if '/api/escudos?' in response.url else None)
         stage = "carga HTTPS de la portada"
-        assert page.goto(RENDER, wait_until='domcontentloaded', timeout=45000).status == 200
+        landing = page.goto(RENDER, wait_until='domcontentloaded', timeout=45000)
+        assert landing.status == 200
+        candidate_served = b'&reintento=1' in landing.body()
         welcome = page.locator('#tournament-welcome[open] .welcome-enter')
         if welcome.count():
             stage = 'entrada al torneo'
@@ -123,14 +125,18 @@ def main():
         expect(page.locator('.match-card')).to_have_count(145)
         page.screenshot(path=str(captures / '00-diagnostico-partidos.png'))
         stage = 'decodificar escudos de Partidos'
-        match_crests = crests('.match-card img.team-crest')
-        if match_crests != expected:
-            print(f'::error::Partidos: {len(match_crests)} de {len(expected)} escudos identificados.')
-        assert match_crests == expected
-        placeholders = page.locator('.match-card .teamlink .crest-placeholder').count()
-        if placeholders:
-            print(f'::error::Partidos presenta {placeholders} iniciales de equipo. HTTP de escudos: {dict(asset_status)}.')
-        assert placeholders == 0
+        faults = []
+        try:
+            match_crests = crests('.match-card img.team-crest')
+            if match_crests != expected:
+                print(f'::error::Partidos: {len(match_crests)} de {len(expected)} escudos identificados.')
+                faults.append('inventario de Partidos')
+            placeholders = page.locator('.match-card .teamlink .crest-placeholder').count()
+            if placeholders:
+                print(f'::error::Partidos presenta {placeholders} iniciales de equipo. HTTP de escudos: {dict(asset_status)}.')
+                faults.append('iniciales en Partidos')
+        except AssertionError:
+            faults.append('decodificación en Partidos')
         stage = 'captura de Partidos'
         page.screenshot(path=str(captures / '01-partidos-iphone.png'))
 
@@ -170,7 +176,11 @@ def main():
         page.locator('.more-option').nth(3).tap()
         assert crests('#content h2 img.team-crest') == expected
         page.screenshot(path=str(captures / '05-favoritos-iphone.png'))
-        print('::notice::WebKit iPhone 13 por HTTPS: 53 escudos renderizados en partidos, clasificación, grupos, equipos, fichas y favoritos.')
+        print('::notice::WebKit iPhone 13 por HTTPS: 53 escudos renderizados en clasificación, grupos, equipos, fichas y favoritos.')
+        if not candidate_served:
+            print('::error::La portada aún corresponde al despliegue anterior.')
+        assert candidate_served and not faults
+        print('::notice::Los 53 escudos también se verificaron en las tarjetas de Partidos de la candidata.')
 
 
 if __name__ == '__main__':

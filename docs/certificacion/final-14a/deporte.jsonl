@@ -1,0 +1,45 @@
+{"torneos": 25, "partidos": 3625, "clasificaciones": 275, "ramas": {"A": 9, "B": 8, "C": 8}, "rollback_verificado": true}
+{"torneos": 50, "partidos": 7250, "clasificaciones": 550, "ramas": {"A": 17, "B": 17, "C": 16}, "rollback_verificado": true}
+{"torneos": 75, "partidos": 10875, "clasificaciones": 825, "ramas": {"A": 25, "B": 25, "C": 25}, "rollback_verificado": true}
+{"torneos": 100, "partidos": 14500, "clasificaciones": 1100, "ramas": {"A": 34, "B": 33, "C": 33}, "rollback_verificado": true}
+{"torneos": 125, "partidos": 18125, "clasificaciones": 1375, "ramas": {"A": 42, "B": 42, "C": 41}, "rollback_verificado": true}
+{"torneos": 150, "partidos": 21750, "clasificaciones": 1650, "ramas": {"A": 50, "B": 50, "C": 50}, "rollback_verificado": true}
+{"torneos": 175, "partidos": 25375, "clasificaciones": 1925, "ramas": {"A": 59, "B": 58, "C": 58}, "rollback_verificado": true}
+{"torneos": 200, "partidos": 29000, "clasificaciones": 2200, "ramas": {"A": 67, "B": 67, "C": 66}, "rollback_verificado": true}
+{"torneos": 225, "partidos": 32625, "clasificaciones": 2475, "ramas": {"A": 75, "B": 75, "C": 75}, "rollback_verificado": true}
+{"torneos": 250, "partidos": 36250, "clasificaciones": 2750, "ramas": {"A": 84, "B": 83, "C": 83}, "rollback_verificado": true}
+{"torneos": 275, "partidos": 39875, "clasificaciones": 3025, "ramas": {"A": 92, "B": 92, "C": 91}, "rollback_verificado": true}
+{"torneos": 300, "partidos": 43500, "clasificaciones": 3300, "ramas": {"A": 100, "B": 100, "C": 100}, "rollback_verificado": true}
+{"torneos": 325, "partidos": 47125, "clasificaciones": 3575, "ramas": {"A": 109, "B": 108, "C": 108}, "rollback_verificado": true}
+{"torneos": 350, "partidos": 50750, "clasificaciones": 3850, "ramas": {"A": 117, "B": 117, "C": 116}, "rollback_verificado": true}
+{"torneos": 375, "partidos": 54375, "clasificaciones": 4125, "ramas": {"A": 125, "B": 125, "C": 125}, "rollback_verificado": true}
+{"torneos": 400, "partidos": 58000, "clasificaciones": 4400, "ramas": {"A": 134, "B": 133, "C": 133}, "rollback_verificado": true}
+{"torneos": 425, "partidos": 61625, "clasificaciones": 4675, "ramas": {"A": 142, "B": 142, "C": 141}, "rollback_verificado": true}
+{"torneos": 450, "partidos": 65250, "clasificaciones": 4950, "ramas": {"A": 150, "B": 150, "C": 150}, "rollback_verificado": true}
+{"torneos": 475, "partidos": 68875, "clasificaciones": 5225, "ramas": {"A": 159, "B": 158, "C": 158}, "rollback_verificado": true}
+{"torneos": 500, "partidos": 72500, "clasificaciones": 5500, "ramas": {"A": 167, "B": 167, "C": 166}, "rollback_verificado": true}
+{"torneos": 525, "partidos": 76125, "clasificaciones": 5775, "ramas": {"A": 175, "B": 175, "C": 175}, "rollback_verificado": true}
+{"torneos": 550, "partidos": 79750, "clasificaciones": 6050, "ramas": {"A": 184, "B": 183, "C": 183}, "rollback_verificado": true}
+{"torneos": 575, "partidos": 83375, "clasificaciones": 6325, "ramas": {"A": 192, "B": 192, "C": 191}, "rollback_verificado": true}
+{"torneos": 600, "partidos": 87000, "clasificaciones": 6600, "ramas": {"A": 200, "B": 200, "C": 200}, "rollback_verificado": true}
+{"torneos": 625, "partidos": 90625, "clasificaciones": 6875, "ramas": {"A": 209, "B": 208, "C": 208}, "rollback_verificado": true}
+{"torneos": 650, "partidos": 94250, "clasificaciones": 7150, "ramas": {"A": 217, "B": 217, "C": 216}, "rollback_verificado": true}
+{"torneos": 675, "partidos": 97875, "clasificaciones": 7425, "ramas": {"A": 225, "B": 225, "C": 225}, "rollback_verificado": true}
+{"torneos": 700, "partidos": 101500, "clasificaciones": 7700, "ramas": {"A": 234, "B": 233, "C": 233}, "rollback_verificado": true}
+{"torneos": 725, "partidos": 105125, "clasificaciones": 7975, "ramas": {"A": 242, "B": 242, "C": 241}, "rollback_verificado": true}
+{"torneos": 750, "partidos": 108750, "clasificaciones": 8250, "ramas": {"A": 250, "B": 250, "C": 250}, "rollback_verificado": true}
+{"torneos": 775, "partidos": 112375, "clasificaciones": 8525, "ramas": {"A": 259, "B": 258, "C": 258}, "rollback_verificado": true}
+{"torneos": 800, "partidos": 116000, "clasificaciones": 8800, "ramas": {"A": 267, "B": 267, "C": 266}, "rollback_verificado": true}
+{"torneos": 825, "partidos": 119625, "clasificaciones": 9075, "ramas": {"A": 275, "B": 275, "C": 275}, "rollback_verificado": true}
+{"torneos": 850, "partidos": 123250, "clasificaciones": 9350, "ramas": {"A": 284, "B": 283, "C": 283}, "rollback_verificado": true}
+{"torneos": 875, "partidos": 126875, "clasificaciones": 9625, "ramas": {"A": 292, "B": 292, "C": 291}, "rollback_verificado": true}
+{"torneos": 900, "partidos": 130500, "clasificaciones": 9900, "ramas": {"A": 300, "B": 300, "C": 300}, "rollback_verificado": true}
+{"torneos": 925, "partidos": 134125, "clasificaciones": 10175, "ramas": {"A": 309, "B": 308, "C": 308}, "rollback_verificado": true}
+{"torneos": 950, "partidos": 137750, "clasificaciones": 10450, "ramas": {"A": 317, "B": 317, "C": 316}, "rollback_verificado": true}
+{"torneos": 975, "partidos": 141375, "clasificaciones": 10725, "ramas": {"A": 325, "B": 325, "C": 325}, "rollback_verificado": true}
+{"torneos": 1000, "partidos": 145000, "clasificaciones": 11000, "ramas": {"A": 334, "B": 333, "C": 333}, "rollback_verificado": true}
+{"rama": "A", "partidos_finalizados": 145, "equipos": 53, "campos_operativos": 9, "cruces_sub11": 9, "consolaciones_sub11": 7, "coeficiente_determinante": "points", "clasificaciones": 11, "verificador_independiente": true, "rectificacion_y_bloqueo": true, "simulacion": "Resultados ficticios sobre el inventario real. No certifica viabilidad horaria.", "votos_ensayo": 290, "ganadores_ensayo": 6, "reenvio_sin_duplicar": true, "reversion_verificada": true}
+{"rama": "B", "partidos_finalizados": 145, "equipos": 53, "campos_operativos": 9, "cruces_sub11": 9, "consolaciones_sub11": 7, "coeficiente_determinante": "points", "clasificaciones": 11, "verificador_independiente": true, "rectificacion_y_bloqueo": true, "simulacion": "Resultados ficticios sobre el inventario real. No certifica viabilidad horaria.", "votos_ensayo": 290, "ganadores_ensayo": 6, "reenvio_sin_duplicar": true, "reversion_verificada": true}
+{"rama": "C", "partidos_finalizados": 145, "equipos": 53, "campos_operativos": 9, "cruces_sub11": 9, "consolaciones_sub11": 7, "coeficiente_determinante": "points", "clasificaciones": 11, "verificador_independiente": true, "rectificacion_y_bloqueo": true, "simulacion": "Resultados ficticios sobre el inventario real. No certifica viabilidad horaria.", "votos_ensayo": 290, "ganadores_ensayo": 6, "reenvio_sin_duplicar": true}
+{"restauracion_desde_pg_dump": true, "tablas_cotejadas": 30, "partidos": 145, "equipos": 53, "votos": 290, "ganadores": 6}
+{"partidos": 145, "escrituras_de_grupo": 10, "semifinales_actualizadas": 2, "actualizacion_acotada_cache": true, "revision_obsoleta_rechazada": true, "plantilla_superadmin_zip": true, "vista_previa_excel_sintetico": true, "plantilla_operador_403": true, "escudo_superadmin_y_cache": true, "escudo_operador_403": true, "sin_invitacion_401_con_cache_caliente": true, "modo_publico_con_plantillas_y_escudos": false, "auth": "simulada localmente"}

@@ -32,10 +32,10 @@ def get(opener, etag=None):
                 compare(json.loads(content))
                 tag = response.headers.get("ETag")
                 require(bool(tag) and bool(re.fullmatch(r'(?:W/)?"[a-f0-9]{64}"', tag)), "ETag no válido.")
-                print(f"HTTP 200; inventario 145/53 cotejado; {elapsed} ms; edad={age}s.", flush=True)
+                print(f"::notice::HTTP 200; inventario 145/53 cotejado; {elapsed} ms; edad={age}s.", flush=True)
                 return status, tag
             if status == 304:
-                print(f"HTTP 304; {elapsed} ms; edad={age}s.", flush=True)
+                print(f"::notice::HTTP 304; {elapsed} ms; edad={age}s.", flush=True)
                 return status, etag
             data = response.read(512).strip()
             source = {
@@ -43,7 +43,7 @@ def get(opener, etag=None):
                 b"Capacidad temporalmente superada": "limite de concurrencia",
                 b"Servicio temporalmente no disponible": "proxy hacia backend"
             }.get(data, "respuesta no identificada")
-            print(f"HTTP {status}; {elapsed} ms; Retry-After={retry}; origen={source}.", flush=True)
+            print(f"::notice::HTTP {status}; {elapsed} ms; Retry-After={retry}; origen={source}.", flush=True)
             return status, None
     except (URLError, TimeoutError, ValueError):
         print("Error de transporte o formato; sin volcar datos.", flush=True)
@@ -55,20 +55,16 @@ def main():
     require(bool(invitation), "Falta la invitacion existente de ensayo.")
     http(build_opener(NoRedirect()), RENDER, "/api/publico", status=401, stage="Cierre anonimo")
     opener = session(invitation)
-    attempts = []
-    tag = None
-    for i in range(4):
-        if i:
-            time.sleep(6)
-        status, current = get(opener)
-        attempts.append(status)
-        if status == 200:
-            tag = current
-    conditional = 0
-    if tag:
-        conditional, _ = get(opener, tag)
-    print(f"Resumen: {attempts.count(200)}/4 lecturas 200, revalidacion HTTP {conditional}.", flush=True)
-    require(attempts == [200]*4 and conditional == 304, "No todas las lecturas HTTPS y la revalidacion fueron correctas; revisar diagnostico.")
+    results = []
+    for idle_seconds in (0, 70, 75):
+        if idle_seconds:
+            time.sleep(idle_seconds)
+        print(f"::notice::Inventario tras {idle_seconds} s sin solicitudes de esta sonda.", flush=True)
+        status, tag = get(opener)
+        conditional = get(opener, tag)[0] if tag else 0
+        results.append((status, conditional))
+    print(f"::notice::Resultados (lectura, revalidación): {results}.", flush=True)
+    require(results == [(200, 304)]*3, "Falló una lectura o revalidación tras la pausa; revisar diagnóstico.")
 
 if __name__ == "__main__":
     try:

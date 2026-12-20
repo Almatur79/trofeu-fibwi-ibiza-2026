@@ -73,28 +73,47 @@ def main():
         def crests(selector):
             badges = page.locator(selector)
             assert badges.count(), stage
-            # Force decode of lazy images below the fold. Layout and HTTP remain real.
-            badges.evaluate_all("(images) => images.forEach(image => image.loading = 'eager')")
-            deadline = monotonic() + 20
-            while not badges.evaluate_all("images => images.length > 0 && images.every(image => image.complete)"):
-                if monotonic() >= deadline:
-                    raise AssertionError('Las imágenes no terminaron de cargar')
-                sleep(.12)
-            result = badges.evaluate_all("""images => images.map(image => {
+            entries = badges.evaluate_all("""images => images.map(image => {
                 const r=image.getBoundingClientRect(), style=getComputedStyle(image);
                 return {src:image.getAttribute('src'), width:r.width, height:r.height,
-                       natural:image.naturalWidth, visible:style.visibility==='visible'};
+                       visible:style.visibility==='visible'};
             })""")
-            assert result and all(x['width']>0 and x['height']>0 and x['natural']>0 and x['visible'] for x in result), stage
-            values = {x['src'] for x in result}
-            assert values <= expected, stage
+            values = {entry['src'] for entry in entries}
+            assert values <= expected, (stage, len(values), len(values-expected))
+            assert all(x['width']>0 and x['height']>0 and x['visible'] for x in entries), stage
+
+            # Progress through the lazy images as a reader scrolls. A request
+            # storm from making every duplicate eager is not a mobile journey.
+            for start in range(0, len(entries), 6):
+                chunk = badges.evaluate_all("""(images,start) => {
+                    const set=images.slice(start,start+6);
+                    set.at(-1)?.scrollIntoView({block:'center'});
+                    return set.map(image => image.getAttribute('src'));
+                }""", start)
+                deadline = monotonic() + 8
+                while True:
+                    stats = badges.evaluate_all("""(images, paths) => paths.map(path => {
+                        const matches=images.filter(img=>img.getAttribute('src')===path);
+                        return {loaded:matches.some(img=>img.complete&&img.naturalWidth>0),path};
+                    })""", chunk)
+                    if all(item['loaded'] for item in stats):
+                        break
+                    if monotonic() >= deadline:
+                        missing = sum(not item['loaded'] for item in stats)
+                        print(f'::error::{stage}: {missing} de {len(chunk)} imágenes del tramo sin decodificar.')
+                        raise AssertionError('No se decodificó un escudo visible')
+                    sleep(.10)
+            page.evaluate("window.scrollTo(0, 0)")
             return values
 
         stage = 'abrir Partidos'
         nav.nth(1).tap()
         expect(page.locator('.match-card')).to_have_count(145)
         stage = 'decodificar escudos de Partidos'
-        assert crests('.match-card img.team-crest') == expected
+        match_crests = crests('.match-card img.team-crest')
+        if match_crests != expected:
+            print(f'::error::Partidos: {len(match_crests)} de {len(expected)} escudos identificados.')
+        assert match_crests == expected
         assert page.locator('.match-card .teamlink .crest-placeholder').count() == 0
         stage = 'captura de Partidos'
         page.screenshot(path=str(captures / '01-partidos-iphone.png'))

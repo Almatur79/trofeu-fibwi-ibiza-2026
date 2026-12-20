@@ -1,10 +1,10 @@
 """Read-only visual verification of the private, hosted crest inventory."""
+from collections import Counter
 import json
 import os
 from pathlib import Path
 from time import monotonic, sleep
 from urllib.error import HTTPError
-from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -45,20 +45,25 @@ def main():
                         'secure': cookie.secure, 'httpOnly': True})
     captures = Path(os.environ['RUNNER_TEMP']) / 'escudos-webkit'
     captures.mkdir(exist_ok=True)
-    host = urlparse(RENDER).hostname
     with sync_playwright() as pw, pw.webkit.launch() as browser:
         context = browser.new_context(**pw.devices['iPhone 13'])
         context.add_cookies(cookies)
-
-        def allow_read(route):
-            request = route.request
-            if request.method not in ('GET', 'HEAD') or urlparse(request.url).hostname != host:
-                route.abort()
-            else:
-                route.continue_()
-
-        context.route('**/*', allow_read)
+        # Playwright routing disables HTTP caching, unlike Safari. Guard the
+        # application fetch calls without intercepting image requests.
+        context.add_init_script("""() => {
+            const request=window.fetch.bind(window);
+            window.fetch=(input, options) => {
+                const method=options?.method || input?.method || 'GET';
+                if (!['GET','HEAD'].includes(method.toUpperCase()))
+                    return Promise.reject(new Error('Visual check: read only'));
+                return request(input,options);
+            };
+            navigator.sendBeacon=()=>false;
+        }""")
         page = context.new_page()
+        asset_status = Counter()
+        page.on('response', lambda response: asset_status.update([response.status])
+                if '/api/escudos?' in response.url else None)
         stage = "carga HTTPS de la portada"
         assert page.goto(RENDER, wait_until='domcontentloaded', timeout=45000).status == 200
         welcome = page.locator('#tournament-welcome[open] .welcome-enter')
@@ -124,7 +129,7 @@ def main():
         assert match_crests == expected
         placeholders = page.locator('.match-card .teamlink .crest-placeholder').count()
         if placeholders:
-            print(f'::error::Partidos presenta {placeholders} iniciales de equipo.')
+            print(f'::error::Partidos presenta {placeholders} iniciales de equipo. HTTP de escudos: {dict(asset_status)}.')
         assert placeholders == 0
         stage = 'captura de Partidos'
         page.screenshot(path=str(captures / '01-partidos-iphone.png'))

@@ -437,8 +437,18 @@ body[data-tournament-page="7"] .toolbar label[for="cat"],body[data-tournament-pa
  const initials=t.name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
  const fallback=el('span',initials);fallback.className='team-crest crest-placeholder';fallback.setAttribute('aria-hidden','true');
  if(!t.crest_url)return fallback;
- const image=el('img','');image.className='team-crest';image.src=t.crest_url;image.alt='';image.loading='lazy';image.decoding='async';
- image.onerror=()=>image.replaceWith(fallback);
+ const image=el('img','');image.className='team-crest';image.alt='';image.loading='lazy';image.decoding='async';
+ let retried=false;
+ image.onerror=()=>{
+  // The revision is immutable, but its request can fail during a transient peak.
+  if(!retried&&t.crest_url.startsWith('/api/escudos?')){
+   retried=true;
+   setTimeout(()=>{if(image.isConnected)image.src=t.crest_url+'&reintento=1'},800+Math.random()*800);
+   return;
+  }
+  image.replaceWith(fallback);
+ };
+ image.src=t.crest_url;
  return image
 }
 function teamLink(c,name){const t=c.teams.find(x=>x.name===name);if(!t)return el('span',name);const b=el('button',name);b.className='teamlink';b.prepend(teamCrest(t));b.onclick=()=>showTeam(c,t);return b}

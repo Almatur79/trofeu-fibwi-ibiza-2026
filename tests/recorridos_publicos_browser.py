@@ -35,12 +35,14 @@ def run(browser,engine):
     page=browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=engine=='Chromium')
     exceptions=[]
     crest_edits=[]
+    failed_crest=False
     screenshots=os.environ.get('TROFEU_CAPTURAS')
     def capture(name):
         if screenshots:
             page.screenshot(path=str(Path(screenshots)/f'trofeu-{engine.lower()}-{name}.png'))
     page.on('pageerror',lambda error:exceptions.append(str(error)))
     def route(handler):
+        nonlocal failed_crest
         url=urlparse(handler.request.url)
         path=url.path
         if url.hostname!='fixture.test':
@@ -54,6 +56,9 @@ def run(browser,engine):
                 assert handler.request.header_value('authorization')=='Bearer fixture-superadmin'
                 crest_edits.append(handler.request.post_data_json)
                 return handler.fulfill(json={'revision':f'guardado-{len(crest_edits)}'})
+            if url.query.endswith('v=source-inicial') and not failed_crest:
+                failed_crest=True
+                return handler.fulfill(status=503)
             return handler.fulfill(body=fixture_crest,content_type='image/png')
         if path=='/api/plantilla-publicada':
             return handler.fulfill(json={'players':[],'coaches':[]})
@@ -76,6 +81,11 @@ def run(browser,engine):
     nav=page.locator('#nav > button')
     nav.nth(1).tap()
     expect(page.locator('.match-card')).to_have_count(145)
+    source_badge = page.locator('.match-card img.team-crest').first
+    source_badge.scroll_into_view_if_needed()
+    page.clock.run_for(1900)
+    expect(source_badge).to_have_attribute('src',crest_source['crest_url']+'&reintento=1')
+    page.evaluate('window.scrollTo(0,0)')
     capture('calendario-movil')
     first_match=snapshot['matches'][0]
     page.locator('.match-selects select').nth(1).select_option(first_match['home_team_id'])

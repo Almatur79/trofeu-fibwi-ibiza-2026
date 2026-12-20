@@ -82,7 +82,7 @@ def main():
                 raise AssertionError('No hay elementos de imagen')
             entries = badges.evaluate_all("""images => images.map(image => {
                 const r=image.getBoundingClientRect(), style=getComputedStyle(image);
-                return {src:image.getAttribute('src'), width:r.width, height:r.height,
+                return {src:image.getAttribute('src')?.replace(/&reintento=1$/,''), width:r.width, height:r.height,
                        visible:style.visibility==='visible'};
             })""")
             values = {entry['src'] for entry in entries}
@@ -100,19 +100,19 @@ def main():
                 chunk = badges.evaluate_all("""(images,start) => {
                     const set=images.slice(start,start+6);
                     set.at(-1)?.scrollIntoView({block:'center'});
-                    return set.map(image => image.getAttribute('src'));
+                    return set.map(image => image.getAttribute('src')?.replace(/&reintento=1$/,''));
                 }""", start)
                 deadline = monotonic() + 8
                 while True:
                     stats = badges.evaluate_all("""(images, paths) => paths.map(path => {
-                        const matches=images.filter(img=>img.getAttribute('src')===path);
+                        const matches=images.filter(img=>img.getAttribute('src')?.replace(/&reintento=1$/,'')===path);
                         return {loaded:matches.some(img=>img.complete&&img.naturalWidth>0),path};
                     })""", chunk)
                     if all(item['loaded'] for item in stats):
                         break
                     if monotonic() >= deadline:
                         missing = sum(not item['loaded'] for item in stats)
-                        print(f'::error::{stage}: {missing} de {len(chunk)} imágenes del tramo sin decodificar.')
+                        print(f'::error::{stage}: {missing} de {len(chunk)} imágenes del tramo sin decodificar. HTTP de escudos: {dict(asset_status)}.')
                         raise AssertionError('No se decodificó un escudo visible')
                     sleep(.10)
             page.evaluate("window.scrollTo(0, 0)")
@@ -158,7 +158,7 @@ def main():
             for team in (t for t in teams if t['category_id']==cat_id):
                 nav.nth(3).tap()
                 page.locator('.team-card .teamlink').filter(has_text=team['name']).filter(
-                    has=page.locator(f'img[src="{team["crest_url"]}"]')).tap()
+                    has=page.locator(f'img[src^="{team["crest_url"]}"]')).tap()
                 assert crests('.team-profile-heading img.team-crest') == {team['crest_url']}
                 totals['fichas'].add(team['crest_url'])
                 page.locator('.team-profile-heading .team-favourite').tap()

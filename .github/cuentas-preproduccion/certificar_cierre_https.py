@@ -67,10 +67,10 @@ def main():
                 ('cloudflare',b'/cdn-cgi/'),('render',b'render.com'),('demo',b'TROFEU_DEMO'),
                 ('bypass',b'TROFEU_PREVIEW'),('doctype',b'<!doctype html>'),
             )}),flush=True)
-    for path in ('lib/premios.mjs','lib/acta-pendiente.mjs','lib/quiz/quiz-ui.mjs'):
+    for path in ('lib/premios.mjs','lib/acta-pendiente.mjs','lib/quiz/quiz-ui.mjs','lib/actualizacion-publica.mjs'):
         with observer.open(RENDER+'/'+path,timeout=25) as response:
             require(response.read(400_001)==Path(path).read_bytes(),'El módulo HTTPS difiere de la candidata.')
-    print('Tres módulos HTTPS verificados byte a byte.',flush=True)
+    print('Cuatro módulos HTTPS verificados byte a byte.',flush=True)
     if same_html:
         print('HTML verificado byte a byte; SHA-256 normalizado: '+hashlib.sha256(actual).hexdigest(),flush=True)
     code=os.environ.get('TROFEU_GATEWAY_TEST_CODE','')

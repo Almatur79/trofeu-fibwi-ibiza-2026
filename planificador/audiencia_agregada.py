@@ -4,9 +4,10 @@ This module is deliberately not yet wired to production. Counters are independen
 marginals, not per-visit rows or joined device/page/instant combinations.
 """
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from threading import Lock
+from time import time
 from uuid import uuid4
 
 CHANNELS = frozenset(('public', 'demo', 'technical'))
@@ -15,6 +16,8 @@ PAGES = frozenset(('home','matches','standings','teams','knockouts','groups',
 DEVICES = frozenset(('mobile','tablet','desktop'))
 MAX_PENDING = 1024  # page views, not number of aggregate keys
 RETENTION_DAYS = 30
+RETRY_SECONDS = 900
+RECEIPT_SECONDS = 2 * 86400
 
 
 def keys_for_view(channel, body, now):
@@ -37,6 +40,7 @@ class Batch:
     id: str
     rows: tuple
     views: int
+    created_at: float = field(default_factory=time)
 
 
 class AggregateBuffer:

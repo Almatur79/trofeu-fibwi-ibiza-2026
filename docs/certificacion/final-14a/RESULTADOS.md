@@ -41,6 +41,13 @@ Los cuerpos de respuesta sumaron aproximadamente 306 MB en la tanda mixta local 
 - Los ensayos de premios registraron 870 votos ficticios y 18 ganadores. Se restauró una copia aislada y se cotejaron 30 tablas.
 - La prueba de caché confirmó la propagación de resultados, la clasificación y dos cruces de semifinales. La prueba operativa confirmó 72 denegaciones de lectura y 72 de escritura de actas ajenas, reautenticación de las 11 sesiones de ensayo, correcciones con auditoría y restauración de 13 tablas.
 - Se superaron 141 pruebas JavaScript, 30 pruebas Python y la regresión Chromium de navegación, filtros, escudos, Quiz, idiomas, premios y continuidad. Se conserva la evidencia WebKit de los mismos componentes de interfaz, cuyo código permanece intacto.
-- La certificación autenticada de Dirección en la instancia privada sigue pendiente. El workflow exacto confirmó el operador, su ámbito, el cierre anónimo y la identidad de la versión precedente. El entorno protegido carece de credenciales utilizables de Dirección.
+- La certificación autenticada de Dirección en la instancia privada sigue pendiente. Tras el despliegue de la candidata, el workflow volvió a cotejar el HTML y los módulos y confirmó el acceso del operador, su aislamiento y el cierre anónimo. El entorno protegido carece de credenciales utilizables de Dirección.
 
 [Regresión deportiva](deporte.jsonl) · [Verificación HTTPS y permisos](https://github.com/Almatur79/trofeu-fibwi-ibiza-2026/actions/runs/50610119870) · [Restauración de preproducción](https://dashboard.render.com/web/srv-dc8rr7a9lscs73cvmr7g/deploys/dep-dcjqj5u1egvs73cinv50)
+
+
+## Estado de entrega
+
+**APTO CON CONDICIONES para el lanzamiento.** Está activa en preproducción privada la candidata `53433c61a62f0de8919202c66f7b42198661220d`. La referencia de recuperación es `14aea4c`, etiquetada como `trofeu-restauracion-14aea4c`. Antes de abrir quedan la certificación autenticada de Dirección, la validación del margen de tráfico de entradas en frío en el alojamiento y la autorización de apertura.
+
+Tras el despliegue, Supabase devolvió 145 partidos programados, 53 equipos, 9 asignaciones, 12 cuentas, 251 jugadores, 61 técnicos, 0 eventos y 0 votos. La huella del calendario coincide con la referencia, `1e6ab86642500a3d7508788b5862963d`. [Render privado](https://dashboard.render.com/web/srv-dc8rr7a9lscs73cvmr7g/deploys/dep-dcjqudafngtc73eps1k0)

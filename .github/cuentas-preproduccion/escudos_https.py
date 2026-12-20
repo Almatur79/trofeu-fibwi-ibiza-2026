@@ -80,8 +80,8 @@ def main():
         page.screenshot(path=str(captures / '01-partidos-iphone.png'))
 
         totals = {'clasificación': set(), 'equipos': set(), 'grupos': set(), 'fichas': set()}
-        for cat_id in ('u9', 'u10', 'u11', 'u12', 'infantil', 'cadete'):
-            category.select_option(cat_id)
+        for index, cat_id in enumerate(('u9', 'u10', 'u11', 'u12', 'infantil', 'cadete')):
+            category.select_option(index=index)
             wanted = {t['crest_url'] for t in teams if t['category_id']==cat_id}
             stage = f"clasificación {cat_id}"
             nav.nth(2).tap()
@@ -106,10 +106,16 @@ def main():
                     has=page.locator(f'img[src="{team["crest_url"]}"]')).tap()
                 assert crests('.team-profile-heading img.team-crest') == {team['crest_url']}
                 totals['fichas'].add(team['crest_url'])
+                page.locator('.team-profile-heading .team-favourite').tap()
             if cat_id == 'u11':
                 page.screenshot(path=str(captures / '04-ficha-iphone.png'))
         assert all(found == expected for found in totals.values())
-        print('::notice::WebKit iPhone 13 por HTTPS: 53 escudos renderizados en partidos, clasificación, grupos, equipos y fichas.')
+        stage = "favoritos"
+        nav.nth(4).tap()
+        page.locator('.more-option').nth(3).tap()
+        assert crests('#content h2 img.team-crest') == expected
+        page.screenshot(path=str(captures / '05-favoritos-iphone.png'))
+        print('::notice::WebKit iPhone 13 por HTTPS: 53 escudos renderizados en partidos, clasificación, grupos, equipos, fichas y favoritos.')
 
 
 if __name__ == '__main__':

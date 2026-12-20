@@ -179,6 +179,13 @@ def main():
         assert crests('#content h2 img.team-crest') == expected
         page.screenshot(path=str(captures / '05-favoritos-iphone.png'))
         print('::notice::WebKit iPhone 13 por HTTPS: 53 escudos renderizados en clasificación, grupos, equipos, fichas y favoritos.')
+        if faults:
+            stage = 'Partidos tras recorrer el resto de secciones'
+            nav.nth(1).tap()
+            expect(page.locator('.match-card')).to_have_count(145)
+            if crests('.match-card img.team-crest') == expected:
+                page.screenshot(path=str(captures / '06-partidos-tras-navegar-iphone.png'))
+                print('::notice::Los 53 escudos se decodificaron en Partidos tras navegar por las demás vistas.')
         if not candidate_served:
             print('::error::La portada aún corresponde al despliegue anterior.')
         assert candidate_served and not faults

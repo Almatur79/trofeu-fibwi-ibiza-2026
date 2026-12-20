@@ -26,6 +26,14 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 .github/cuentas-preproduccion/certificar_cierre_https.py
+      - name: Verificar Quiz en Chromium por HTTPS
+        if: always()
+        run: |
+          python3 -m venv "$RUNNER_TEMP/trofeu-chromium"
+          py="$RUNNER_TEMP/trofeu-chromium/bin/python"
+          "$py" -m pip install playwright==1.51.0
+          "$py" -m playwright install chromium
+          "$py" .github/cuentas-preproduccion/quiz_https_browser.py
       - name: Certificar premios con Dirección y operador
         if: always()
         run: python3 .github/cuentas-preproduccion/premios_https.py

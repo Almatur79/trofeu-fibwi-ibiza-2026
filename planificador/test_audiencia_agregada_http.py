@@ -16,6 +16,9 @@ class LocalRoles(Handler):
         return {'role':role,'id':'fixture'},None
     def log_message(self,*args):pass
 
+FIXTURE_HOST='audience-fixture.onrender.com'
+FIXTURE_ORIGIN='https://'+FIXTURE_HOST
+
 class AggregateHTTPTests(unittest.TestCase):
     def setUp(self):
         if os.getenv('AUDIENCE_HTTP_FIXTURE')!='1':self.skipTest('explicit local fixture required')
@@ -33,7 +36,7 @@ class AggregateHTTPTests(unittest.TestCase):
 
     def start(self,enabled):
         with patch.dict(os.environ,{'TROFEU_AUDIENCIA_AGREGADA':'on' if enabled else 'off','TROFEU_AUDIENCIA_AGREGADA_DB':str(Path(self.temp.name)/'aud.sqlite')}):
-            app=App(('127.0.0.1',0),Path(self.temp.name)/'sports.sqlite','synthetic-password-never-use')
+            app=App(('127.0.0.1',0),Path(self.temp.name)/'sports.sqlite','synthetic-password-never-use',preview_origin=FIXTURE_ORIGIN)
         app.RequestHandlerClass=LocalRoles
         thread=threading.Thread(target=app.serve_forever,daemon=True);thread.start()
         def close():app.shutdown();thread.join(timeout=3);app.server_close()
@@ -63,7 +66,7 @@ class AggregateHTTPTests(unittest.TestCase):
         gateway=os.getenv('TROFEU_CERT_PASARELA')
         if not gateway:self.fail('gateway required in integration certification')
         with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
-        process=subprocess.Popen([gateway,'-listen',f'127.0.0.1:{port}','-backend',f'127.0.0.1:{app.server_port}','-public-only'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        process=subprocess.Popen([gateway,'-listen',f'127.0.0.1:{port}','-backend',f'127.0.0.1:{app.server_port}','-render-private-host',FIXTURE_HOST,'-render-public-view'],env={**os.environ,'PREPROD_INVITATION':'synthetic-fixture-only-not-a-real-invitation'},stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         def stop():
             process.terminate()
             try:process.wait(timeout=3)
@@ -76,9 +79,11 @@ class AggregateHTTPTests(unittest.TestCase):
             except OSError:time.sleep(.05)
         else:self.fail('gateway not ready')
         public=f'http://127.0.0.1:{port}'
-        self.assertEqual(self.request(public,post,valid,{'X-Trofeu-Audience':'technical'})[0],204)
+        self.assertEqual(self.request(public,post,valid)[0],403)  # mismatched host must remain denied
+        public_headers={'Host':FIXTURE_HOST,'Origin':FIXTURE_ORIGIN}
+        self.assertEqual(self.request(public,post,valid,{**public_headers,'X-Trofeu-Audience':'technical'})[0],204)
         self.assertTrue(app.audience.flush());result=json.loads(self.report(origin)[1]);self.assertEqual(result['visits'],1);self.assertEqual(result['pages'],{'home':1});self.assertIsNone(result['unique']);self.assertIsNone(result['geography'])
-        self.assertNotEqual(self.report(public)[0],200)
+        self.assertEqual(self.request(public,'/api/organizacion/audiencia?'+urlencode(self.bounds),headers={**public_headers,'Authorization':'Bearer fixture-admin'})[0],401)
         self.assertEqual(json.loads(self.report(origin,'technical')[1])['visits'],1)
 
 if __name__=='__main__':unittest.main()

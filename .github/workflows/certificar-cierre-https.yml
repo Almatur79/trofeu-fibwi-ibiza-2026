@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/certificar-cierre-https.yml
       - .github/cuentas-preproduccion/certificar_cierre_https.py
+      - .github/cuentas-preproduccion/capacidad_https.py
       - .github/cuentas-preproduccion/premios_https.py
 permissions:
   contents: read
@@ -30,6 +31,9 @@ jobs:
           set -o pipefail
           python3 .github/cuentas-preproduccion/certificar_cierre_https.py | tee "$RUNNER_TEMP/trofeu-https.log"
           grep -E '^HTML verificado byte a byte; SHA-256 normalizado: [a-f0-9]{64}$|^HTTPS anónimo: HTTP 401' "$RUNNER_TEMP/trofeu-https.log" | sed 's/^/::notice::/'
+      - name: Medir tamaños HTTPS de la portada, inventario y Quiz
+        if: always()
+        run: python3 .github/cuentas-preproduccion/capacidad_https.py
       - name: Verificar Quiz en Chromium por HTTPS
         if: always()
         env:

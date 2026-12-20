@@ -666,6 +666,7 @@ const pendingActa=new Map();
 let refreshPendingActa=()=>{};
 async function saveActa(url,body,key,token){
  const actor=session?.user?.id;
+ const updatePending=refreshPendingActa;
  const fingerprint=JSON.stringify([actor,url,body]);
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(fingerprint));
  const cacheKey='trofeu-acta:'+Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
@@ -673,14 +674,15 @@ async function saveActa(url,body,key,token){
  try{saved=sessionStorage.getItem(cacheKey)}catch{}
  if(window.TROFEU_INTEGRATED){
   const {saveEvent}=await import('/lib/acta-pendiente.mjs');
+  let sending=false;
   try{
    const result=await saveEvent({storage:localStorage,actor,url:new URL(url,location.href).pathname,
-    body,key,send:(path,payload)=>request(path,'POST',payload,token,networkDeadline(actaTimeoutMs)),uuid:()=>crypto.randomUUID(),legacyId:saved,onQueued:()=>refreshPendingActa(2)});
+    body,key,send:(path,payload)=>request(path,'POST',payload,token,networkDeadline(actaTimeoutMs)),uuid:()=>crypto.randomUUID(),legacyId:saved,onQueued:()=>{sending=true;updatePending(3,1)}});
    if(saved)try{sessionStorage.removeItem(cacheKey)}catch{}
-   refreshPendingActa(4);
+   updatePending(4,sending?-1:0);
    return result;
   }catch(error){
-   refreshPendingActa(error.status===401?7:error.status>=400&&error.status<500&&error.status!==429?5:2);
+   updatePending(error.status===401?7:error.status>=400&&error.status<500&&error.status!==429?5:2,sending?-1:0);
    throw error;
   }
  }
@@ -701,11 +703,11 @@ async function saveActa(url,body,key,token){
  }
 }
 const actaWords={
- es:['Acta','Sin operaciones pendientes','Pendiente de confirmación','Enviando…','Guardado confirmado','Requiere revisión','Reintentar','Sesión caducada. Vuelve a entrar.','Retirar de pendientes','¿Has cotejado el acta y quieres retirar este envío local?'],
- ca:['Acta','Sense operacions pendents','Pendent de confirmació','Enviant…','Desament confirmat','Requereix revisió','Torna-ho a provar','Sessió caducada. Torna a entrar.','Retira de pendents','Has comprovat l’acta i vols retirar aquest enviament local?'],
- en:['Match report','No pending operations','Awaiting confirmation','Sending…','Save confirmed','Review required','Retry','Session expired. Sign in again.','Remove from pending','Have you checked the match report and want to remove this local submission?'],
- pt:['Relatório','Sem operações pendentes','A aguardar confirmação','A enviar…','Gravação confirmada','Requer revisão','Tentar novamente','Sessão expirada. Entre novamente.','Retirar dos pendentes','Conferiu o relatório e quer retirar este envio local?'],
- uz:['Bayonnoma','Kutilayotgan amallar yo‘q','Tasdiq kutilmoqda','Yuborilmoqda…','Saqlash tasdiqlandi','Tekshirish kerak','Qayta urinish','Seans tugadi. Qayta kiring.','Kutilayotganlardan olib tashlash','Bayonnomani tekshirdingizmi va bu mahalliy yuborishni olib tashlamoqchimisiz?'],
+ es:['Acta','Sin operaciones pendientes','Pendiente de confirmación','Guardando el acta…','Guardado confirmado','Requiere revisión','Reintentar','Sesión caducada. Vuelve a entrar.','Retirar de pendientes','¿Has cotejado el acta y quieres retirar este envío local?'],
+ ca:['Acta','Sense operacions pendents','Pendent de confirmació','Desant l’acta…','Desament confirmat','Requereix revisió','Torna-ho a provar','Sessió caducada. Torna a entrar.','Retira de pendents','Has comprovat l’acta i vols retirar aquest enviament local?'],
+ en:['Match report','No pending operations','Awaiting confirmation','Saving match report…','Save confirmed','Review required','Retry','Session expired. Sign in again.','Remove from pending','Have you checked the match report and want to remove this local submission?'],
+ pt:['Relatório','Sem operações pendentes','A aguardar confirmação','A guardar o relatório…','Gravação confirmada','Requer revisão','Tentar novamente','Sessão expirada. Entre novamente.','Retirar dos pendentes','Conferiu o relatório e quer retirar este envio local?'],
+ uz:['Bayonnoma','Kutilayotgan amallar yo‘q','Tasdiq kutilmoqda','Bayonnoma saqlanmoqda…','Saqlash tasdiqlandi','Tekshirish kerak','Qayta urinish','Seans tugadi. Qayta kiring.','Kutilayotganlardan olib tashlash','Bayonnomani tekshirdingizmi va bu mahalliy yuborishni olib tashlamoqchimisiz?'],
 };
 const actaText=i=>(actaWords[language.value]||actaWords.es)[i];
 async function mountPendingActa(current){
@@ -716,20 +718,20 @@ async function mountPendingActa(current){
  message.setAttribute('role','status');
  panel.append(message,list);
  area.prepend(panel);
- let timer,active=false,failures=0,expired=false,last='';
+ let timer,active=false,inFlight=0,failures=0,expired=false,last='';
  const ready=()=>session===current&&panel.isConnected;
  const rows=()=>pendingEvents(localStorage,current.user.id);
  function renderPending(){
   let events=[];
   try{events=rows()}catch{return;}
-  message.textContent=actaText(0)+' · '+(expired?actaText(7):last||actaText(1));
+  message.textContent=actaText(0)+' · '+(expired?actaText(7):inFlight?actaText(3):last||actaText(1));
   list.replaceChildren();
   for(const row of events){
    const label=row.body.p_match_id||row.body.match_id||row.body.p_event_id;
    const item=el('li',label+' · '+(row.review?actaText(5):actaText(2))+' ');
    const button=el('button',actaText(row.review?8:6));button.type='button';
    button.setAttribute('aria-label',button.textContent+' · '+label);
-   button.disabled=active||expired;
+   button.disabled=active||inFlight>0||expired;
    button.onclick=()=>{
     if(!row.review){void resend(row);return;}
     if(ready()&&confirm(actaText(9))){
@@ -742,14 +744,14 @@ async function mountPendingActa(current){
  function schedule(){
   clearTimeout(timer);
   if(!ready()){window.removeEventListener('online',schedule);return;}
-  if(expired||active||!navigator.onLine||!rows().some(row=>!row.review))return;
+  if(expired||active||inFlight||!navigator.onLine||!rows().some(row=>!row.review))return;
   timer=setTimeout(()=>{
    const row=rows().find(item=>!item.review);
    if(row)void resend(row);
   },Math.min(60000,3000*2**Math.min(failures,5))+Math.random()*4000);
  }
  async function resend(row){
-  if(!ready()||active||expired||!navigator.onLine)return;
+  if(!ready()||active||inFlight||expired||!navigator.onLine)return;
   active=true;last=actaText(3);renderPending();
   try{
    await retryEvent(localStorage,row,(url,body)=>request(url,'POST',body,current.access_token,networkDeadline(actaTimeoutMs)));
@@ -761,7 +763,12 @@ async function mountPendingActa(current){
   }finally{active=false;renderPending();schedule();}
  }
  window.addEventListener('online',schedule);
- refreshPendingActa=state=>{if(ready()){if(state!==undefined)last=actaText(state);if(state===7)expired=true;renderPending();schedule();}};
+ refreshPendingActa=(state,delta=0)=>{if(ready()){
+  inFlight=Math.max(0,inFlight+delta);
+  if(state!==undefined)last=actaText(state);
+  if(state===7)expired=true;
+  renderPending();schedule();
+ }};
  renderPending();schedule();
 }
 function loginView(){
@@ -2004,7 +2011,7 @@ function buildCommitteeRuling(host){
 
 async function rpc(name,args){if(!session)throw Error('Sesión cerrada');return request(endpoint+'rpc/'+name,'POST',args,session.access_token)}
 function operatorView(roles){area.replaceChildren(el('h2','Responsable de campo'),el('p','Selecciona un partido de tu campo. Comprueba los equipos antes de registrar un acontecimiento.'));let out=el('button','Cerrar sesión');out.onclick=async()=>{let a=session;session=null;try{await request(authBase+'logout','POST',undefined,a.access_token)}catch(e){}loginView()};area.append(out);let panel=el('section','');area.append(panel);let msg=el('p',''),pick=namedSelect('Partido de mi campo'),detail=el('div',''),reload=el('button','Actualizar mis partidos');msg.setAttribute('role','status');panel.append(reload,pick,msg,detail);panel.className='operator-panel';const selector=privateMatchSelector(pick,[]);panel.prepend(selector.filters);let working=false;const own=()=>session?.user?.id;const get=(path)=>request(endpoint+path,'GET',undefined,session.access_token);const name=id=>data.categories.flatMap(c=>c.teams).find(t=>t.id===id)?.name||id;async function list(){if(working||!session)return;working=true;try{let assignments=await get('field_assignments?select=pitch_id&user_id=eq.'+encodeURIComponent(own()));let ids=new Set(assignments.map(a=>a.pitch_id));let rows=(await get('matches?select=*')).filter(m=>ids.has(m.pitch_id)&&m.home_team_id&&m.away_team_id);selector.replaceRows(rows);msg.textContent=rows.length?'':'No tienes partidos asignados.';}catch(e){msg.textContent=e.message;pick.replaceChildren()}finally{working=false;await load()}}
-async function load(){if(working||!session)return;detail.replaceChildren();if(!pick.value)return;working=true;pick.disabled=true;reload.disabled=true;try{let [m]=await get('matches?id=eq.'+encodeURIComponent(pick.value));if(!m||!await rpc('can_manage_match',{p_match_id:m.id}))throw Error('Acceso no autorizado');detail.append(el('h2',name(m.home_team_id)+' '+(m.home_score??'–')+' : '+(m.away_score??'–')+' '+name(m.away_team_id)),el('p',privateState(m.status)+' · Fair Play '+(m.home_fair_play??0)+' / '+(m.away_fair_play??0)));attachRivalAwards(detail,m);let events=await get('match_events?match_id=eq.'+encodeURIComponent(m.id)+'&order=created_at.asc');function action(label,fn){let b=el('button',label);detail.append(b);b.onclick=async()=>{if(working||!session)return;working=true;pick.disabled=true;reload.disabled=true;detail.querySelectorAll('button').forEach(x=>x.disabled=true);try{if(await fn()===false){msg.textContent='Operación cancelada';return}msg.textContent=actaText(4);await refresh()}catch(e){msg.textContent=actaText(5)+' · '+e.message}finally{working=false;await load()}}}const status=(v,a=null,b=null)=>{
+async function load(){if(working||!session)return;detail.replaceChildren();if(!pick.value)return;working=true;pick.disabled=true;reload.disabled=true;try{let [m]=await get('matches?id=eq.'+encodeURIComponent(pick.value));if(!m||!await rpc('can_manage_match',{p_match_id:m.id}))throw Error('Acceso no autorizado');detail.append(el('h2',name(m.home_team_id)+' '+(m.home_score??'–')+' : '+(m.away_score??'–')+' '+name(m.away_team_id)),el('p',privateState(m.status)+' · Fair Play '+(m.home_fair_play??0)+' / '+(m.away_fair_play??0)));attachRivalAwards(detail,m);let events=await get('match_events?match_id=eq.'+encodeURIComponent(m.id)+'&order=created_at.asc');function action(label,fn){let b=el('button',label);detail.append(b);b.onclick=async()=>{if(working||!session)return;working=true;pick.disabled=true;reload.disabled=true;detail.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent=actaText(3);try{if(await fn()===false){msg.textContent='Operación cancelada';return}msg.textContent=actaText(4);await refresh()}catch(e){msg.textContent=actaText(5)+' · '+e.message}finally{working=false;await load()}}}const status=(v,a=null,b=null)=>{
  const values={p_match_id:m.id,p_status:v,p_home_penalties:a,p_away_penalties:b,...(window.TROFEU_SANDBOX?{p_updated_at:m.updated_at}:{})};
  return window.TROFEU_INTEGRATED?saveActa(endpoint+'rpc/operator_match_status',values,null,session.access_token):rpc('operator_match_status',values);
 };if(m.status==='scheduled')action('Iniciar partido',async()=>{if(!confirm('¿Iniciar partido?'))return false;return status('live')});if(m.status==='live'&&m.scoring_mode==='events'){let minute=el('input','');minute.type='number';minute.min=0;minute.max=120;minute.placeholder='Minuto opcional';minute.setAttribute('aria-label','Minuto del acontecimiento');minute.style.width='7rem';const minuteLabel=el('label','Minuto (opcional) ');minuteLabel.append(minute);detail.append(minuteLabel);const actaTeams=[m.home_team_id,m.away_team_id],roster=window.TROFEU_SANDBOX?await get('players?team_id=in.('+actaTeams.map(encodeURIComponent).join(',')+')'):[];for(let id of actaTeams){detail.append(el('h3',name(id)));let player=null;let types=[['goal','⚽ Gol'],['own_goal','Autogol'],['yellow_card','🟨 Amarilla'],['red_card','🟥 Roja']];if(window.TROFEU_SANDBOX){player=el('select','');player.setAttribute('aria-label','Jugador de '+name(id));player.add(new Option('Sin identificar',''));for(let p of roster.filter(row=>row.team_id===id))player.add(new Option(p.shirt_number+' · '+p.full_name,p.id));detail.append(player);if(window.TROFEU_INTEGRATED){action('Preparar dorsal',async()=>{const n=prompt('Dorsal sin nombre (1–99)');if(n===null)return false;await request(endpoint+'players','POST',{team_id:id,shirt_number:Number(n),match:m.id},session.access_token)})}types.push(['second_yellow','Doble amarilla']);}for(let [type,label] of types)action(label,async()=>{if(!minute.checkValidity())throw Error('Minuto inválido');if(!confirm('¿Registrar '+label+' para '+name(id)+'?'))return false;{const event={p_match_id:m.id,p_team_id:id,p_event_type:type,p_minute:minute.value===''?null:Number(minute.value)};if(player)event.p_player_id=player.value||null;await saveActa(endpoint+'rpc/operator_add_event',event,'p_request_id',session.access_token)}})}action('Descanso',()=>status('halftime'));action('Finalizar partido',async()=>{if(!confirm('¿Finalizar partido?'))return false;let a=null,b=null;if(m.phase!=='group'&&m.home_score===m.away_score){let x=prompt('Penaltis local'),y=prompt('Penaltis visitante');if(x===null||y===null)return false;if(!/^\d+$/.test(x)||!/^\d+$/.test(y)||!TrofeuPlanner.validShootout(Number(x),Number(y)))throw Error('Tanda inválida');a=Number(x);b=Number(y)}await status('finished',a,b)})}if(m.status==='halftime')action('Reanudar',()=>status('live'));detail.append(el('h3','Historial privado'));for(let e of events){detail.append(el('p',(e.minute??'–')+' · '+name(e.team_id)+' · '+e.event_type+(e.cancelled_at?' · ANULADO':'')));if(!e.cancelled_at&&['live','halftime'].includes(m.status))action('Anular acontecimiento',async()=>{if(!confirm('¿Anular acontecimiento?'))return false;return window.TROFEU_INTEGRATED?saveActa(endpoint+'rpc/cancel_match_event',{p_event_id:e.id},null,session.access_token):rpc('cancel_match_event',{p_event_id:e.id})})}}catch(e){msg.textContent=e.message}finally{working=false;pick.disabled=false;reload.disabled=false}}selector.onchange=load;reload.onclick=list;list()}

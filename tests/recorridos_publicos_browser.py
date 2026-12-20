@@ -1,5 +1,6 @@
 """Public user journeys on the actual frontend with an isolated calendar fixture."""
 from base64 import b64decode
+from copy import deepcopy
 from datetime import datetime
 import json
 import os
@@ -33,6 +34,7 @@ for match in {m['pitch_id']:m for m in snapshot['matches']}.values():
 
 def run(browser,engine):
     page=browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=engine=='Chromium')
+    feed=deepcopy(snapshot)
     exceptions=[]
     crest_edits=[]
     failed_crest=False
@@ -50,7 +52,7 @@ def run(browser,engine):
         if path=='/':
             return handler.fulfill(body=html,content_type='text/html')
         if path=='/api/publico':
-            return handler.fulfill(json=snapshot)
+            return handler.fulfill(json=feed)
         if path=='/api/escudos':
             if handler.request.method=='POST':
                 assert handler.request.header_value('authorization')=='Bearer fixture-superadmin'
@@ -105,6 +107,31 @@ def run(browser,engine):
     nav.nth(4).tap()
     page.locator('.more-option').nth(3).tap()
     expect(page.locator('.match-card').first).to_be_visible()
+    favourite_id=page.evaluate("JSON.parse(localStorage.getItem('trofeu-favorites'))[0]")
+    favourite_card=page.locator('.match-card').first
+    revised=next(m for m in feed['matches'] if m['id']==favourite_card.get_attribute('data-match-id'))
+    assert revised['phase']=='group'
+    favour=next(t for t in feed['teams'] if t['id']==favourite_id)
+    favour_name=favour['name']
+    assert favourite_id in (revised['home_team_id'],revised['away_team_id'])
+    was_home=favour['id']==revised['home_team_id']
+    revised.update(status='finished',home_score=3 if was_home else 1,away_score=1 if was_home else 3)
+    with page.expect_response(lambda response: response.url.endswith('/api/publico') and response.status==200):
+        page.clock.fast_forward(31000)
+    expect(favourite_card.locator('.match > b')).to_have_text('3 – 1' if was_home else '1 – 3')
+    nav.nth(2).tap()
+    page.locator('#cat').select_option(index=categories.index(favour['category_id']))
+    groups=page.locator('.standings-group').filter(has=page.get_by_role('rowheader',name=favour_name,exact=True))
+    entry=groups.locator('table').first.get_by_role('row').filter(
+        has=page.get_by_role('rowheader',name=favour_name,exact=True))
+    expect(entry.locator('td').last).to_have_text('3')
+    groups.get_by_text('Ver estadísticas completas',exact=True).tap()
+    stats=groups.locator('table').nth(1).get_by_role('row').filter(
+        has=page.get_by_role('rowheader',name=favour_name,exact=True))
+    expect(stats.locator('td')).to_have_text(['3','1','0'])
+    entry.get_by_role('button',name=favour_name,exact=True).tap()
+    expect(page.locator('.team-metrics strong').nth(3)).to_have_text('3')
+    print(f'{engine}: nuevo resultado refleja el tanteo en Favoritos, los puntos en Clasificación y la ficha, y GF/GC en estadísticas.',flush=True)
     for lang in ('es','ca','en','pt','uz'):
         page.locator('#language').select_option(lang)
         expect(page.locator('html')).to_have_attribute('lang',lang)

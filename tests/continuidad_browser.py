@@ -1,8 +1,9 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import re
-from threading import Thread
+from threading import Event, Thread
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
@@ -20,6 +21,7 @@ match=next(m for m in snapshot['matches'] if m['phase']=='group')
 match.update(status='live',scoring_mode='events',updated_at='2026-12-27T09:00:00Z',home_score=0,away_score=0)
 events=set()
 attempts=[]
+release_write=Event()
 
 class Fixture(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
@@ -42,6 +44,7 @@ class Fixture(BaseHTTPRequestHandler):
             body=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
             key=body['p_request_id'];attempts.append(key);events.add(key)
             if len(attempts)==1:
+                assert release_write.wait(20), 'El navegador no liberó el guardado simulado.'
                 self.send_json({'message':'Respuesta perdida en ensayo'},503); return
             self.send_json({'id':key}); return
         self.send_json({},404)
@@ -74,7 +77,8 @@ class Fixture(BaseHTTPRequestHandler):
 with ThreadingHTTPServer(('127.0.0.1',0),Fixture) as server:
     Thread(target=server.serve_forever,daemon=True).start()
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+        webkit=os.environ.get('TROFEU_BROWSER')=='webkit'
+        browser=pw.webkit.launch() if webkit else pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
         page=browser.new_page(viewport={'width':390,'height':844})
         page.clock.install()
         page.goto(f'http://127.0.0.1:{server.server_port}')
@@ -101,12 +105,25 @@ with ThreadingHTTPServer(('127.0.0.1',0),Fixture) as server:
         pick=page.get_by_label('Partido de mi campo')
         pick.select_option(match['id'])
         page.on('dialog',lambda dialog:dialog.accept())
-        page.get_by_role('button',name='⚽ Gol',exact=True).first.click()
-        page.get_by_text('Pendiente de confirmación',exact=False).first.wait_for()
+        goal=page.get_by_role('button',name='⚽ Gol',exact=True).first
+        goal.click()
+        writing=page.get_by_role('button',name='Guardando el acta…',exact=True)
+        writing.wait_for()
+        assert writing.is_disabled()
+        page.get_by_text('Acta · Guardando el acta…',exact=True).wait_for()
+        assert page.get_by_role('button',name=re.compile('Reintentar')).is_disabled()
+        writing.evaluate('(button) => { button.click(); button.click() }')
+        page.clock.fast_forward(16000)
+        assert len(attempts)==1 and len(events)==1
+        assert writing.is_disabled()
+        assert page.get_by_text('Acta · Guardando el acta…',exact=True).is_visible()
+        assert not page.get_by_text('Acta · Guardado confirmado',exact=True).count()
+        release_write.set()
+        page.get_by_text('Acta · Pendiente de confirmación',exact=True).wait_for()
         assert len(attempts)==1 and len(events)==1
         page.clock.fast_forward(8000)
         page.get_by_text('Acta · Guardado confirmado',exact=True).wait_for()
         assert len(attempts)==2 and len(events)==1 and attempts[0]==attempts[1]
         browser.close()
     server.shutdown()
-print('Chromium 390 px: inventario 145, cinco idiomas, 503 conserva la copia y el reloj, recuperación 304, sin recargas adicionales; acta pendiente tras 503 y reenvío automático del mismo identificador.')
+print(('WebKit' if webkit else 'Chromium')+' 390 px: guardado visible durante 16 s simulados, doble toque bloqueado, confirmación solo tras respuesta y reenvío del mismo identificador después de 503; calendario conserva la copia y recupera 304.')

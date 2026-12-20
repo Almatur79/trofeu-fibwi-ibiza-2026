@@ -245,8 +245,18 @@ def run(database,verify_panel=False,official_inventory=None):
                             validated[digest]=(len(snapshot['teams'])==53 and len(snapshot['groups'])==11 and
                                 {m['id']:(m['kickoff_at'],m['pitch_id']) for m in snapshot['matches']}==schedule)
                         return validated[digest]
+                    conditional=os.environ.get('TROFEU_CERT_CONDICIONAL')=='1'
                     def reader_wave(count):
-                        return asyncio.run(burst(count,reader_port,None,validate,spread=arrival_window if sustained and count>1 else 0,host=host if opening else None))
+                        tag=None
+                        if conditional:
+                            headers={'Host':host} if opening else {}
+                            req=Request(f'http://127.0.0.1:{reader_port}/api/publico',headers=headers)
+                            with urlopen(req,timeout=10) as response:
+                                tag=response.headers['ETag']
+                                assert tag
+                        return asyncio.run(burst(count,reader_port,None,validate,
+                            spread=arrival_window if sustained and count>1 else 0,
+                            host=host if opening else None,etag=tag))
                     def timed_event(actor):
                         began=time.monotonic()
                         try:
@@ -296,11 +306,11 @@ def run(database,verify_panel=False,official_inventory=None):
                                     sampler.result()
                             assert all(code==200 and row is not None for row,_,code in first+replay)
                             assert [row for row,_,_ in first]==[row for row,_,_ in replay]
-                            assert wave['resultados'].keys()<={'200','429'},wave
+                            assert wave['resultados'].keys()<={'200','304','429'},wave
                             timings=sorted(ms for _,ms,_ in first+replay)
                             quantile=lambda q:timings[math.ceil(q*len(timings))-1]
                             print(json.dumps({**wave,'escenario':'una petición por sesión en la ventana',
-                                              'llegadas_s':arrival_window,'actas_200':len(first),
+                                              'condicional':conditional,'llegadas_s':arrival_window,'actas_200':len(first),
                                               'reenvios_200':len(replay),'acta_p50_ms':quantile(.5),
                                               'acta_p95_ms':quantile(.95),'acta_p99_ms':quantile(.99),
                                               'cpu_python_mas_generador_s':round(time.process_time()-cpu_start,3),
@@ -348,7 +358,7 @@ def run(database,verify_panel=False,official_inventory=None):
                                           'reenvios_idempotentes_durante_carga':len(replay),
                                           'verificaciones_posteriores':len(baseline),
                                           'acta_max_ms':max(ms for _,ms,_ in first+replay)}),flush=True)
-                        assert waves and codes['200']>0 and codes['429']>0, codes
+                        assert waves and codes['200']>0, codes
                         assert sum(codes.values())==codes['200']+codes['429'], codes
                         assert max(ms for _,ms,_ in first+replay)<15000
                     else:

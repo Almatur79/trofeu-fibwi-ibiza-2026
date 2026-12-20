@@ -39,7 +39,7 @@ type feed struct {
 	origin      string
 	saved       atomic.Pointer[snapshot]
 	retryAfter  time.Time
-	readBudget  *snapshotBudget
+	readBudget  *snapshotAdmission
 	previewHost string
 	invitation  []byte
 	demoRedact bool
@@ -53,19 +53,36 @@ type snapshotBudget struct {
 	tokens float64
 }
 
-func (b *snapshotBudget) allow(now time.Time) bool {
-	return b.allowRate(now, 24, 40)
+// Snapshot delivery is separate from authentication and acta queues.
+type snapshotAdmission struct {
+	requests, bodies snapshotBudget
+	inFlight chan struct{}
+}
+
+func newSnapshotAdmission() *snapshotAdmission {
+	now := time.Now()
+	return &snapshotAdmission{
+		requests: snapshotBudget{last: now, tokens: 80},
+		bodies: snapshotBudget{last: now, tokens: 48},
+		inFlight: make(chan struct{}, 12),
+	}
 }
 
 func (b *snapshotBudget) allowRate(now time.Time, burst, refill float64) bool {
+	return b.allowCost(now, burst, refill, 1)
+}
+
+func (b *snapshotBudget) allowCost(now time.Time, burst, refill, cost float64) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.tokens = min(burst, b.tokens+now.Sub(b.last).Seconds()*refill)
-	b.last = now
-	if b.tokens < 1 {
+	b.tokens = min(burst, b.tokens+max(0, now.Sub(b.last).Seconds())*refill)
+	if now.After(b.last) {
+		b.last = now
+	}
+	if b.tokens < cost {
 		return false
 	}
-	b.tokens--
+	b.tokens -= cost
 	return true
 }
 
@@ -155,6 +172,13 @@ func (f *feed) refresh(r *http.Request) (_ *snapshot, err error) {
         body, err = redactDemoSnapshot(body)
         if err != nil {return nil, fmt.Errorf("invalid demo snapshot")}
     }
+	etag := fmt.Sprintf(`W/"%x"`, sha256.Sum256(body))
+	if previous := f.saved.Load(); previous != nil && previous.etag == etag && bytes.Equal(previous.plain, body) {
+		data := *previous
+		data.created = time.Now()
+		f.saved.Store(&data)
+		return &data, nil
+	}
 	var zipped bytes.Buffer
 	zw := gzip.NewWriter(&zipped)
 	if _, err = zw.Write(body); err != nil {
@@ -164,7 +188,7 @@ func (f *feed) refresh(r *http.Request) (_ *snapshot, err error) {
 		return nil, err
 	}
 	data := &snapshot{plain: body, compressed: zipped.Bytes(), created: time.Now(),
-		etag: fmt.Sprintf(`W/"%x"`, sha256.Sum256(body))}
+		etag: etag}
 	f.saved.Store(data)
 	return data, nil
 }
@@ -209,6 +233,12 @@ func (f *feed) waitForColdSnapshot(ctx context.Context) *snapshot {
  }
 }
 
+func snapshotLimited(w http.ResponseWriter) {
+	w.Header().Set("Retry-After", "2")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusTooManyRequests)
+}
+
 func (f *feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if f.previewHost != "" && !f.privateAccess(r, time.Now()) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -220,10 +250,8 @@ func (f *feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if f.readBudget != nil && !f.readBudget.allow(time.Now()) {
-		w.Header().Set("Retry-After", "2")
-		w.Header().Set("Cache-Control", "no-store")
-		w.WriteHeader(http.StatusTooManyRequests)
+	if f.readBudget != nil && !f.readBudget.requests.allowRate(time.Now(), 80, 320) {
+		snapshotLimited(w)
 		return
 	}
 	data := f.saved.Load()
@@ -271,9 +299,29 @@ func (f *feed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	body := data.plain
-	if allowsGzip(r.Header.Get("Accept-Encoding")) {
-		w.Header().Set("Content-Encoding", "gzip")
+	compressed := allowsGzip(r.Header.Get("Accept-Encoding"))
+	if compressed {
 		body = data.compressed
+	}
+	if f.readBudget != nil && r.Method == http.MethodGet {
+		// Budget bytes and concurrent writes, not conditional 304 or HEAD responses.
+		// A normal gzip snapshot costs one token. Larger copies draw proportionally.
+		budget := f.readBudget
+		select {
+		case budget.inFlight <- struct{}{}:
+			defer func() { <-budget.inFlight }()
+		default:
+			snapshotLimited(w)
+			return
+		}
+		cost := max(1, float64(len(body))/(16*1024))
+		if !budget.bodies.allowCost(time.Now(), 48, 150, cost) {
+			snapshotLimited(w)
+			return
+		}
+	}
+	if compressed {
+		w.Header().Set("Content-Encoding", "gzip")
 	}
 	w.Header().Set("Content-Length", fmt.Sprint(len(body)))
 	w.WriteHeader(http.StatusOK)
@@ -572,7 +620,7 @@ func main() {
 	public := &feed{client: &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 		origin: target.String(), previewHost: *previewHost, invitation: []byte(invitation)}
 	if renderPrivate || *bounded {
-		public.readBudget = &snapshotBudget{last: time.Now(), tokens: 24}
+		public.readBudget = newSnapshotAdmission()
 	}
 	reverse := &httputil.ReverseProxy{
 		Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(target); p.Out.Host = p.In.Host },
@@ -597,7 +645,7 @@ func main() {
     mux.Handle("/", reserveOperations(reverse, 24, 12, 48))
 	var handler http.Handler = mux
     if renderPrivate {
-        spectatorBudget := &snapshotBudget{last: time.Now(), tokens: 24}
+        spectatorBudget := newSnapshotAdmission()
         if *publicView {
             spectator := &feed{client: public.client, origin: public.origin, previewHost: public.previewHost,
                 invitation: public.invitation, readBudget: spectatorBudget, spectatorProjection: true}

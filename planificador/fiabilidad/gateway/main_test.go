@@ -235,21 +235,30 @@ func TestSlowSnapshotLeavesSportsRouteAvailable(t *testing.T) {
 }
 
 func TestSnapshotBudgetPreservesCriticalCapacity(t *testing.T) {
-	now := time.Now()
-	budget := &snapshotBudget{last: now, tokens: 24}
-	for i := 0; i < 24; i++ {
-		if !budget.allow(now) {
-			t.Fatal("burst exhausted early")
-		}
-	}
+	budget := newSnapshotAdmission()
+	// Empty the body budget without exhausting the separate request budget.
+	budget.bodies.tokens = 0
 	f := &feed{readBudget: budget}
+	f.saved.Store(&snapshot{created: time.Now(), plain: make([]byte, 128*1024), etag: `W/"fixture"`})
 	out := httptest.NewRecorder()
 	f.ServeHTTP(out, httptest.NewRequest(http.MethodGet, "/api/publico", nil))
-	if out.Code != 429 || out.Header().Get("Retry-After") == "" {
+	if out.Code != 429 || out.Header().Get("Retry-After") == "" || out.Body.Len() != 0 {
 		t.Fatalf("unbounded public response: %d", out.Code)
 	}
-	if !budget.allow(now.Add(time.Second)) {
-		t.Fatal("budget did not recover")
+	conditional := httptest.NewRequest(http.MethodGet, "/api/publico", nil)
+	conditional.Header.Set("If-None-Match", `"fixture"`)
+	out = httptest.NewRecorder()
+	f.ServeHTTP(out, conditional)
+	if out.Code != 304 || out.Body.Len() != 0 {
+		t.Fatalf("full copies starved conditional requests: %d", out.Code)
+	}
+	out = httptest.NewRecorder()
+	f.ServeHTTP(out, httptest.NewRequest(http.MethodHead, "/api/publico", nil))
+	if out.Code != 200 || out.Body.Len() != 0 {
+		t.Fatalf("full copies starved HEAD: %d", out.Code)
+	}
+	if !budget.bodies.allowCost(time.Now().Add(time.Second), 48, 150, 8) {
+		t.Fatal("body budget did not recover")
 	}
 }
 
@@ -271,6 +280,39 @@ func TestSnapshotETagAvoidsTransferringUnchangedBody(t *testing.T) {
 	f.ServeHTTP(second, req)
 	if second.Code != 304 || second.Body.Len() != 0 || second.Header().Get("X-Trofeu-Snapshot-Age") == "" {
 		t.Fatal("unchanged snapshot transferred a body or lost its age")
+	}
+}
+
+func TestRevalidatedSnapshotReusesCompressedBytesUntilResultsChange(t *testing.T) {
+	var scored atomic.Bool
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		score := 0
+		if scored.Load() {
+			score = 1
+		}
+		fmt.Fprintf(w, `{"matchCount":1,"matches":[{"id":"test","home_score":%d}]}`, score)
+	}))
+	defer up.Close()
+	f := &feed{origin: up.URL, client: up.Client()}
+	req := httptest.NewRequest(http.MethodGet, "/api/publico", nil)
+	first, err := f.refresh(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	same, err := f.refresh(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if same.etag != first.etag || &same.compressed[0] != &first.compressed[0] || same.created.Before(first.created) {
+		t.Fatal("unchanged feed must reuse compressed content and renew age")
+	}
+	scored.Store(true)
+	changed, err := f.refresh(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changed.etag == same.etag || &changed.compressed[0] == &same.compressed[0] {
+		t.Fatal("a new score must generate a new response")
 	}
 }
 

@@ -1,17 +1,18 @@
 name: Recorridos de apertura en WebKit aislado
 on:
   push:
-    branches: [trabajo/apertura-segura-final, trabajo/certificacion-quiz-masiva]
+    branches: [trabajo/apertura-segura-final, trabajo/certificacion-quiz-masiva, trabajo/limites-publico-42cfa]
     paths:
       - '.github/workflows/auditar-apertura-webkit.yml'
       - 'tests/recorridos_publicos_browser.py'
       - 'tests/quiz-integracion-browser.py'
       - 'index.html'
+      - 'lib/actualizacion-publica.mjs'
 permissions:
   contents: read
 jobs:
   webkit:
-    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && (github.ref == 'refs/heads/trabajo/apertura-segura-final' || github.ref == 'refs/heads/trabajo/certificacion-quiz-masiva')
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && (github.ref == 'refs/heads/trabajo/apertura-segura-final' || github.ref == 'refs/heads/trabajo/certificacion-quiz-masiva' || github.ref == 'refs/heads/trabajo/limites-publico-42cfa')
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     steps:
@@ -30,7 +31,7 @@ jobs:
           py="$RUNNER_TEMP/trofeu-webkit/bin/python"
           TROFEU_BROWSER=webkit "$py" tests/recorridos_publicos_browser.py
       - name: Verificar Quiz en WebKit
-        if: github.ref == 'refs/heads/trabajo/certificacion-quiz-masiva'
+        if: github.ref == 'refs/heads/trabajo/certificacion-quiz-masiva' || github.ref == 'refs/heads/trabajo/limites-publico-42cfa'
         run: |
           set -o pipefail
           TROFEU_BROWSER=webkit "$RUNNER_TEMP/trofeu-webkit/bin/python" tests/quiz-integracion-browser.py 2>&1 | tee "$RUNNER_TEMP/resultado-quiz.txt" || {

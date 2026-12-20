@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from time import monotonic, sleep
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
@@ -62,9 +63,11 @@ def main():
             assert badges.count(), stage
             # Force decode of lazy images below the fold. Layout and HTTP remain real.
             badges.evaluate_all("(images) => images.forEach(image => image.loading = 'eager')")
-            page.wait_for_function(
-                "(selector) => [...document.querySelectorAll(selector)].every(image => image.complete)", arg=selector,
-                timeout=20000)
+            deadline = monotonic() + 20
+            while not badges.evaluate_all("images => images.length > 0 && images.every(image => image.complete)"):
+                if monotonic() >= deadline:
+                    raise AssertionError('Las imágenes no terminaron de cargar')
+                sleep(.12)
             result = badges.evaluate_all("""images => images.map(image => {
                 const r=image.getBoundingClientRect(), style=getComputedStyle(image);
                 return {src:image.getAttribute('src'), width:r.width, height:r.height,

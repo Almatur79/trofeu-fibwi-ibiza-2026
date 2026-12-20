@@ -1,0 +1,42 @@
+name: Audiencia agregada - ensayo aislado
+on:
+  push:
+    branches: [trabajo/audiencia-agregada-ensayo]
+    paths:
+      - '.github/workflows/ensayar-audiencia-agregada.yml'
+      - 'planificador/audiencia_agregada*.py'
+      - 'planificador/test_audiencia_agregada*.py'
+      - 'lib/audiencia-agregada*.mjs'
+      - 'docs/certificacion/AUDIENCIA-AGREGADA-DDL-BORRADOR.sql'
+permissions:
+  contents: read
+jobs:
+  aggregate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Probar cliente sin identificación
+        run: node --test lib/audiencia-agregada.test.mjs
+      - name: Probar persistencia local
+        working-directory: planificador
+        run: python3 -m unittest -v test_audiencia_agregada test_audiencia_agregada_store test_audiencia_agregada_service
+      - name: Compilar imagen de ensayo existente
+        run: docker build --file planificador/preproduccion/render/ensayo/Dockerfile --tag trofeu-audience-fixture .
+      - name: Probar PostgreSQL desechable sin red externa
+        run: |
+          docker run --rm --network none --entrypoint bash trofeu-audience-fixture -c '
+            set -euo pipefail
+            pg_bin=$(dirname "$(find /usr/lib/postgresql -name pg_ctl -type f | head -1)")
+            export PATH="$pg_bin:$PATH"
+            dir=$(mktemp -d)
+            trap "pg_ctl -D $dir/data -m fast stop >/dev/null 2>&1 || true; rm -rf $dir" EXIT
+            initdb -D "$dir/data" -U ensayo --auth=trust >/dev/null
+            pg_ctl -D "$dir/data" -l "$dir/pg.log" -o "-h 127.0.0.1 -p 55439 -k $dir" -w start >/dev/null
+            createdb -h 127.0.0.1 -p 55439 -U ensayo audience_fixture
+            export AUDIENCE_FIXTURE_DSN=postgresql://ensayo@127.0.0.1:55439/audience_fixture
+            cd planificador
+            python3 -m unittest -v test_audiencia_agregada_pg
+          '

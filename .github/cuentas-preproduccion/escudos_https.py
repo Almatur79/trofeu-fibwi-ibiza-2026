@@ -46,11 +46,13 @@ def main():
 
         context.route('**/*', allow_read)
         page = context.new_page()
-        stage = "portada y calendario"
+        stage = "carga HTTPS de la portada"
         assert page.goto(RENDER, wait_until='domcontentloaded', timeout=45000).status == 200
         welcome = page.locator('#tournament-welcome[open] .welcome-enter')
         if welcome.count():
+            stage = 'entrada al torneo'
             welcome.tap()
+        stage = 'inventario visible'
         expect(page.locator('#total-matches')).to_have_text('145', timeout=25000)
         nav = page.locator('#nav > button')
         category = page.locator('#cat')
@@ -73,10 +75,13 @@ def main():
             assert values <= expected, stage
             return values
 
+        stage = 'abrir Partidos'
         nav.nth(1).tap()
         expect(page.locator('.match-card')).to_have_count(145)
+        stage = 'decodificar escudos de Partidos'
         assert crests('.match-card img.team-crest') == expected
         assert page.locator('.match-card .teamlink .crest-placeholder').count() == 0
+        stage = 'captura de Partidos'
         page.screenshot(path=str(captures / '01-partidos-iphone.png'))
 
         totals = {'clasificación': set(), 'equipos': set(), 'grupos': set(), 'fichas': set()}
@@ -122,5 +127,10 @@ if __name__ == '__main__':
     try:
         main()
     except Exception as error:
-        print(f'::error::Escudos HTTPS, {stage}: {type(error).__name__}.')
+        kind = str(error).splitlines()[0] if str(error) else type(error).__name__
+        # Do not publish URLs or response contents from browser exceptions.
+        action=kind.split(':',1)[0].split(' ')[0]
+        if not action.startswith(('Page.', 'Locator.', 'Browser', 'Timeout')):
+            action=type(error).__name__
+        print(f'::error::Escudos HTTPS, {stage}: {action}.')
         raise SystemExit(1) from None

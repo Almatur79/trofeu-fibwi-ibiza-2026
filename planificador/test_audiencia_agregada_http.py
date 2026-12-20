@@ -1,6 +1,6 @@
 """HTTP regression on disposable local SQLite and loopback gateway only."""
 from datetime import datetime,timedelta,timezone
-import json,os,socket,subprocess,threading,time,unittest
+import hashlib,hmac,json,os,socket,subprocess,threading,time,unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import Request,urlopen
@@ -18,6 +18,7 @@ class LocalRoles(Handler):
 
 FIXTURE_HOST='audience-fixture.onrender.com'
 FIXTURE_ORIGIN='https://'+FIXTURE_HOST
+FIXTURE_INVITATION='synthetic-fixture-only-not-a-real-invitation'
 
 class AggregateHTTPTests(unittest.TestCase):
     def setUp(self):
@@ -26,10 +27,10 @@ class AggregateHTTPTests(unittest.TestCase):
         self.now=datetime.now(timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0)
         self.bounds={'start':self.now.isoformat(),'end':(self.now+timedelta(days=1)).isoformat()}
 
-    def request(self,origin,path,body=None,headers=None):
+    def request(self,origin,path,body=None,headers=None,method=None):
         h=dict(headers or {})
         if body is not None:h['Content-Type']='application/json'
-        req=Request(origin+path,data=None if body is None else json.dumps(body).encode(),headers=h)
+        req=Request(origin+path,data=None if body is None else json.dumps(body).encode(),headers=h,method=method)
         try:reply=urlopen(req,timeout=5)
         except HTTPError as exc:reply=exc
         with reply:return reply.status,reply.read()
@@ -66,7 +67,8 @@ class AggregateHTTPTests(unittest.TestCase):
         gateway=os.getenv('TROFEU_CERT_PASARELA')
         if not gateway:self.fail('gateway required in integration certification')
         with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
-        process=subprocess.Popen([gateway,'-listen',f'127.0.0.1:{port}','-backend',f'127.0.0.1:{app.server_port}','-render-private-host',FIXTURE_HOST,'-render-public-view'],env={**os.environ,'PREPROD_INVITATION':'synthetic-fixture-only-not-a-real-invitation'},stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        until=(datetime.now(timezone.utc)+timedelta(minutes=10)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        process=subprocess.Popen([gateway,'-listen',f'127.0.0.1:{port}','-backend',f'127.0.0.1:{app.server_port}','-render-private-host',FIXTURE_HOST,'-render-public-view','-render-public-until',until],env={**os.environ,'PREPROD_INVITATION':FIXTURE_INVITATION},stdout=subprocess.DEVNULL)
         def stop():
             process.terminate()
             try:process.wait(timeout=3)
@@ -74,6 +76,7 @@ class AggregateHTTPTests(unittest.TestCase):
         self.addCleanup(stop)
         deadline=time.monotonic()+5
         while time.monotonic()<deadline:
+            if process.poll() is not None:self.fail(f'gateway exited: {process.returncode}')
             try:
                 with socket.create_connection(('127.0.0.1',port),timeout=.2):break
             except OSError:time.sleep(.05)
@@ -81,9 +84,18 @@ class AggregateHTTPTests(unittest.TestCase):
         public=f'http://127.0.0.1:{port}'
         self.assertEqual(self.request(public,post,valid)[0],403)  # mismatched host must remain denied
         public_headers={'Host':FIXTURE_HOST,'Origin':FIXTURE_ORIGIN}
+        self.assertEqual(self.request(public,post,valid,public_headers)[0],401)  # closed at startup
+        issued=str(int(time.time()))
+        digest=hmac.new(FIXTURE_INVITATION.encode(),('trofeu-preprod:'+issued).encode(),hashlib.sha256).hexdigest()
+        staff_headers={**public_headers,'Cookie':'__Host-trofeu-ensayo='+issued+'.'+digest}
+        control='/api/organizacion/ventana-publica'
+        self.assertEqual(self.request(public,control,{}, {**staff_headers,'Authorization':'Bearer fixture-operator'})[0],403)
+        self.assertEqual(self.request(public,control,{}, {**staff_headers,'Authorization':'Bearer fixture-admin'})[0],204)
         self.assertEqual(self.request(public,post,valid,{**public_headers,'X-Trofeu-Audience':'technical'})[0],204)
         self.assertTrue(app.audience.flush());result=json.loads(self.report(origin)[1]);self.assertEqual(result['visits'],1);self.assertEqual(result['pages'],{'home':1});self.assertIsNone(result['unique']);self.assertIsNone(result['geography'])
         self.assertEqual(self.request(public,'/api/organizacion/audiencia?'+urlencode(self.bounds),headers={**public_headers,'Authorization':'Bearer fixture-admin'})[0],401)
         self.assertEqual(json.loads(self.report(origin,'technical')[1])['visits'],1)
+        self.assertEqual(self.request(public,control,headers={**staff_headers,'Authorization':'Bearer fixture-admin'},method='DELETE')[0],204)
+        self.assertEqual(self.request(public,post,valid,public_headers)[0],401)
 
 if __name__=='__main__':unittest.main()

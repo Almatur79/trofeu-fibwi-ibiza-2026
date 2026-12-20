@@ -89,6 +89,14 @@ def run(database,verify_panel=False,official_inventory=None):
             accounts[actor+'@ensayo.test']=actor
             db.execute('insert into auth.users(id) values (%s)',(actor,))
             db.execute("insert into public.user_roles(user_id,role) values (%s,'admin')",(actor,))
+        scorer=None
+        if os.environ.get('TROFEU_CERT_SESIONES')=='1':
+            team=games[0][2]
+            scorer={'id':team+'-cert-dorsal', 'team_id':team, 'full_name':'Goleador ficticio', 'shirt_number':9}
+            db.execute("insert into public.players(team_id,full_name,shirt_number) values (%s,%s,%s)",
+                       (team,scorer['full_name'],scorer['shirt_number']))
+            scorer['public_id']=str(db.execute("select id from public.players where team_id=%s and shirt_number=9",(team,)).fetchone()[0])
+            db.execute("insert into trofeu_private.players values (%s,%s,%s)",(scorer['id'],team,json.dumps(scorer)))
         db.execute('update trofeu_private.workspace set published=%s where id=1',(json.dumps(BASE['partidos']),))
 
     opening=os.environ.get('TROFEU_CERT_APERTURA_CARGA')=='1'
@@ -124,6 +132,7 @@ def run(database,verify_panel=False,official_inventory=None):
         sustained=os.environ.get('TROFEU_CERT_CARGA_SOSTENIDA')=='1'
         arrival_window=int(os.environ.get('TROFEU_CERT_VENTANA_LLEGADA','1'))
         steps=(100,250,500,1000,1500,2000,3000) if os.environ.get('TROFEU_CERT_ESCALONES')=='1' else ()
+        viewer_steps=(500,1000,1500) if os.environ.get('TROFEU_CERT_SESIONES')=='1' else ()
 
         class UnexpectedStatus(AssertionError):
             def __init__(self,path,actual,expected,raw):
@@ -234,6 +243,10 @@ def run(database,verify_panel=False,official_inventory=None):
                 requests={actor:event_body(mid,team,'goal','goal-'+mid) for actor,mid,team in games}
                 for admin,(_,mid,team) in zip(admins,games):
                     requests[admin]=event_body(mid,team,'goal','admin-'+admin)
+                if scorer:
+                    requests[operators[0]]['p_player_id']=scorer['id']
+                    players=call('/sandbox/rest/v1/players?team_id=eq.'+scorer['team_id'],sessions[operators[0]])
+                    assert players==[{'id':scorer['id'],'team_id':scorer['team_id'],'shirt_number':9,'full_name':'Dorsal 9'}]
                 barrier=threading.Barrier(11)
 
                 def simultaneous_goal(actor):
@@ -283,17 +296,29 @@ def run(database,verify_panel=False,official_inventory=None):
                     from collections import Counter
 
                     baseline=None
-                    if os.environ.get('TROFEU_CERT_SESIONES')=='1':
+                    if viewer_steps:
                         import hashlib
                         from sesiones_espectadores import viewers
-                        for number in (500,1000,1500):
+                        cold_percent=int(os.environ.get('TROFEU_CERT_FRIO_PCT','20'))
+                        for number in viewer_steps:
+                            # Separate new goals from stale copies left by the preceding wave.
+                            for attempt in range(10):
+                                req=Request(f'http://127.0.0.1:{reader_port}/api/publico',headers={'Host':host})
+                                with urlopen(req,timeout=10) as response:
+                                    current=json.load(response)
+                                if all(not item['home_score'] and not item['away_score'] for item in current['matches']):
+                                    break
+                                time.sleep(1)
+                            else:
+                                raise AssertionError('La caché aún muestra goles de la tanda anterior.')
                             original={actor:{**requests[actor],'p_request_id':'visit-'+str(number)+'-'+str(i)}
                                       for i,actor in enumerate(all_actors)}
                             requests.update(original)
                             started=time.monotonic()
                             with ThreadPoolExecutor(1) as readers:
                                 load=readers.submit(lambda: asyncio.run(viewers(number,reader_port,host,
-                                    lambda body:validate(body,hashlib.sha256(body).digest()))))
+                                    lambda body:validate(body,hashlib.sha256(body).digest()),
+                                    cold_percent=cold_percent)))
                                 time.sleep(2)
                                 first=list(pool.map(timed_event,all_actors))
                                 replay=list(pool.map(timed_event,all_actors))
@@ -306,10 +331,18 @@ def run(database,verify_panel=False,official_inventory=None):
                                 'segundos':round(time.monotonic()-started,2)}),flush=True)
                             assert all(code==200 and row is not None for row,_,code in first+replay)
                             assert [row for row,_,_ in first]==[row for row,_,_ in replay]
+                            assert first[0][0]['player_id']==scorer['id']
+                            with psycopg.connect('postgresql://postgres@'+local) as verify:
+                                stored=verify.execute('select count(*) from public.match_events where player_id=%s and cancelled_at is null',
+                                                      (scorer['public_id'],)).fetchone()[0]
+                                assert stored==1
+                            print(json.dumps({'goleador_atribuido_y_reenvio_sin_duplicar':True,
+                                              'sesiones':number}),flush=True)
                             assert wave['sesiones_solapadas']==number and not wave['fallos'],wave
-                            assert all(key.rsplit(':',1)[1] in ('200','304','429') for key in wave['estados']),wave
+                            assert all(key.rsplit(':',1)[1] in ('200','304','429')
+                                or (cold_percent==100 and key=='navegación:503') for key in wave['estados']),wave
                             assert wave['goles_observados']==11,wave
-                            if number!=1500:
+                            if number!=viewer_steps[-1]:
                                 for actor,(row,_,_) in zip(all_actors,first):
                                     call(RPC+'cancel_match_event',sessions[actor],{'p_event_id':row['id']})
                         baseline=[row for row,_,_ in first]
@@ -479,7 +512,7 @@ def run(database,verify_panel=False,official_inventory=None):
                 assert len(persisted)==len(expected)==20 and set(persisted)==expected
                 audit=db.execute('select actor,action,count(*) from trofeu_private.history group by actor,action').fetchall()
                 audited={(actor,action):count for actor,action,count in audit}
-                extra=max(0,len(steps)-1)
+                extra=max(0,len(viewer_steps or steps)-1)
                 for actor,match,_ in games:
                     assert audited[actor,'Acta · '+match]==2+extra
                     if extra:

@@ -7,7 +7,7 @@ import random
 from time import perf_counter
 
 
-async def viewers(users, port, host, validate):
+async def viewers(users, port, host, validate, *, cold_percent):
     codes = Counter()
     failures = Counter()
     elapsed = {}
@@ -77,11 +77,12 @@ async def viewers(users, port, host, validate):
         active += 1
         peak_active = max(peak_active, active)
         try:
-            await get('/')
+            if index % 100 < cold_percent:
+                await get('/')
             tag = await get('/api/publico')
             jitter = random.Random(index).uniform(20,30)
             if index % 5 == 0:
-                await asyncio.sleep(4 + index % 5)
+                await asyncio.sleep(4)
                 await get('/lib/quiz/Trofeu_Quiz_Challenge_2026.json')
                 await asyncio.sleep(jitter-4)
             else:
@@ -95,7 +96,8 @@ async def viewers(users, port, host, validate):
     for kind, samples in elapsed.items():
         samples.sort()
         percentile[kind] = round(samples[int((len(samples)-1)*.95)],2)
-    return dict(sesiones=users, sesiones_solapadas=peak_active, solicitudes_solapadas=peak,
+    return dict(sesiones=users, inicios_en_frio_pct=cold_percent,
+                sesiones_solapadas=peak_active, solicitudes_solapadas=peak,
                 estados=dict(codes), fallos=dict(failures), p95_ms=percentile,
                 inventarios_completos=full_feed,revalidaciones=conditional_feed,
                 bytes_cuerpo=body_bytes, primer_marcador_actualizado_s=first_update,

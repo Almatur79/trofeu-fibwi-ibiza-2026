@@ -2,3 +2,5 @@ Verificación de premios en el despliegue privado de Render
 Registrar diagnósticos seguros en las anotaciones de GitHub
 Revalidación de certificación HTTPS del 19 de diciembre
 Revalidación HTTPS del despliegue 86ea794
+
+Cotejo dirigido de Premios sobre d7975956, tarea #4.

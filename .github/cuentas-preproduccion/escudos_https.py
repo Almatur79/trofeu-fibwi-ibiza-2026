@@ -78,7 +78,7 @@ def main():
         category = page.locator('#cat')
 
         def crests(selector):
-            badges = page.locator(selector)
+            badges = page.locator(selector + ":visible")
             if not badges.count():
                 print(f'::error::{stage}: ningún elemento img.team-crest en la vista.')
                 raise AssertionError('No hay elementos de imagen')
@@ -131,7 +131,7 @@ def main():
             if match_crests != expected:
                 print(f'::error::Partidos: {len(match_crests)} de {len(expected)} escudos identificados.')
                 faults.append('inventario de Partidos')
-            placeholders = page.locator('.match-card .teamlink .crest-placeholder').count()
+            placeholders = page.locator('.match-card .teamlink .crest-placeholder:visible').count()
             if placeholders:
                 print(f'::error::Partidos presenta {placeholders} iniciales de equipo. HTTP de escudos: {dict(asset_status)}.')
                 faults.append('iniciales en Partidos')

@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/auditar-apertura-webkit.yml'
       - 'tests/recorridos_publicos_browser.py'
+      - 'tests/quiz-integracion-browser.py'
+      - 'index.html'
 permissions:
   contents: read
 jobs:
@@ -31,7 +33,7 @@ jobs:
         if: github.ref == 'refs/heads/trabajo/certificacion-quiz-masiva'
         run: |
           set -o pipefail
-          "$RUNNER_TEMP/trofeu-webkit/bin/python" -c 'import os,runpy;os.environ["TROFEU_BROWSER"]="webkit";runpy.run_path("tests/quiz-integracion-browser.py")' 2>&1 | tee "$RUNNER_TEMP/resultado-quiz.txt" || {
+          TROFEU_BROWSER=webkit "$RUNNER_TEMP/trofeu-webkit/bin/python" tests/quiz-integracion-browser.py 2>&1 | tee "$RUNNER_TEMP/resultado-quiz.txt" || {
             printf '::error::%s\n' "$(tail -7 "$RUNNER_TEMP/resultado-quiz.txt" | paste -sd ' ' -)"
             exit 1
           }

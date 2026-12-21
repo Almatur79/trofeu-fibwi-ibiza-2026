@@ -1,0 +1,27 @@
+name: Carga aislada de audiencia y actas simultáneas
+on:
+  push:
+    branches: [trabajo/cierre-audiencia-carga-21]
+    paths:
+      - '.github/workflows/cierre-audiencia-carga-21.yml'
+      - 'tests/nueve_campos.py'
+permissions:
+  contents: read
+jobs:
+  carga:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: docker build --file planificador/preproduccion/render/ensayo/Dockerfile --tag trofeu-audience-load .
+      - name: Competiciones y visitas simultáneas con PG nuevo y sin red externa
+        run: |
+          docker run --rm --network none --entrypoint bash trofeu-audience-load -c '
+            set -euo pipefail
+            pg_bin=$(dirname "$(find /usr/lib/postgresql -name pg_ctl -type f | head -1)")
+            export PATH="$pg_bin:$PATH" TROFEU_AUDIENCIA_AGREGADA=on TROFEU_CERT_PASARELA=/usr/local/bin/trofeu-gateway
+            export TROFEU_CERT_OPERATIVA=1 TROFEU_CERT_CARGA_SOSTENIDA=1 TROFEU_CERT_APERTURA_CARGA=1 TROFEU_CERT_VENTANA_LLEGADA=25 TROFEU_CERT_RTT_SQL_MS=7 TROFEU_CERT_AUDIENCIA_SOSTENIDA=1
+            bash docs/certificacion/calendario-145/ensayar.sh
+          '

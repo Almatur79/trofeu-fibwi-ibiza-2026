@@ -32,6 +32,10 @@ def run(database,verify_panel=False,official_inventory=None):
         raise ValueError('Usa una base desechable local de certificación.')
     local=LOCAL_PREFIX+database
     database_delay=float(os.environ.get('TROFEU_CERT_RTT_SQL_MS','0'))/1000
+    audience_trial=os.environ.get('TROFEU_CERT_AUDIENCIA_SOSTENIDA')=='1'
+    if audience_trial:
+        assert os.environ.get('TROFEU_CERT_CARGA_SOSTENIDA')=='1' and os.environ.get('TROFEU_CERT_APERTURA_CARGA')=='1'
+        assert os.environ.get('TROFEU_AUDIENCIA_AGREGADA')=='on'
     original_execute=PostgresSession.execute
 
     def execute_with_delay(session,query,params=()):
@@ -54,6 +58,13 @@ def run(database,verify_panel=False,official_inventory=None):
         assert db.execute('select count(*) from public.matches where kickoff_at is not null').fetchone()[0]==0
         db.execute(sql.SQL('create role {} login password {}').format(sql.Identifier(login),sql.Literal(password)))
         db.execute(sql.SQL('grant trofeu_worker to {}').format(sql.Identifier(login)))
+        if audience_trial:
+            # This database is restricted to the disposable loopback prefix above.
+            db.execute('create schema trofeu_audience')
+            db.execute('grant usage on schema trofeu_audience to trofeu_preprod')
+            ddl=(Path(__file__).resolve().parents[1]/'docs/certificacion/AUDIENCIA-AGREGADA-DDL-BORRADOR.sql').read_text()
+            db.execute(ddl.replace('BEGIN;','').replace('COMMIT;',''))
+            db.execute(sql.SQL('grant trofeu_preprod to {}').format(sql.Identifier(login)))
         if official_inventory:
             db.execute("insert into public.pitches(id,venue_id,name,formats) values "
                        "('kiko1','kiko','Kiko Serra 1','{7,8}'),('kiko2','kiko','Kiko Serra 2','{7,8}')")
@@ -123,6 +134,8 @@ def run(database,verify_panel=False,official_inventory=None):
     dsn=f'postgresql://{login}:{password}@{local}'
     with App(('127.0.0.1',0),dsn,None,auth_url='http://127.0.0.1:1',integrated=True) as server:
         server.RequestHandlerClass=LocalAuth
+        if audience_trial:
+            assert server.audience_enabled
         if opening:
             server.invitation=invitation.encode()
         thread=threading.Thread(target=server.serve_forever,daemon=True)
@@ -410,8 +423,25 @@ def run(database,verify_panel=False,official_inventory=None):
                                 began=time.monotonic()
                                 waves.append(reader_wave(wave_size))
                                 time.sleep(max(0, .5-(time.monotonic()-began)))
-                        with ThreadPoolExecutor(1) as readers:
+                        def audience_readers():
+                            # Simultaneous opt-in stress fixture: 20 attempted page views/s,
+                            # above the gateway's admission budget. No visitor IDs or cookies.
+                            result=Counter();started=time.monotonic()
+                            for n in range(1200):
+                                time.sleep(max(0,started+n/20-time.monotonic()))
+                                req=Request(f'http://127.0.0.1:{reader_port}/api/audiencia/visita',
+                                    data=json.dumps({'page':('home','matches','standings')[n%3],'device':'mobile'}).encode(),
+                                    headers={'Host':host,'Origin':https_origin,'Content-Type':'application/json'})
+                                try:response=urlopen(req,timeout=4)
+                                except HTTPError as exc:response=exc
+                                except OSError:
+                                    result['transporte']+=1;continue
+                                with response:
+                                    response.read();result[str(response.status)]+=1
+                            return result
+                        with ThreadPoolExecutor(2 if audience_trial else 1) as readers:
                             load=readers.submit(sustained_readers)
+                            audience_load=readers.submit(audience_readers) if audience_trial else None
                             assert ready.wait(5)
                             time.sleep(.025)
                             first=list(pool.map(timed_event,all_actors))
@@ -419,6 +449,19 @@ def run(database,verify_panel=False,official_inventory=None):
                             # Assume the first responses were lost by the clients.
                             replay=list(pool.map(timed_event,all_actors))
                             load.result()
+                            audience_codes=audience_load.result() if audience_load else None
+                        if audience_trial:
+                            from datetime import datetime,timedelta,timezone
+                            from urllib.parse import urlencode
+                            assert server.audience.flush(), 'No se pudo confirmar un lote final de audiencia'
+                            start=datetime.now(timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0)
+                            report=call('/api/organizacion/audiencia?'+urlencode({'start':start.isoformat(),'end':(start+timedelta(days=1)).isoformat(),'channel':'public'}),sessions[admins[0]])
+                            call('/api/organizacion/audiencia?'+urlencode({'start':start.isoformat(),'end':(start+timedelta(days=1)).isoformat()}),sessions[operators[0]],expect=403)
+                            assert sum(audience_codes.values())==1200 and set(audience_codes)<={'204','429','503'},audience_codes
+                            assert 0<report['visits']<=audience_codes['204'],report
+                            assert all(sum(report[key].values())==report['visits'] for key in ('days','hours','pages','devices')),report
+                            assert report['unique'] is None and report['geography'] is None,report
+                            print(json.dumps({'audiencia_intentos':1200,'audiencia_http':dict(audience_codes),'audiencia_visitas_agregadas_confirmadas':report['visits'],'capacidad_mejor_esfuerzo':True,'marginales_consistentes':True}),flush=True)
                         baseline=[event(requests[actor],sessions[actor]) for actor in all_actors]
                         assert all(row==want and code==200
                                    for operations in (first,replay)

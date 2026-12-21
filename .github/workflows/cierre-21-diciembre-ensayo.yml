@@ -1,0 +1,50 @@
+name: Cierre 21 diciembre - capacidad y contingencia aisladas
+on:
+  push:
+    branches: [trabajo/cierre-21-diciembre-ensayo]
+    paths:
+      - '.github/workflows/cierre-21-diciembre-ensayo.yml'
+      - 'tests/nueve_campos.py'
+      - 'tests/sesiones_espectadores.py'
+      - 'docs/certificacion/calendario-145/ensayar.sh'
+permissions:
+  contents: read
+jobs:
+  certificar:
+    name: ${{ matrix.perfil }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        perfil: [sostenido-60, entradas-frio, cierre-y-recuperacion]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compilar imagen desechable
+        run: docker build --file planificador/preproduccion/render/ensayo/Dockerfile --tag trofeu-cierre-local .
+      - name: Ejecutar perfil sin red externa ni secretos
+        env:
+          PERFIL: ${{ matrix.perfil }}
+        run: |
+          docker run --rm --network none --env PERFIL --entrypoint bash trofeu-cierre-local -c '
+            set -euo pipefail
+            pg_bin=$(dirname "$(find /usr/lib/postgresql -name pg_ctl -type f | head -1)")
+            export PATH="$pg_bin:$PATH" TROFEU_AUDIENCIA_AGREGADA=off TROFEU_CERT_PASARELA=/usr/local/bin/trofeu-gateway
+            case "$PERFIL" in
+              sostenido-60)
+                export TROFEU_CERT_OPERATIVA=1 TROFEU_CERT_CARGA_SOSTENIDA=1 TROFEU_CERT_APERTURA_CARGA=1 TROFEU_CERT_VENTANA_LLEGADA=25 TROFEU_CERT_RTT_SQL_MS=7
+                bash docs/certificacion/calendario-145/ensayar.sh
+                ;;
+              entradas-frio)
+                export TROFEU_CERT_OPERATIVA=1 TROFEU_CERT_CARGA_SOSTENIDA=1 TROFEU_CERT_APERTURA_CARGA=1 TROFEU_CERT_SESIONES=1 TROFEU_CERT_FRIO_PCT=100 TROFEU_CERT_RTT_SQL_MS=7
+                bash docs/certificacion/calendario-145/ensayar.sh
+                ;;
+              cierre-y-recuperacion)
+                export TROFEU_CERT_CACHE=1 TROFEU_CERT_CIERRE_PUBLICO=1
+                bash docs/certificacion/calendario-145/ensayar.sh
+                ;;
+              *) exit 2 ;;
+            esac
+          '

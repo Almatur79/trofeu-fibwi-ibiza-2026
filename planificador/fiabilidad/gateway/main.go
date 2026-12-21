@@ -532,7 +532,8 @@ func (a publicAccess) middleware(next http.Handler) http.Handler {
 			w.WriteHeader(http.StatusUnauthorized)
 			_, _ = io.WriteString(w, `{"message":"Acceso de organización requerido. Entra primero por /acceso."}`)
 		}
-		if !now.Before(a.until) || (a.control != nil && !a.control.opened.Load()) || r.Header.Get("Authorization") != "" || r.URL.RawPath != "" {
+		if (a.private.previewHost == tournamentRenderHost && r.Host != tournamentOfficialHost) ||
+			!now.Before(a.until) || (a.control != nil && !a.control.opened.Load()) || r.Header.Get("Authorization") != "" || r.URL.RawPath != "" {
 			deny()
 			return
 		}

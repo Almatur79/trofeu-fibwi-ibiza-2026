@@ -1,0 +1,22 @@
+name: Apertura inicial autorizada del Trofeu
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/cuentas-preproduccion/apertura-inicial.txt]
+permissions:
+  contents: read
+concurrency: trofeu-apertura-inicial
+jobs:
+  comprobar:
+    if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
+    runs-on: ubuntu-latest
+    environment: cuentas-preproduccion
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: python3 .github/cuentas-preproduccion/apertura_inicial.py
+        env:
+          TROFEU_GATEWAY_TEST_INVITATION: ${{ secrets.TROFEU_GATEWAY_TEST_INVITATION }}
+          TROFEU_PREMIOS_ADMIN_CODE: ${{ secrets.TROFEU_PREMIOS_ADMIN_CODE }}

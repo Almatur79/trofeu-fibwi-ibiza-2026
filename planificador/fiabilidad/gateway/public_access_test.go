@@ -212,3 +212,21 @@ func TestClosedBrowserNavigationGetsAccessForm(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenTournamentLeavesRenderAliasPrivate(t *testing.T) {
+	now := time.Now()
+	private := &feed{previewHost: tournamentRenderHost, invitation: []byte("fixture")}
+	control := &spectatorSwitch{}
+	control.opened.Store(true)
+	access := publicAccess{private: private, control: control, until: now.Add(time.Hour), now: func() time.Time { return now }}
+	handler := access.middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	for host, expected := range map[string]int{tournamentOfficialHost: http.StatusOK, tournamentRenderHost: http.StatusUnauthorized} {
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "https://"+host+"/", nil))
+		if w.Code != expected {
+			t.Errorf("%s returned %d, want %d", host, w.Code, expected)
+		}
+	}
+}

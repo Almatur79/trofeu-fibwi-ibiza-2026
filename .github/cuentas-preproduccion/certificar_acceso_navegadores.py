@@ -1,5 +1,6 @@
 """Verify clean external browser sessions against the official HTTPS domain."""
 import os
+from time import monotonic
 
 from aprovisionar import mask, require
 from playwright.sync_api import sync_playwright
@@ -37,10 +38,15 @@ def check(browser, engine, invitation):
             cookies[0]['domain']=='app.trofeuibiza.com' and cookies[0]['path']=='/' and
             cookies[0]['secure'] and cookies[0]['httpOnly'] and cookies[0]['sameSite']=='Strict',
             'La cookie privada no tiene el ámbito o las protecciones esperadas.')
-    result=page.request.get(BASE+'/api/publico')
-    require(result.status==200,'La nueva sesión no recibió el calendario.')
-    state=result.json()
-    require(state['matchCount']==145 and len(state['teams'])==53,'Inventario inesperado.')
+    durations=[]
+    for _ in range(3):
+        start=monotonic()
+        result=page.request.get(BASE+'/api/publico')
+        durations.append(round((monotonic()-start)*1000))
+        require(result.status==200,'La nueva sesión no recibió el calendario.')
+        state=result.json()
+        require(state['matchCount']==145 and len(state['teams'])==53,'Inventario inesperado.')
+    print(f'::notice::{engine}: tres lecturas de inventario HTTPS en ms: {durations}.',flush=True)
     require(not downloads,'El acceso no debe producir descargas.')
     context.close()
     with browser.new_context() as another:

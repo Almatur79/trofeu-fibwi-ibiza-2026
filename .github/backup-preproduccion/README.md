@@ -1,6 +1,6 @@
 # Respaldo privado de Supabase mediante GitHub Actions
 
-El repositorio es público y el trabajo usa un runner Ubuntu estándar, incluido sin coste para este tipo de repositorio. La ejecución tiene un máximo de 12 minutos, sin cachés, infraestructura nueva ni tareas periódicas. El artefacto tiene límite de 1 MiB y caduca en un día. [Facturación de GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+El repositorio es público y el trabajo usa un runner Ubuntu estándar, incluido sin coste para este tipo de repositorio. La ejecución tiene un máximo de 12 minutos, sin cachés, infraestructura nueva ni tareas periódicas. El artefacto tiene límite de 16 MiB y caduca en un día. [Facturación de GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
 El flujo solo puede arrancar por un push a `trabajo/certificacion-interna` que cambie `.github/backup-preproduccion/solicitud.txt`. El commit de preparación carece de ese archivo. Así se conserva `main` y se evita depender del botón manual, que requiere registrar el flujo en la rama predeterminada. Se mantiene la publicación oficial bloqueada.
 
@@ -14,7 +14,7 @@ Desde Safari en el iPhone, solicita el sitio de escritorio si el menú lateral e
 
 ## Ejecución y resultado
 
-El job conecta con TLS `verify-full` al Session pooler definido en el script, comprueba la marca del proyecto y se detiene antes del volcado si hay fichas de jugadores, técnicos u objetos de Storage. Solo realiza lecturas remotas. Vuelca `public`, `trofeu_private`, `auth`, `storage` y `supabase_migrations`, explora su restauración en PostgreSQL desechable sin red y compara recuentos y huellas de todas las tablas de esos esquemas. Verifica además el descifrado antes de subir el archivo GPG AES-256 y su SHA-256. Los ficheros sin cifrar y los diagnósticos quedan en el espacio temporal del runner y se eliminan al terminar. El archivo cifrado debe descargarse y guardarse de forma privada antes de la caducidad.
+El job conecta con TLS `verify-full` al Session pooler definido en el script, comprueba la marca del proyecto y se detiene antes del volcado si hay objetos de Storage, que requieren un respaldo binario aparte. Solo realiza lecturas remotas. Vuelca `public`, `trofeu_private`, `auth`, `storage`, `supabase_migrations`, `trofeu_awards` y `trofeu_audience`, explora su restauración en PostgreSQL desechable sin red y compara recuentos y huellas de todas las tablas de esos esquemas. Verifica además el descifrado antes de subir el archivo GPG AES-256 y su SHA-256. Los ficheros sin cifrar y los diagnósticos quedan en el espacio temporal del runner y se eliminan al terminar. El archivo cifrado debe descargarse y guardarse de forma privada antes de la caducidad.
 
 El respaldo conserva definiciones, propietarios y ACL del volcado. La restauración de comprobación omite aplicar propietarios y ACL al destino desechable. El archivo no incluye roles globales de Supabase, configuración del proveedor ni binarios de Storage. El flujo exige cero objetos de Storage. Tras comprobar el respaldo alojado, retira el secreto del entorno de GitHub.
 

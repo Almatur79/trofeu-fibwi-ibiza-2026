@@ -111,11 +111,9 @@ main() {
     local probe
     probe=$(src psql -XqAt -v ON_ERROR_STOP=1 -c "
         SELECT project_ref, current_setting('server_version_num')::int/10000,
-               (SELECT count(*) FROM public.players),
-               (SELECT count(*) FROM public.coaches),
                (SELECT count(*) FROM storage.objects)
         FROM trofeu_private.preprod_identity WHERE id=1" 2>"$work/diagnostico") || { connection_failure "$work/diagnostico"; exit 1; }
-    if [[ $probe != 'xlazediodcplxnkusakb|17|0|0|0' ]]; then
+    if [[ $probe != 'xlazediodcplxnkusakb|17|0' ]]; then
         echo 'Identidad, versión o alcance de datos incompatibles con este respaldo.' >&2
         exit 1
     fi
@@ -123,7 +121,7 @@ main() {
     src psql -XqAt -F '|' < "$scripts/huellas.sql" > "$work/source.tsv" 2>"$work/diagnostico" || { echo 'No se pudieron leer las huellas de origen.' >&2; exit 1; }
     src pg_dump --format=custom --lock-wait-timeout=8s \
         --schema=public --schema=trofeu_private --schema=auth \
-        --schema=storage --schema=supabase_migrations > "$work/db.dump" 2>"$work/diagnostico" || { echo 'Falló el volcado PostgreSQL.' >&2; exit 1; }
+        --schema=storage --schema=supabase_migrations --schema=trofeu_awards --schema=trofeu_audience > "$work/db.dump" 2>"$work/diagnostico" || { echo 'Falló el volcado PostgreSQL.' >&2; exit 1; }
     src psql -XqAt -F '|' < "$scripts/huellas.sql" > "$work/after.tsv" 2>"$work/diagnostico" || { echo 'No se pudieron cotejar las huellas de origen.' >&2; exit 1; }
     cmp -s "$work/source.tsv" "$work/after.tsv" || { echo 'Cambió el inventario durante la copia.' >&2; exit 1; }
     unset PGPASSWORD
@@ -134,13 +132,13 @@ main() {
         sleep 1
     done
     restore >"$work/diagnostico" 2>&1 || { echo 'La restauración local falló o sus huellas no coinciden.' >&2; exit 1; }
-    printf '%s\n' 'xlazediodcplxnkusakb' 'public trofeu_private auth storage supabase_migrations' \
+    printf '%s\n' 'xlazediodcplxnkusakb' 'public trofeu_private auth storage supabase_migrations trofeu_awards trofeu_audience' \
         'Restauración PostgreSQL desechable y cotejo fila a fila. La copia conserva ACL y propietarios.' \
         'Roles globales, binarios de Storage y configuración del proveedor quedan fuera del volcado.' > "$work/scope.txt"
     mkdir -m 700 "$RUNNER_TEMP/trofeu-cifrado"
     encrypt "$RUNNER_TEMP/trofeu-cifrado/respaldo.tar.gpg"
-    if (( $(stat -c %s "$RUNNER_TEMP/trofeu-cifrado/respaldo.tar.gpg") > 1048576 )); then
-        echo 'El archivo supera el límite de 1 MiB para este ensayo. Se cancela la subida.' >&2
+    if (( $(stat -c %s "$RUNNER_TEMP/trofeu-cifrado/respaldo.tar.gpg") > 16777216 )); then
+        echo 'El archivo supera el límite de 16 MiB para este ensayo. Se cancela la subida.' >&2
         exit 1
     fi
     (cd "$RUNNER_TEMP/trofeu-cifrado" && sha256sum respaldo.tar.gpg > respaldo.tar.gpg.sha256)

@@ -5,11 +5,14 @@ import os
 from time import monotonic,sleep
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import build_opener
+from http.cookiejar import CookieJar
+from urllib.request import HTTPCookieProcessor, build_opener
 
-from aprovisionar import CheckFailed, NoRedirect, PROFILE, RENDER, http, mask, require
-from certificar import close, session
+from aprovisionar import CheckFailed, NoRedirect, PROFILE, http, mask, require
 from verificar_145 import compare, encrypted_config, mask_strings
+
+
+RENDER = 'https://app.trofeuibiza.com'
 
 
 def evidence(value):
@@ -44,7 +47,11 @@ def main():
     if raw and archive and not invitation:
         invitation,accounts=encrypted_config(raw,archive)
         operator=next(a['code'] for a in accounts if a['role']=='field_operator')
-    observer=session(invitation) if invitation else None
+    require(invitation, 'Falta la invitación autorizada para probar el calendario privado.')
+    observer=build_opener(NoRedirect(),HTTPCookieProcessor(CookieJar()))
+    http(observer,RENDER,'/acceso',headers={'Origin':RENDER,'Content-Type':'application/x-www-form-urlencoded'},
+         value=urlencode({'clave':invitation}).encode(),status=303,stage='Invitación privada')
+    require(operator, 'Falta un código autorizado para vigilar el carril operativo.')
 
     def snapshot():
         return http(observer,RENDER,'/api/publico',stage='Calendario con invitación')
@@ -119,7 +126,7 @@ def main():
         denied()
     finally:
         if credentials:
-            close(observer,credentials)
+            http(observer,RENDER,'/sandbox/auth/v1/logout',headers=credentials,value={},status=204,stage='Cerrar sesión')
             http(observer,RENDER,PROFILE,headers=credentials,status=401,stage='Rechazar sesión cerrada')
 
 

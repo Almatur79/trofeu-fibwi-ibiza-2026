@@ -185,3 +185,30 @@ func TestTournamentDomainsKeepIndependentOriginAndAdmissionChecks(t *testing.T) 
 		t.Fatal("the isolated service must not accept the official domain")
 	}
 }
+
+func TestClosedBrowserNavigationGetsAccessForm(t *testing.T) {
+	now := time.Now()
+	private := &feed{previewHost: tournamentRenderHost}
+	access := publicAccess{private: private, control: &spectatorSwitch{}, until: now.Add(time.Hour), now: func() time.Time { return now }}
+	handler := access.middleware(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {
+		t.Error("anonymous closed request reached the backend")
+	}))
+	for _, tc := range []struct {
+		path string
+		want int
+	}{
+		{"/", http.StatusSeeOther},
+		{"/api/publico", http.StatusUnauthorized},
+	} {
+		request := httptest.NewRequest(http.MethodGet, "https://"+tournamentOfficialHost+tc.path, nil)
+		request.Header.Set("Accept", "text/html")
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != tc.want {
+			t.Errorf("%s returned %d, want %d", tc.path, response.Code, tc.want)
+		}
+		if tc.path == "/" && response.Header().Get("Location") != "/acceso" {
+			t.Error("expected a same-origin access form")
+		}
+	}
+}

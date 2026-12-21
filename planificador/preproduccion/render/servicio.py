@@ -19,12 +19,26 @@ from servidor import ApiError, App, Handler, connect
 PRODUCTION = 'jhuxoubelvwdeipqahry'
 COOKIE = '__Host-trofeu-ensayo'
 CA = Path('/etc/secrets/supabase-ca.crt')
-FORM = b'''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+FORM = """<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="same-origin">
-<title>Preproducci&oacute;n privada</title><h1>Preproducci&oacute;n privada</h1>
-<form method="post" action="/acceso"><label>Clave de invitaci&oacute;n
-<input type="password" name="clave" required autocomplete="current-password"></label>
-<button>Entrar</button></form></html>'''
+<title>Acceso privado · Trofeu fibwi Ibiza</title>
+<style>
+body{{margin:0;background:#141a3e;color:white;font:1rem system-ui,sans-serif}}
+main{{max-width:28rem;margin:10vh auto;padding:1.5rem}}
+label,input,button{{display:block}} input,button{{box-sizing:border-box;width:100%;margin:.75rem 0;padding:.75rem;font:inherit;border-radius:.5rem}}
+button{{background:#ffd13d;color:#141a3e;font-weight:bold;border:0}} [role=alert]{{color:#ffdc76}}
+</style>
+<main><h1>Acceso privado</h1><p>Introduce la invitación privada de acceso al Trofeu.</p>{message}
+<form method="post" action="/acceso" autocomplete="off">
+<label for="clave">Clave de invitación</label>
+<input id="clave" type="password" name="clave" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+<button type="submit">Entrar</button></form></main></html>"""
+
+
+def access_page(message=''):
+    alert = f'<p role="alert">{message}</p>' if message else ''
+    return FORM.format(message=alert).encode('utf-8')
 
 
 def settings(env):
@@ -95,19 +109,22 @@ class PrivateHandler(Handler):
         if host!=urlsplit(origin).netloc:
             raise ApiError(403,'Origen inválido.')
         if method in ('POST','PATCH') and self.headers.get('Origin')!=origin:
+            if path=='/acceso':
+                return self.send(403,access_page('Vuelve a abrir el acceso en este mismo dominio e inténtalo de nuevo.'),'text/html; charset=utf-8')
             raise ApiError(403,'Origen inválido.')
         if path=='/acceso':
             if method=='GET':
-                return self.send(200,FORM,'text/html; charset=utf-8')
+                return self.send(200,access_page(),'text/html; charset=utf-8')
             if method!='POST':
-                raise ApiError(405,'Método no permitido.')
+                return self.send(405,access_page('Abre el formulario de acceso y vuelve a intentarlo.'),'text/html; charset=utf-8')
             size=self.headers.get('Content-Length','')
-            if not re.fullmatch(r'[0-9]{1,4}',size) or not 1<=int(size)<=512:
-                raise ApiError(400,'Petición inválida.')
-            credential=parse_qs(self.rfile.read(int(size)).decode('utf-8','replace')).get('clave',[''])[0]
+            if self.headers.get_content_type()!='application/x-www-form-urlencoded' or not re.fullmatch(r'[0-9]{1,4}',size) or not 1<=int(size)<=512:
+                return self.send(400,access_page('Abre el formulario e introduce la invitación de nuevo.'),'text/html; charset=utf-8')
+            values=parse_qs(self.rfile.read(int(size)).decode('utf-8','replace')).get('clave',[])
+            credential=values[0].strip() if len(values)==1 else ''
             key=self.server.invitation
             if not hmac.compare_digest(credential.encode(),key):
-                raise ApiError(401,'Invitación inválida.')
+                return self.send(401,access_page('Invitación inválida. Comprueba que has usado la invitación privada vigente y vuelve a intentarlo.'),'text/html; charset=utf-8')
             issued=str(int(time.time()))
             self.send_response(303)
             self.send_header('Location','/')
@@ -123,7 +140,7 @@ class PrivateHandler(Handler):
             cookies.clear()
         if COOKIE not in cookies or not valid_session(self.server.invitation,cookies[COOKIE].value,int(time.time())):
             if method=='GET' and path=='/':
-                return self.send(401,FORM,'text/html; charset=utf-8')
+                return self.send(401,access_page(),'text/html; charset=utf-8')
             raise ApiError(401,'Acceso de preproducción requerido.')
         return super().dispatch(method)
 

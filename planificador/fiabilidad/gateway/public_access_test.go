@@ -152,3 +152,36 @@ func TestSpectatorQueueDoesNotConsumeStaffLane(t *testing.T) {
 	w = httptest.NewRecorder(); route.ServeHTTP(w, staff)
 	if w.Code != 204 { t.Fatalf("staff lane blocked by spectators: %d", w.Code) }
 }
+
+func TestTournamentDomainsKeepIndependentOriginAndAdmissionChecks(t *testing.T) {
+	now := time.Now().Truncate(time.Second)
+	private := &feed{previewHost: tournamentRenderHost}
+	access := publicAccess{private: private, control: &spectatorSwitch{}, until: now.Add(time.Hour), now: func() time.Time { return now }}
+	handler := access.middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	for _, tc := range []struct {
+		host, method, path, origin string
+		want int
+	}{
+		{tournamentRenderHost, "GET", "/acceso", "", 200},
+		{tournamentOfficialHost, "GET", "/acceso", "", 200},
+		{tournamentOfficialHost, "GET", "/api/publico", "", 401},
+		{tournamentRenderHost, "GET", "/api/publico", "", 401},
+		{tournamentOfficialHost, "POST", spectatorControlPath, "https://" + tournamentRenderHost, 403},
+		{tournamentOfficialHost + ".invalid.test", "GET", "/acceso", "", 403},
+		{tournamentOfficialHost + ":443", "GET", "/acceso", "", 403},
+	} {
+		request := httptest.NewRequest(tc.method, "https://"+tc.host+tc.path, nil)
+		request.Header.Set("Origin", tc.origin)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != tc.want {
+			t.Errorf("%s %s%s returned %d, want %d", tc.method, tc.host, tc.path, response.Code, tc.want)
+		}
+	}
+	isolated := &feed{previewHost: "fixture.onrender.com"}
+	if isolated.acceptsHost(tournamentOfficialHost) {
+		t.Fatal("the isolated service must not accept the official domain")
+	}
+}

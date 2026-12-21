@@ -88,8 +88,16 @@ func (b *snapshotBudget) allowCost(now time.Time, burst, refill, cost float64) b
 
 const invitationCookie = "__Host-trofeu-ensayo"
 
+const tournamentRenderHost = "trofeu-ibiza-preproduccion.onrender.com"
+const tournamentOfficialHost = "app.trofeuibiza.com"
+
+func (f *feed) acceptsHost(host string) bool {
+	return host == f.previewHost ||
+		(f.previewHost == tournamentRenderHost && host == tournamentOfficialHost)
+}
+
 func (f *feed) privateAccess(r *http.Request, now time.Time) bool {
-	if r.Host != f.previewHost {
+	if !f.acceptsHost(r.Host) {
 		return false
 	}
 	cookies := r.CookiesNamed(invitationCookie)
@@ -495,7 +503,7 @@ func (a publicAccess) middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if r.Host != a.private.previewHost {
+		if !a.private.acceptsHost(r.Host) {
 			http.Error(w, "Origen inválido", http.StatusForbidden)
 			return
 		}
@@ -738,7 +746,7 @@ func demoReadPath(path string) bool {
 func (d demoAccess) middleware(next http.Handler) http.Handler {
     return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
         now := d.now()
-        if r.Host != d.private.previewHost {
+        if !d.private.acceptsHost(r.Host) {
             next.ServeHTTP(w, r)
             return
         }

@@ -74,6 +74,12 @@ def valid_session(key,value,now):
 
 
 class PrivateHandler(Handler):
+    def preview_origin_for_host(self, host):
+        origin = super().preview_origin_for_host(host)
+        if origin == 'https://trofeu-ibiza-preproduccion.onrender.com' and host == 'app.trofeuibiza.com':
+            return 'https://app.trofeuibiza.com'
+        return origin
+
     def do_HEAD(self):
         if urlsplit(self.path).path in ('/', '/healthz'):
             self.respond('GET')
@@ -84,8 +90,9 @@ class PrivateHandler(Handler):
         path=urlsplit(self.path).path
         if method=='GET' and path=='/healthz':
             return self.send(200,b'OK','text/plain; charset=utf-8')
-        origin=self.server.preview_origin
-        if self.headers.get('Host')!=urlsplit(origin).netloc:
+        host=self.headers.get('Host')
+        origin=self.preview_origin_for_host(host)
+        if host!=urlsplit(origin).netloc:
             raise ApiError(403,'Origen inválido.')
         if method in ('POST','PATCH') and self.headers.get('Origin')!=origin:
             raise ApiError(403,'Origen inválido.')

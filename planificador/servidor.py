@@ -1206,12 +1206,15 @@ class Handler(BaseHTTPRequestHandler):
                        (revision+1,user['id'],history_title,undo))
         self.json(self.state())
 
+    def preview_origin_for_host(self, host):
+        return self.server.preview_origin
+
     def dispatch(self,method):
         url=urlsplit(self.path)
         path=url.path
         local_hosts={f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}
-        public=self.server.preview_origin
         host=self.headers.get('Host')
+        public=self.preview_origin_for_host(host)
         if host not in local_hosts and (not public or host!=urlsplit(public).netloc):
             raise ApiError(403,'Origen local inválido.')
         if method in ('POST','PATCH') and self.headers.get('Origin') not in (None,'http://'+host if host in local_hosts else public,public):

@@ -23,7 +23,15 @@ jobs:
       - name: Exportar, restaurar, cotejar y cifrar
         env:
           BACKUP_INPUT: ${{ secrets.TROFEU_PREPROD_BACKUP }}
-        run: bash .github/backup-preproduccion/respaldo.sh
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/respaldo-estado.log"
+          if bash .github/backup-preproduccion/respaldo.sh 2>&1 | tee "$log"; then
+            grep -E '^Restauración y cifrado verificados en [0-9]+ tablas\.$' "$log" | sed 's/^/::notice::/'
+          else
+            grep -E '^(El job no recibió TROFEU_PREPROD_BACKUP\.|El secreto debe contener|La frase de cifrado debe ser independiente|Falta el certificado CA público|Diagnóstico:|Identidad, versión o alcance de datos incompatibles|No se pudieron leer las huellas de origen|Falló el volcado PostgreSQL|Cambió el inventario durante la copia|No se pudieron cotejar las huellas|La restauración local falló|El archivo supera el límite)' "$log" | sed 's/^/::error::/' || true
+            exit 1
+          fi
       - name: Conservar solo la copia cifrada
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:

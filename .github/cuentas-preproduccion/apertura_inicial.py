@@ -49,7 +49,7 @@ def verify_numbers():
                 'El nombre o dorsal público difiere de Supabase.')
     for path in ('/sandbox/rest/v1/players','/api/plantillas/existing'):
         http(anon, OFFICIAL, path, status=401, stage='Conservar el acceso privado')
-    print('::notice::53 fichas cotejadas: 423 nombres y dorsales coinciden con Supabase; 99 técnicos.',flush=True)
+    print('::notice::53 fichas cotejadas con Supabase, incluidas las dos nuevas plantillas.',flush=True)
 
 
 def main():

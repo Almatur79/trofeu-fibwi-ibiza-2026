@@ -1,1 +1,320 @@
-[{"id":"cad-01","jugadores":17,"tecnicos":3,"huella":"61250988f556696540be9f7c1c0292ca4ddc554be2623583e84fa45103f6cb73"},{"id":"cad-02","jugadores":15,"tecnicos":3,"huella":"06b6cc78baa9ac2493953225d7d2cd60b28e8c75d243b5c978077db1ed2f957e"},{"id":"cad-03","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"cad-04","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"cad-05","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"cad-06","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"cad-07","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"cad-08","jugadores":20,"tecnicos":2,"huella":"f32ed94babf12c45da6bcc7d3071c339be5a9094be4ffe1b33d510225d5586b7"},{"id":"cad-09","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"inf-01","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"inf-02","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"inf-04","jugadores":20,"tecnicos":3,"huella":"38ff407ab910b3e3e1effac1978cf560611d500a4f4314b4988ddaf1b4615b19"},{"id":"inf-05","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"inf-06","jugadores":15,"tecnicos":3,"huella":"c1cfb3b311e05e3d76dd6c9b1c4eb2882ab01fa8420557327a271e10fe46618b"},{"id":"inf-07","jugadores":18,"tecnicos":3,"huella":"33f8a9a81903a532341c96f1166386b94fd235e9cc44e8ff0d28956b4a1733fa"},{"id":"inf-09","jugadores":17,"tecnicos":2,"huella":"355870e6cc2722e6038a461a0ebbe857646bd533ce4c1096b6abc5e1af57c3a2"},{"id":"inf-10","jugadores":16,"tecnicos":1,"huella":"4d830d1f5bf6a22d2e021264ce43d385555efd2c36b5ad2b82059bb5501d0e79"},{"id":"inf-11","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"infantil-sh","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"u10-01","jugadores":0,"tecnicos":2,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"u10-02","jugadores":7,"tecnicos":2,"huella":"665188e1c1c5a337cbf3e3ea91463e6affd7b83bc4b3f1dc8058fded1fa9f6d6"},{"id":"u10-03","jugadores":10,"tecnicos":2,"huella":"e94affebd9ab3ca0d736b78724a39580bab345f0dc8622ff1c7084528d670281"},{"id":"u10-04","jugadores":14,"tecnicos":3,"huella":"cd1b95481d5b4cfcb66a8a8e7d9771b8a73b9a75332c2536cd9c2a1a5f3d46eb"},{"id":"u10-ol","jugadores":9,"tecnicos":4,"huella":"bf1b335ceb17b7266563f2f1b66b71ce6ec60f90af80594ae70f9c828354735d"},{"id":"u11-01","jugadores":11,"tecnicos":3,"huella":"99b423f0e467dd7afe0cea2fcbb745846cc7adfb96553b4b75367425911790ea"},{"id":"u11-02","jugadores":7,"tecnicos":2,"huella":"332bbcd1c1729e60d1ee35fad58abe5af419494eb5cec8dd6358af2443bcd001"},{"id":"u11-03","jugadores":11,"tecnicos":3,"huella":"3c2d53e057761b42e964a1d9472013b5264606db77a8aa5cc33a9129ed7cea60"},{"id":"u11-04","jugadores":1,"tecnicos":2,"huella":"9b40e31e8f4abe79cfad92128d0151a6246878e69656c139d97fd219cb3fbccb"},{"id":"u11-05","jugadores":15,"tecnicos":2,"huella":"afea93824003650718562d81f1790152f6e266a3d08eba5a8a446fe30fab9f08"},{"id":"u11-06","jugadores":11,"tecnicos":2,"huella":"0225a3e20b40ba9531841dd5db655cc7944003ea4b3ff40bad084e9729d57595"},{"id":"u11-07","jugadores":12,"tecnicos":3,"huella":"07aef68e6f2defd1175cf312c06b85c0136b8859e158147cdd269064c7e30b41"},{"id":"u11-08","jugadores":7,"tecnicos":0,"huella":"6a0222de9bec7578465460eb1fa3e27a3087c2591f5fab2c96aa4b6ad223214d"},{"id":"u11-09","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"u11-10","jugadores":16,"tecnicos":3,"huella":"fcbe99bbb5dfd60dd58474e34ba268530620f1acd14768cb73ceda4149e4c821"},{"id":"u11-11","jugadores":9,"tecnicos":3,"huella":"eeb770f6d2b8db8a64a85b6121efa78ad43b70ef596ebe8543e7637a09bbb756"},{"id":"u11-12","jugadores":10,"tecnicos":3,"huella":"b51636585f95ff68bdcdecfd5b031c911d04c9083066c5783e17d873694d5aea"},{"id":"u11-penya-independent","jugadores":13,"tecnicos":4,"huella":"4e02a4f74f4e3bcba8e4a8066bb36ddc0118f928deba0fa232552b08732ea877"},{"id":"u11-sh","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"u12-01","jugadores":12,"tecnicos":5,"huella":"1329736fd464e3a471892f69e27850ecfd1175065e99e7d47d20fba78ee9171b"},{"id":"u12-02","jugadores":9,"tecnicos":4,"huella":"dac135a5b10d32f91da6f440271f29169140a1bfd45fa6c7a49afe90fae623cc"},{"id":"u12-03","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"u12-04","jugadores":9,"tecnicos":3,"huella":"df428dc250fb62c484e932e3682a2e5d57e7e5a2c227a41dfd71c71437a1d077"},{"id":"u12-05","jugadores":13,"tecnicos":4,"huella":"d6572eeeb046333041a0096dbde31e6eec96cb952157d92575d3d138ff6d2f6c"},{"id":"u12-06","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"u12-07","jugadores":16,"tecnicos":1,"huella":"c67df3d6223e606c4657e3a50224f93277c6b614f231f23863150a630234ce1a"},{"id":"u12-08","jugadores":13,"tecnicos":3,"huella":"73e212eecd69808e2813b329929a4c696df243a02948f7f8097cd6906cbb54cb"},{"id":"u12-09","jugadores":10,"tecnicos":2,"huella":"ee075af781ac57022f82ab8da7e5acb97063d99927caa5347cd775463f99db28"},{"id":"u12-penya-independent","jugadores":9,"tecnicos":4,"huella":"6fa2b319828cbcfc716739af01657b50395337721e813f25fc91ff54e6171858"},{"id":"u9-01","jugadores":10,"tecnicos":2,"huella":"5f85fc91b80debfaab3ca2f1ddf6f10c6803187f73927ede181823aa78928180"},{"id":"u9-02","jugadores":11,"tecnicos":2,"huella":"3473bd71fd299d37bcc3d44fb3a5202a1545c8984c642293ed968fd19e715f45"},{"id":"u9-03","jugadores":0,"tecnicos":0,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"u9-04","jugadores":0,"tecnicos":2,"huella":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"id":"u9-06","jugadores":10,"tecnicos":4,"huella":"f16e7ef9c714aada851396d37e9f15f1feccee8a5376bd9a3c0d3011458f6fd1"}]
+[
+  {
+    "id": "cad-01",
+    "jugadores": 17,
+    "tecnicos": 3,
+    "huella": "61250988f556696540be9f7c1c0292ca4ddc554be2623583e84fa45103f6cb73"
+  },
+  {
+    "id": "cad-02",
+    "jugadores": 15,
+    "tecnicos": 3,
+    "huella": "06b6cc78baa9ac2493953225d7d2cd60b28e8c75d243b5c978077db1ed2f957e"
+  },
+  {
+    "id": "cad-03",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "cad-04",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "cad-05",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "cad-06",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "cad-07",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "cad-08",
+    "jugadores": 20,
+    "tecnicos": 2,
+    "huella": "f32ed94babf12c45da6bcc7d3071c339be5a9094be4ffe1b33d510225d5586b7"
+  },
+  {
+    "id": "cad-09",
+    "jugadores": 18,
+    "tecnicos": 2,
+    "huella": "8b1fd70c2d5d5c910093cc8d833316253c126956e6ebaee287180edbb304588b"
+  },
+  {
+    "id": "inf-01",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "inf-02",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "inf-04",
+    "jugadores": 20,
+    "tecnicos": 3,
+    "huella": "38ff407ab910b3e3e1effac1978cf560611d500a4f4314b4988ddaf1b4615b19"
+  },
+  {
+    "id": "inf-05",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "inf-06",
+    "jugadores": 15,
+    "tecnicos": 3,
+    "huella": "c1cfb3b311e05e3d76dd6c9b1c4eb2882ab01fa8420557327a271e10fe46618b"
+  },
+  {
+    "id": "inf-07",
+    "jugadores": 18,
+    "tecnicos": 3,
+    "huella": "33f8a9a81903a532341c96f1166386b94fd235e9cc44e8ff0d28956b4a1733fa"
+  },
+  {
+    "id": "inf-09",
+    "jugadores": 17,
+    "tecnicos": 2,
+    "huella": "355870e6cc2722e6038a461a0ebbe857646bd533ce4c1096b6abc5e1af57c3a2"
+  },
+  {
+    "id": "inf-10",
+    "jugadores": 16,
+    "tecnicos": 1,
+    "huella": "4d830d1f5bf6a22d2e021264ce43d385555efd2c36b5ad2b82059bb5501d0e79"
+  },
+  {
+    "id": "inf-11",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "infantil-sh",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "u10-01",
+    "jugadores": 10,
+    "tecnicos": 2,
+    "huella": "82ba5b63a0ce43ea3e06c93c0c31b11299ccc7afcd5422753de6ea9b4d1bd168"
+  },
+  {
+    "id": "u10-02",
+    "jugadores": 7,
+    "tecnicos": 2,
+    "huella": "665188e1c1c5a337cbf3e3ea91463e6affd7b83bc4b3f1dc8058fded1fa9f6d6"
+  },
+  {
+    "id": "u10-03",
+    "jugadores": 10,
+    "tecnicos": 2,
+    "huella": "e94affebd9ab3ca0d736b78724a39580bab345f0dc8622ff1c7084528d670281"
+  },
+  {
+    "id": "u10-04",
+    "jugadores": 14,
+    "tecnicos": 3,
+    "huella": "cd1b95481d5b4cfcb66a8a8e7d9771b8a73b9a75332c2536cd9c2a1a5f3d46eb"
+  },
+  {
+    "id": "u10-ol",
+    "jugadores": 9,
+    "tecnicos": 4,
+    "huella": "bf1b335ceb17b7266563f2f1b66b71ce6ec60f90af80594ae70f9c828354735d"
+  },
+  {
+    "id": "u11-01",
+    "jugadores": 11,
+    "tecnicos": 3,
+    "huella": "99b423f0e467dd7afe0cea2fcbb745846cc7adfb96553b4b75367425911790ea"
+  },
+  {
+    "id": "u11-02",
+    "jugadores": 7,
+    "tecnicos": 2,
+    "huella": "332bbcd1c1729e60d1ee35fad58abe5af419494eb5cec8dd6358af2443bcd001"
+  },
+  {
+    "id": "u11-03",
+    "jugadores": 11,
+    "tecnicos": 3,
+    "huella": "3c2d53e057761b42e964a1d9472013b5264606db77a8aa5cc33a9129ed7cea60"
+  },
+  {
+    "id": "u11-04",
+    "jugadores": 1,
+    "tecnicos": 2,
+    "huella": "9b40e31e8f4abe79cfad92128d0151a6246878e69656c139d97fd219cb3fbccb"
+  },
+  {
+    "id": "u11-05",
+    "jugadores": 15,
+    "tecnicos": 2,
+    "huella": "afea93824003650718562d81f1790152f6e266a3d08eba5a8a446fe30fab9f08"
+  },
+  {
+    "id": "u11-06",
+    "jugadores": 11,
+    "tecnicos": 2,
+    "huella": "0225a3e20b40ba9531841dd5db655cc7944003ea4b3ff40bad084e9729d57595"
+  },
+  {
+    "id": "u11-07",
+    "jugadores": 12,
+    "tecnicos": 3,
+    "huella": "07aef68e6f2defd1175cf312c06b85c0136b8859e158147cdd269064c7e30b41"
+  },
+  {
+    "id": "u11-08",
+    "jugadores": 7,
+    "tecnicos": 0,
+    "huella": "6a0222de9bec7578465460eb1fa3e27a3087c2591f5fab2c96aa4b6ad223214d"
+  },
+  {
+    "id": "u11-09",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "u11-10",
+    "jugadores": 16,
+    "tecnicos": 3,
+    "huella": "fcbe99bbb5dfd60dd58474e34ba268530620f1acd14768cb73ceda4149e4c821"
+  },
+  {
+    "id": "u11-11",
+    "jugadores": 9,
+    "tecnicos": 3,
+    "huella": "eeb770f6d2b8db8a64a85b6121efa78ad43b70ef596ebe8543e7637a09bbb756"
+  },
+  {
+    "id": "u11-12",
+    "jugadores": 10,
+    "tecnicos": 3,
+    "huella": "b51636585f95ff68bdcdecfd5b031c911d04c9083066c5783e17d873694d5aea"
+  },
+  {
+    "id": "u11-penya-independent",
+    "jugadores": 13,
+    "tecnicos": 4,
+    "huella": "4e02a4f74f4e3bcba8e4a8066bb36ddc0118f928deba0fa232552b08732ea877"
+  },
+  {
+    "id": "u11-sh",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "u12-01",
+    "jugadores": 12,
+    "tecnicos": 5,
+    "huella": "1329736fd464e3a471892f69e27850ecfd1175065e99e7d47d20fba78ee9171b"
+  },
+  {
+    "id": "u12-02",
+    "jugadores": 9,
+    "tecnicos": 4,
+    "huella": "dac135a5b10d32f91da6f440271f29169140a1bfd45fa6c7a49afe90fae623cc"
+  },
+  {
+    "id": "u12-03",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "u12-04",
+    "jugadores": 9,
+    "tecnicos": 3,
+    "huella": "df428dc250fb62c484e932e3682a2e5d57e7e5a2c227a41dfd71c71437a1d077"
+  },
+  {
+    "id": "u12-05",
+    "jugadores": 13,
+    "tecnicos": 4,
+    "huella": "d6572eeeb046333041a0096dbde31e6eec96cb952157d92575d3d138ff6d2f6c"
+  },
+  {
+    "id": "u12-06",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "u12-07",
+    "jugadores": 16,
+    "tecnicos": 1,
+    "huella": "c67df3d6223e606c4657e3a50224f93277c6b614f231f23863150a630234ce1a"
+  },
+  {
+    "id": "u12-08",
+    "jugadores": 13,
+    "tecnicos": 3,
+    "huella": "73e212eecd69808e2813b329929a4c696df243a02948f7f8097cd6906cbb54cb"
+  },
+  {
+    "id": "u12-09",
+    "jugadores": 10,
+    "tecnicos": 2,
+    "huella": "ee075af781ac57022f82ab8da7e5acb97063d99927caa5347cd775463f99db28"
+  },
+  {
+    "id": "u12-penya-independent",
+    "jugadores": 9,
+    "tecnicos": 4,
+    "huella": "6fa2b319828cbcfc716739af01657b50395337721e813f25fc91ff54e6171858"
+  },
+  {
+    "id": "u9-01",
+    "jugadores": 10,
+    "tecnicos": 2,
+    "huella": "5f85fc91b80debfaab3ca2f1ddf6f10c6803187f73927ede181823aa78928180"
+  },
+  {
+    "id": "u9-02",
+    "jugadores": 11,
+    "tecnicos": 2,
+    "huella": "3473bd71fd299d37bcc3d44fb3a5202a1545c8984c642293ed968fd19e715f45"
+  },
+  {
+    "id": "u9-03",
+    "jugadores": 0,
+    "tecnicos": 0,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "u9-04",
+    "jugadores": 0,
+    "tecnicos": 2,
+    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "u9-06",
+    "jugadores": 10,
+    "tecnicos": 4,
+    "huella": "f16e7ef9c714aada851396d37e9f15f1feccee8a5376bd9a3c0d3011458f6fd1"
+  }
+]

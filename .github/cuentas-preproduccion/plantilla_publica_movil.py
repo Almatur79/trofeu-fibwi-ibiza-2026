@@ -32,6 +32,22 @@ def main():
                     assert numbers == ['1','4','6','8','9','10','11']
                 else:
                     assert all(not number for number in numbers)
+                if mode == 'verificar-dorsales':
+                    for category, team, start, stop in (
+                         (1, 'Vitoria SC', 1, 11),
+                         (5, 'SD Portmany B', 2, 20),
+                    ):
+                        page.locator('#nav > button').nth(3).tap()
+                        page.locator('#cat').select_option(index=category)
+                        page.locator('.team-search input').fill(team)
+                        page.locator('.team-directory .teamlink').first.tap()
+                        page.locator('.team-tabs button').nth(2).tap()
+                        expect(page.locator('.team-roster tbody tr')).to_have_count(stop-start)
+                        expect(page.locator('section:has(> .team-roster) > ul > li')).to_have_count(2)
+                        assert page.locator('.team-roster tbody td:first-child').all_text_contents() == [
+                            str(number) for number in range(start, stop)
+                        ]
+                        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
                 print(f'::notice::{engine}: ficha pública móvil sin sesión, plantillas existentes y dorsales de CD Génova Sub-11 comprobados.',flush=True)
 

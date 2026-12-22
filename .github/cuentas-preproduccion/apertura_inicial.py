@@ -12,9 +12,25 @@ OFFICIAL = 'https://app.trofeuibiza.com'
 CONTROL = '/api/organizacion/ventana-publica'
 
 
+def verify_public_squads(anon, teams):
+    totals = [0, 0, 0]
+    for team in teams:
+        roster = http(anon, OFFICIAL, '/api/plantilla-publicada?'+urlencode({'team':team['id']}),
+                      stage='Plantilla pública sin sesión')
+        players, coaches = roster['players'], roster['coaches']
+        require(all(set(player)=={'shirt_number','full_name'} for player in players)
+                and all(set(coach)=={'full_name'} for coach in coaches),
+                'El endpoint de plantilla expone campos fuera del alcance.')
+        totals[0] += bool(players or coaches)
+        totals[1] += len(players)
+        totals[2] += len(coaches)
+    require(totals==[16,209,48],'Los recuentos públicos no coinciden con la autorización registrada.')
+    print('::notice::53 fichas comprobadas; 16 equipos, 209 jugadores y 48 técnicos publicados.',flush=True)
+
+
 def main():
     mode = Path('.github/cuentas-preproduccion/apertura-inicial.txt').read_text().strip()
-    require(mode in ('verificar-direccion','abrir'), 'Modo desconocido.')
+    require(mode in ('verificar-direccion','abrir','publicar-plantillas'), 'Modo desconocido.')
     invitation = os.getenv('TROFEU_GATEWAY_TEST_INVITATION','').strip()
     code = os.getenv('TROFEU_PREMIOS_ADMIN_CODE','').strip()
     mask(invitation)
@@ -45,9 +61,12 @@ def main():
             require(state['matchCount']==145 and len(state['teams'])==53,'Inventario público incorrecto.')
             require(not {'players','coaches','votes','matchEvents'} & state.keys() and
                     all('photo_url' not in row for row in state['teams']),'Datos reservados en el calendario público.')
-            require(http(anon,OFFICIAL,'/api/plantilla-publicada?team='+state['teams'][0]['id'],
-                         stage='Plantillas públicas cerradas')=={'players':[],'coaches':[]},
-                    'La plantilla pública debería estar cerrada.')
+            if mode=='publicar-plantillas':
+                verify_public_squads(anon, state['teams'])
+            else:
+                require(http(anon,OFFICIAL,'/api/plantilla-publicada?team='+state['teams'][0]['id'],
+                             stage='Plantillas públicas cerradas')=={'players':[],'coaches':[]},
+                        'La plantilla pública debería estar cerrada.')
             for path in ('/api/organizacion/premios','/api/planificador/competition','/sandbox/rest/v1/players'):
                 http(anon,OFFICIAL,path,status=401,stage='Bloqueo privado con el público abierto')
             http(anon,RENDER,'/api/publico',status=401,stage='Conservar el dominio de preproducción privado')

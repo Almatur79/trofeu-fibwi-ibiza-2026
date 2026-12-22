@@ -889,7 +889,7 @@ class Handler(BaseHTTPRequestHandler):
             result = {'players':[dict(row) for row in players], 'coaches':[]}
             permission = db.execute("select has_table_privilege(current_user,'public.coaches','select') as allowed").fetchone()
             if permission['allowed']:
-                coaches = db.execute("""select full_name, role from public.coaches
+                coaches = db.execute("""select full_name from public.coaches
                     where team_id=? and published is true order by full_name, role""",(team,))
                 result['coaches'] = [dict(row) for row in coaches]
         return result

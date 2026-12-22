@@ -30,6 +30,8 @@ def verify_public_squads(anon, teams):
 
 def main():
     mode = Path('.github/cuentas-preproduccion/apertura-inicial.txt').read_text().strip()
+    if mode=='verificar-movil':
+        return
     require(mode in ('verificar-direccion','abrir','publicar-plantillas'), 'Modo desconocido.')
     invitation = os.getenv('TROFEU_GATEWAY_TEST_INVITATION','').strip()
     code = os.getenv('TROFEU_PREMIOS_ADMIN_CODE','').strip()

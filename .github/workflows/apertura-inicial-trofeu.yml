@@ -22,9 +22,17 @@ jobs:
           TROFEU_PREMIOS_ADMIN_CODE: ${{ secrets.TROFEU_PREMIOS_ADMIN_CODE }}
       - name: Comprobar ficha pública móvil sin sesión
         run: |
-          if [ "$(cat .github/cuentas-preproduccion/apertura-inicial.txt)" != publicar-plantillas ]; then exit 0; fi
+          case "$(cat .github/cuentas-preproduccion/apertura-inicial.txt)" in
+            publicar-plantillas|verificar-movil) ;;
+            *) exit 0 ;;
+          esac
+          set -Eeuo pipefail
+          trap 'echo "::error::Paso móvil interrumpido en línea ${LINENO}."' ERR
           python3 -m venv "$RUNNER_TEMP/trofeu-plantilla"
           py="$RUNNER_TEMP/trofeu-plantilla/bin/python"
           "$py" -m pip install playwright==1.51.0
-          "$py" -m playwright install --with-deps chromium webkit
+          "$py" -m playwright install --with-deps chromium webkit > "$RUNNER_TEMP/plantilla-install.log" 2>&1 || {
+            printf '::error::%s\n' "$(tail -8 "$RUNNER_TEMP/plantilla-install.log" | paste -sd ' ' -)"
+            exit 1
+          }
           "$py" .github/cuentas-preproduccion/plantilla_publica_movil.py

@@ -1,4 +1,6 @@
 """Activate the existing in-memory public window with an authorized director."""
+import hashlib
+import json
 import os
 from http.cookiejar import CookieJar
 from pathlib import Path
@@ -29,8 +31,32 @@ def verify_public_squads(anon, teams):
     print('::notice::53 fichas comprobadas; 37 equipos, 423 jugadores y 99 técnicos; 209 dorsales públicos y 214 ocultos.',flush=True)
 
 
+def verify_numbers():
+    anon = build_opener(NoRedirect())
+    expected = json.loads(Path('.github/cuentas-preproduccion/huellas-dorsales.json').read_text())
+    for team in expected:
+        roster = http(anon, OFFICIAL, '/api/plantilla-publicada?'+urlencode({'team':team['id']}),
+                      stage='Plantilla HTTPS sin sesión')
+        players, coaches = roster['players'], roster['coaches']
+        require(len(players)==team['jugadores'] and len(coaches)==team['tecnicos'],
+                'Recuento público distinto a Supabase.')
+        require(all(set(player)=={'shirt_number','full_name'} and type(player['shirt_number']) is int
+                    for player in players) and all(set(coach)=={'full_name'} for coach in coaches),
+                'El endpoint no respeta los campos de publicación.')
+        pairs = '|'.join(player['full_name'].encode().hex()+':'+str(player['shirt_number'])
+                         for player in sorted(players,key=lambda player:player['shirt_number']))
+        require(hashlib.sha256(pairs.encode()).hexdigest()==team['huella'],
+                'El nombre o dorsal público difiere de Supabase.')
+    for path in ('/sandbox/rest/v1/players','/api/plantillas/existing'):
+        http(anon, OFFICIAL, path, status=401, stage='Conservar el acceso privado')
+    print('::notice::53 fichas cotejadas: 423 nombres y dorsales coinciden con Supabase; 99 técnicos.',flush=True)
+
+
 def main():
     mode = Path('.github/cuentas-preproduccion/apertura-inicial.txt').read_text().strip()
+    if mode=='verificar-dorsales':
+        verify_numbers()
+        return
     if mode=='verificar-movil':
         return
     require(mode in ('verificar-direccion','abrir','publicar-plantillas'), 'Modo desconocido.')

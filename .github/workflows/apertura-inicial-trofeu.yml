@@ -23,7 +23,7 @@ jobs:
       - name: Comprobar ficha pública móvil sin sesión
         run: |
           case "$(cat .github/cuentas-preproduccion/apertura-inicial.txt)" in
-            publicar-plantillas|verificar-movil) ;;
+            publicar-plantillas|verificar-movil|verificar-dorsales) ;;
             *) exit 0 ;;
           esac
           set -Eeuo pipefail

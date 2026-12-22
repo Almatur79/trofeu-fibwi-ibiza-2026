@@ -8,3 +8,5 @@ Respaldo previo a la publicación inicial, con plantillas, premios y audiencia.
 Reintentar con diagnóstico saneado del respaldo previo.
 
 Fase II: renovar respaldo cifrado y certificar restauracion.
+
+Renovar copia cifrada para la certificacion intensiva.

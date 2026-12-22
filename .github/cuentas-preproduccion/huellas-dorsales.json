@@ -56,7 +56,7 @@
   {
     "id": "inf-01",
     "jugadores": 0,
-    "tecnicos": 0,
+    "tecnicos": 4,
     "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
@@ -188,7 +188,7 @@
   {
     "id": "u11-08",
     "jugadores": 7,
-    "tecnicos": 0,
+    "tecnicos": 2,
     "huella": "6a0222de9bec7578465460eb1fa3e27a3087c2591f5fab2c96aa4b6ad223214d"
   },
   {
@@ -241,9 +241,9 @@
   },
   {
     "id": "u12-03",
-    "jugadores": 0,
-    "tecnicos": 0,
-    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "jugadores": 11,
+    "tecnicos": 2,
+    "huella": "724ef6419757432e48234619e89f60d73486e245220960d89d893397fb898054"
   },
   {
     "id": "u12-04",

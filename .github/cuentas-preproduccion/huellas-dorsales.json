@@ -13,9 +13,9 @@
   },
   {
     "id": "cad-03",
-    "jugadores": 0,
+    "jugadores": 9,
     "tecnicos": 2,
-    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "huella": "1914d214b3dfa7867e5c8c39ee1b5e95b3fdbade5b9a398c8ac1959f242c5aef"
   },
   {
     "id": "cad-04",
@@ -109,9 +109,9 @@
   },
   {
     "id": "infantil-sh",
-    "jugadores": 0,
+    "jugadores": 10,
     "tecnicos": 2,
-    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "huella": "27e8be425799e4e120e9ff908d5ac94fd2fa9e650044fa9c460489c9ab70bbda"
   },
   {
     "id": "u10-01",
@@ -223,9 +223,9 @@
   },
   {
     "id": "u11-sh",
-    "jugadores": 0,
+    "jugadores": 11,
     "tecnicos": 2,
-    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "huella": "b888ddf806e95cb3ba295b3ada8f06aba9fada41060567ada097e27f0edb2380"
   },
   {
     "id": "u12-01",
@@ -259,9 +259,9 @@
   },
   {
     "id": "u12-06",
-    "jugadores": 0,
+    "jugadores": 11,
     "tecnicos": 1,
-    "huella": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "huella": "a23e6010871b3caceb2fdf467dbc8aa38a3360e35adafd4e57a5f1ccab1af74a"
   },
   {
     "id": "u12-07",

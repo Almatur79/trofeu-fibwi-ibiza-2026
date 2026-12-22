@@ -884,8 +884,10 @@ class Handler(BaseHTTPRequestHandler):
             db.execute('begin')
             if not db.execute('select 1 from public.teams where id=?',(team,)).fetchone():
                 raise ApiError(404,'Equipo desconocido.')
-            players = db.execute("""select shirt_number, full_name from public.players
-                where team_id=? and published is true order by shirt_number""",(team,))
+            players = db.execute("""select case when p.published then p.shirt_number end as shirt_number, p.full_name
+                from public.players p where p.team_id=? and
+                (p.published is true or (to_jsonb(p)->>'public_name_only')::boolean is true)
+                order by case when p.published then p.shirt_number end nulls last, p.full_name""",(team,))
             result = {'players':[dict(row) for row in players], 'coaches':[]}
             permission = db.execute("select has_table_privilege(current_user,'public.coaches','select') as allowed").fetchone()
             if permission['allowed']:

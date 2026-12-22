@@ -17,8 +17,16 @@ def main():
                 page.locator('.team-tabs button').nth(2).tap()
                 expect(page.locator('.team-roster tbody tr')).to_have_count(15)
                 expect(page.locator('section:has(> .team-roster) > ul > li')).to_have_count(3)
+                page.locator('#nav > button').nth(3).tap()
+                page.locator('#cat').select_option(index=2)
+                page.locator('.team-search input').fill('CD Génova')
+                page.locator('.team-directory .teamlink').first.tap()
+                page.locator('.team-tabs button').nth(2).tap()
+                expect(page.locator('.team-roster tbody tr')).to_have_count(7)
+                expect(page.locator('section:has(> .team-roster) > ul > li')).to_have_count(2)
+                assert all(not cell for cell in page.locator('.team-roster tbody td:first-child').all_text_contents())
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
-                print(f'::notice::{engine}: ficha pública móvil sin sesión, 15 jugadores y 3 técnicos visibles.',flush=True)
+                print(f'::notice::{engine}: ficha pública móvil sin sesión, plantilla existente y nueva plantilla con 7 dorsales ocultos verificadas.',flush=True)
 
 
 if __name__=='__main__':

@@ -13,7 +13,7 @@ CONTROL = '/api/organizacion/ventana-publica'
 
 
 def verify_public_squads(anon, teams):
-    totals = [0, 0, 0]
+    totals = [0, 0, 0, 0]
     for team in teams:
         roster = http(anon, OFFICIAL, '/api/plantilla-publicada?'+urlencode({'team':team['id']}),
                       stage='Plantilla pública sin sesión')
@@ -24,8 +24,9 @@ def verify_public_squads(anon, teams):
         totals[0] += bool(players or coaches)
         totals[1] += len(players)
         totals[2] += len(coaches)
-    require(totals==[16,209,48],'Los recuentos públicos no coinciden con la autorización registrada.')
-    print('::notice::53 fichas comprobadas; 16 equipos, 209 jugadores y 48 técnicos publicados.',flush=True)
+        totals[3] += sum(player['shirt_number'] is not None for player in players)
+    require(totals==[37,423,99,209],'Los recuentos públicos no coinciden con la autorización registrada.')
+    print('::notice::53 fichas comprobadas; 37 equipos, 423 jugadores y 99 técnicos; 209 dorsales públicos y 214 ocultos.',flush=True)
 
 
 def main():

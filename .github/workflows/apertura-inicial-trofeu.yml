@@ -9,7 +9,7 @@ concurrency: trofeu-apertura-inicial
 jobs:
   comprobar:
     if: github.repository == 'Almatur79/trofeu-fibwi-ibiza-2026' && github.ref == 'refs/heads/trabajo/certificacion-interna'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: cuentas-preproduccion
     timeout-minutes: 5
     steps:

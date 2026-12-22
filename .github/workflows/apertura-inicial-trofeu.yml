@@ -20,3 +20,11 @@ jobs:
         env:
           TROFEU_GATEWAY_TEST_INVITATION: ${{ secrets.TROFEU_GATEWAY_TEST_INVITATION }}
           TROFEU_PREMIOS_ADMIN_CODE: ${{ secrets.TROFEU_PREMIOS_ADMIN_CODE }}
+      - name: Comprobar ficha pública móvil sin sesión
+        run: |
+          if [ "$(cat .github/cuentas-preproduccion/apertura-inicial.txt)" != publicar-plantillas ]; then exit 0; fi
+          python3 -m venv "$RUNNER_TEMP/trofeu-plantilla"
+          py="$RUNNER_TEMP/trofeu-plantilla/bin/python"
+          "$py" -m pip install playwright==1.51.0
+          "$py" -m playwright install --with-deps chromium webkit
+          "$py" .github/cuentas-preproduccion/plantilla_publica_movil.py

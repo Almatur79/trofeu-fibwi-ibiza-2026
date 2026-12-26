@@ -1,1 +1,3 @@
 acceso-individual
+
+Runner fijado para Chromium de certificación.

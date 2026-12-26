@@ -391,6 +391,9 @@ func spectatorReadPath(path string) bool {
 	switch path {
 	case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/escudos", "/api/equipaciones", "/planner-core.js", "/planner-ui.js",
 		"/planificador/interfaz.js", "/planificador/estilos.css", "/lib/quiz/quiz-ui.mjs", "/lib/quiz/quiz-day.mjs", "/lib/quiz/Trofeu_Quiz_Challenge_2026.json", "/lib/audiencia.mjs", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
+		"/lib/premios.mjs", "/lib/acta-pendiente.mjs", "/lib/kit-image.mjs", "/lib/roster-admin.mjs",
+		"/lib/roster-workbook.mjs", "/lib/roster-sheet.mjs", "/lib/roster-preview.mjs",
+		"/lib/coach-preview.mjs", "/lib/roster-confirm.mjs",
 		"/lib/ibiza/marca.webp", "/lib/ibiza/ultima-hora.webp", "/lib/ibiza/afb.webp",
 		"/lib/ibiza/tribuna-sol.webp", "/lib/ibiza/veloviajes.webp", "/lib/ibiza/genova.webp",
 		"/lib/ibiza/dalt-vila.webp", "/lib/ibiza/carrer-conquista.webp", "/lib/ibiza/ses-salines.webp":
@@ -457,8 +460,9 @@ func (s *spectatorSwitch) change(w http.ResponseWriter, r *http.Request, allowed
     }
     q.Host = r.Host
     q.Header.Set("Authorization",r.Header.Get("Authorization"))
-    cookie, _ := r.Cookie(invitationCookie)
-    q.AddCookie(cookie)
+    if cookie, err := r.Cookie(invitationCookie); err == nil {
+        q.AddCookie(cookie)
+    }
     reply, err := s.client.Do(q)
     if err != nil {
         w.WriteHeader(http.StatusServiceUnavailable)
@@ -494,6 +498,45 @@ func (s *spectatorSwitch) change(w http.ResponseWriter, r *http.Request, allowed
     w.WriteHeader(http.StatusNoContent)
 }
 
+// The portal admits these requests to the existing backend authentication.
+// A Bearer header is not proof of identity.
+func (f *feed) individualOrganizationRoute(r *http.Request) bool {
+	if f.previewHost != tournamentRenderHost || r.Host != tournamentOfficialHost || r.URL.RawPath != "" {
+		return false
+	}
+	switch r.Method {
+	case http.MethodGet:
+	case http.MethodPost, http.MethodPatch, http.MethodDelete:
+		if r.Method == http.MethodDelete && r.URL.Path != spectatorControlPath {
+			return false
+		}
+		if r.Header.Get("Origin") != "https://"+tournamentOfficialHost {
+			return false
+		}
+	default:
+		return false
+	}
+	if r.Method == http.MethodPost && r.URL.Path == "/sandbox/auth/v1/token" {
+		return true
+	}
+	if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+		return false
+	}
+	p := r.URL.Path
+	switch p {
+	case "/sandbox/auth/v1/logout", "/api/escudos", "/api/equipaciones", spectatorControlPath:
+		return true
+	}
+	parts := strings.Split(p, "/")
+	for _, part := range parts[1:] {
+		if part == "" || part == "." || part == ".." {
+			return false
+		}
+	}
+	return strings.HasPrefix(p, "/sandbox/rest/v1/") || strings.HasPrefix(p, "/api/organizacion/") ||
+		strings.HasPrefix(p, "/api/planificador/") || strings.HasPrefix(p, "/api/plantillas/")
+}
+
 func (a publicAccess) middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		now := a.now()
@@ -513,10 +556,10 @@ func (a publicAccess) middleware(next http.Handler) http.Handler {
                 w.WriteHeader(http.StatusForbidden)
                 return
             }
-            a.control.change(w, r, a.private.privateAccess(r, now))
+            a.control.change(w, r, a.private.privateAccess(r, now) || a.private.individualOrganizationRoute(r))
             return
         }
-		if a.private.privateAccess(r, now) || r.URL.Path == "/acceso" {
+		if a.private.privateAccess(r, now) || a.private.individualOrganizationRoute(r) || r.URL.Path == "/acceso" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -668,6 +711,7 @@ func main() {
 	if renderPrivate {
 		mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("X-Trofeu-Gateway", "private-v1")
+			w.Header().Set("X-Trofeu-Individual-Login", "1")
 			reverse.ServeHTTP(w, r)
 		})
 	}

@@ -230,3 +230,36 @@ func TestOpenTournamentLeavesRenderAliasPrivate(t *testing.T) {
 		}
 	}
 }
+
+func TestOfficialIndividualOrganizationAdmission(t *testing.T) {
+	now := time.Now()
+	private := &feed{previewHost: tournamentRenderHost}
+	access := publicAccess{private: private, until: now.Add(time.Hour), control: &spectatorSwitch{}, now: func() time.Time { return now }}
+	route := access.middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(202)
+	}))
+	for _, c := range []struct {
+		host, method, path, auth, origin string
+		want                             int
+	}{
+		{tournamentOfficialHost, "POST", "/sandbox/auth/v1/token", "", "https://" + tournamentOfficialHost, 202},
+		{tournamentOfficialHost, "POST", "/sandbox/auth/v1/token", "", "https://other.invalid", 401},
+		{tournamentRenderHost, "POST", "/sandbox/auth/v1/token", "", "https://" + tournamentRenderHost, 401},
+		{tournamentOfficialHost, "GET", "/sandbox/rest/v1/field_assignments", "Bearer fixture", "", 202},
+		{tournamentOfficialHost, "POST", "/sandbox/rest/v1/rpc/operator_match_status", "Bearer fixture", "https://" + tournamentOfficialHost, 202},
+		{tournamentOfficialHost, "POST", "/sandbox/rest/v1/rpc/operator_match_status", "", "https://" + tournamentOfficialHost, 401},
+		{tournamentOfficialHost, "POST", "/sandbox/rest/v1/rpc/operator_match_status", "Bearer fixture", "https://other.invalid", 401},
+		{tournamentOfficialHost, "GET", "/sandbox/rest/v1/../auth/v1/token", "Bearer fixture", "", 401},
+		{tournamentOfficialHost, "GET", "/sandbox/rest/v1/%70layers", "Bearer fixture", "", 401},
+		{tournamentOfficialHost, "GET", "/api/publico", "Bearer fixture", "", 401},
+	} {
+		req := httptest.NewRequest(c.method, "https://"+c.host+c.path, nil)
+		req.Header.Set("Authorization", c.auth)
+		req.Header.Set("Origin", c.origin)
+		w := httptest.NewRecorder()
+		route.ServeHTTP(w, req)
+		if w.Code != c.want {
+			t.Errorf("%s %s: got %d want %d", c.method, c.path, w.Code, c.want)
+		}
+	}
+}

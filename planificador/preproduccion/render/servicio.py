@@ -14,7 +14,7 @@ import time
 from urllib.parse import parse_qs, quote, urlsplit
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
-from servidor import ApiError, App, Handler, connect
+from servidor import ApiError, App, Handler, SPORT, connect
 
 PRODUCTION = 'jhuxoubelvwdeipqahry'
 COOKIE = '__Host-trofeu-ensayo'
@@ -100,7 +100,24 @@ class PrivateHandler(Handler):
         else:
             self.send(405,b'', 'text/plain; charset=utf-8')
 
+    def authenticate(self, admin=False):
+        if self._individual_auth is None:
+            return super().authenticate(admin)
+        if admin and self._individual_auth[0]['role'] not in SPORT:
+            raise ApiError(403,'El cambio requiere el rol de administrador.')
+        return self._individual_auth
+
+    def individual_route(self, method, path, host):
+        if (self.server.preview_origin!='https://trofeu-ibiza-preproduccion.onrender.com'
+                or host!='app.trofeuibiza.com' or method not in ('GET','POST','PATCH')):
+            return False
+        if not re.fullmatch(r'(/[A-Za-z0-9_-]+)+',path):
+            return False
+        return path in ('/sandbox/auth/v1/logout','/api/escudos','/api/equipaciones') or path.startswith(
+            ('/sandbox/rest/v1/','/api/organizacion/','/api/planificador/','/api/plantillas/'))
+
     def dispatch(self,method):
+        self._individual_auth=None
         path=urlsplit(self.path).path
         if method=='GET' and path=='/healthz':
             return self.send(200,b'OK','text/plain; charset=utf-8')
@@ -139,6 +156,12 @@ class PrivateHandler(Handler):
         except CookieError:
             cookies.clear()
         if COOKIE not in cookies or not valid_session(self.server.invitation,cookies[COOKIE].value,int(time.time())):
+            if (self.server.preview_origin=='https://trofeu-ibiza-preproduccion.onrender.com'
+                    and host=='app.trofeuibiza.com' and method=='POST' and path=='/sandbox/auth/v1/token'):
+                return super().dispatch(method)
+            if self.individual_route(method,path,host):
+                self._individual_auth=super().authenticate()
+                return super().dispatch(method)
             if method=='GET' and path=='/':
                 return self.send(401,access_page(),'text/html; charset=utf-8')
             raise ApiError(401,'Acceso de preproducción requerido.')

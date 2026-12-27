@@ -38,9 +38,21 @@ def check(browser, device):
                     pending.append(route)
                     return
                 return route.fulfill(json={'access_token':'fixture','user':{'id':'field'}})
-            if path=='/sandbox/rest/v1/user_roles' and mode=='profile':
+            if path=='/sandbox/rest/v1/user_roles':
+                if mode=='profile':
+                    pending.append(route)
+                    return
+                return route.fulfill(json=[{'role':'field_operator','user_id':'field'}])
+            if path=='/sandbox/rest/v1/field_assignments':
+                if mode=='assignments':
+                    pending.append(route)
+                    return
+                return route.fulfill(json=[{'pitch_id':'kiko1'}])
+            if path=='/sandbox/rest/v1/matches' and mode=='matches':
                 pending.append(route)
                 return
+            if path=='/sandbox/rest/v1/matches':
+                return route.fulfill(json=[])
             file=root/path.lstrip('/')
             if file.is_file():
                 return route.fulfill(path=file,content_type='text/javascript' if path.endswith(('.mjs','.js')) else None)
@@ -73,7 +85,28 @@ def check(browser, device):
             else:
                 expect(page.get_by_text('Credenciales o sesión rechazadas.',exact=False)).to_be_visible()
             expect(page.get_by_role('button',name='Iniciar sesión')).to_be_enabled()
-    print('401, token bloqueado y perfil bloqueado: formulario disponible tras cada fallo.',flush=True)
+        mode='assignments'
+        page.get_by_label('Código personal').fill('fixture')
+        page.get_by_role('button',name='Iniciar sesión').click()
+        retry=page.get_by_role('button',name='Actualizar mis partidos')
+        expect(retry).to_be_visible()
+        for phase in ('assignments','matches'):
+            if phase=='matches':
+                mode=phase
+                retry.click()
+            for _ in range(50):
+                if pending:
+                    break
+                page.wait_for_timeout(20)
+            assert pending
+            page.clock.fast_forward(19000)
+            expect(page.locator('.operator-panel').get_by_text('El servidor no ha respondido a tiempo.',exact=False)).to_be_visible()
+            expect(retry).to_be_enabled()
+            pending.pop().abort()
+        mode='recovered'
+        retry.click()
+        expect(page.get_by_text('No tienes partidos asignados.',exact=True)).to_be_visible()
+    print('401 y bloqueos de token, perfil, asignaciones y partidos: controles disponibles y reintento verificado.',flush=True)
 
 
 with sync_playwright() as pw:

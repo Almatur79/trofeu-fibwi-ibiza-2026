@@ -7,3 +7,5 @@ Regresión del bloqueo de acceso y tiempo límite.
 Verificación HTTPS posterior a despliegue P0.
 
 Verificar alternativa AbortController.
+
+Comprobar el reintento de asignaciones y partidos tras publicar.

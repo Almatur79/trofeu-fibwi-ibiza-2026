@@ -92,26 +92,30 @@ def browsers():
         ('Dirección', credential('TROFEU_PREMIOS_ADMIN_CODE'), 'Panel privado'),
         ('Campo', credential('TROFEU_GATEWAY_TEST_CODE'), 'Responsable de campo'),
     ]
-    with sync_playwright() as pw,pw.chromium.launch() as browser:
-        for label, code, panel in profiles:
-            require(code, 'Falta una credencial autorizada de '+label+'.')
-            with browser.new_context(viewport={'width':390,'height':844},has_touch=True) as context:
-                require(not context.cookies(),'El contexto no empezó vacío.')
-                page=context.new_page()
-                page.goto(BASE+'/',wait_until='domcontentloaded',timeout=30000)
-                expect(page.locator('#total-matches')).to_have_text('145',timeout=20000)
-                welcome=page.locator('.welcome-enter')
-                if welcome.is_visible():
-                    welcome.click()
-                page.locator('#nav > button').last.click()
-                page.locator('.more-screen').get_by_role('button',name='Acceso organización').click()
-                page.get_by_label('Código personal').fill(code)
-                page.get_by_role('button',name='Iniciar sesión').click()
-                expect(page.get_by_role('heading',name=panel,exact=True)).to_be_visible(timeout=20000)
-                require(not any(c['name']=='__Host-trofeu-ensayo' for c in context.cookies()),
-                        'Se creó la cookie de invitación.')
-                page.get_by_role('button',name='Cerrar sesión',exact=True).click()
-                print(f'::notice::{label}: navegador nuevo, panel visible y sin cookie de invitación.',flush=True)
+    with sync_playwright() as pw:
+        for engine, device_name in ((pw.chromium,'Pixel 7'),(pw.webkit,'iPhone 13')):
+            with engine.launch() as browser:
+                for label, code, panel in profiles:
+                    require(code, 'Falta una credencial autorizada de '+label+'.')
+                    with browser.new_context(**pw.devices[device_name]) as context:
+                        require(not context.cookies(),'El contexto no empezó vacío.')
+                        page=context.new_page()
+                        page.goto(BASE+'/',wait_until='domcontentloaded',timeout=30000)
+                        expect(page.locator('#total-matches')).to_have_text('145',timeout=20000)
+                        require(page.evaluate("typeof accessTimeoutMs !== 'undefined' && accessTimeoutMs === 18000"),
+                                'El navegador no recibió la versión con tiempo límite.')
+                        welcome=page.locator('.welcome-enter')
+                        if welcome.is_visible():
+                            welcome.click()
+                        page.locator('#nav > button').last.click()
+                        page.locator('.more-screen').get_by_role('button',name='Acceso organización').click()
+                        page.get_by_label('Código personal').fill(code)
+                        page.get_by_role('button',name='Iniciar sesión').click()
+                        expect(page.get_by_role('heading',name=panel,exact=True)).to_be_visible(timeout=20000)
+                        require(not any(c['name']=='__Host-trofeu-ensayo' for c in context.cookies()),
+                                'Se creó la cookie de invitación.')
+                        page.get_by_role('button',name='Cerrar sesión',exact=True).click()
+                        print(f'::notice::{device_name}, {label}: panel visible, versión con plazo y sin cookie de invitación.',flush=True)
 
 
 if __name__=='__main__':

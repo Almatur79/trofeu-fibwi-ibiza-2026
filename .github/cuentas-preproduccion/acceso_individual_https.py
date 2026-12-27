@@ -161,6 +161,9 @@ def browsers():
                         page.get_by_label('Código personal').fill(code)
                         page.get_by_role('button',name='Iniciar sesión').click()
                         expect(page.get_by_role('heading',name=panel,exact=True)).to_be_visible(timeout=20000)
+                        if label=='Campo':
+                            page.locator('select[aria-label="Partido de mi campo"] option[value]:not([value=""])').first.wait_for(
+                                state='attached',timeout=20000)
                         require(not any(c['name']=='__Host-trofeu-ensayo' for c in context.cookies()),
                                 'Se creó la cookie de invitación.')
                         page.get_by_role('button',name='Cerrar sesión',exact=True).click()

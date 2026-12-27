@@ -3,3 +3,5 @@ acceso-individual
 Runner fijado para Chromium de certificación.
 
 Regresión del bloqueo de acceso y tiempo límite.
+
+Verificación HTTPS posterior a despliegue P0.

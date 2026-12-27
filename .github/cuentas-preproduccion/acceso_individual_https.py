@@ -82,6 +82,45 @@ def main():
         http(clean,BASE,'/sandbox/auth/v1/logout',headers=field,value={},status=204,stage='Cerrar sesión de campo')
 
 
+def audit_available_accounts():
+    """Only log coverage. Never print identities, codes or session tokens."""
+    from verificar_145 import config, encrypted_config
+    raw=os.getenv('TROFEU_PREPROD_145_TEST_INPUT','')
+    archive=os.getenv('TROFEU_PREPROD_145_GPG','')
+    try:
+        _, accounts=encrypted_config(raw,archive) if archive else config(raw)
+    except CheckFailed:
+        print('::notice::Paquete protegido de 11 cuentas no disponible para el cotejo individual.',flush=True)
+        return
+    admin=credential('TROFEU_PREMIOS_ADMIN_CODE')
+    candidates=[(row['code'],row['role'],row['pitch']) for row in accounts]
+    if admin and all(code!=admin for code,_,_ in candidates):
+        candidates.append((admin,None,None))
+    fields=set()
+    managers=set()
+    failures=0
+    for code,expected,pitch in candidates:
+        client=build_opener(NoRedirect())
+        headers=None
+        try:
+            headers,role=login(client,code)
+            require(not expected or expected==role,'Rol distinto al esperado.')
+            profile=http(client,BASE,PROFILE,headers=headers,stage='Identidad autenticada')[0]
+            if role=='field_operator':
+                assigned={row['pitch_id'] for row in http(client,BASE,'/sandbox/rest/v1/field_assignments',
+                                                           headers=headers,stage='Asignación de campo')}
+                require(assigned=={pitch},'Campo distinto al esperado.')
+                fields.add(pitch)
+            elif role in ('admin','superadmin'):
+                managers.add(profile['user_id'])
+        except (CheckFailed, KeyError, ValueError):
+            failures+=1
+        finally:
+            if headers:
+                http(client,BASE,'/sandbox/auth/v1/logout',headers=headers,value={},status=204,stage='Cerrar verificación')
+    print(f'::notice::Cotejo individual: {len(fields)}/9 campos, {len(managers)}/3 administraciones; {failures} intentos rechazados o incoherentes.',flush=True)
+
+
 def browsers():
     from playwright.sync_api import expect, sync_playwright
     from urllib.request import urlopen
@@ -120,6 +159,10 @@ def browsers():
 
 if __name__=='__main__':
     try:
-        browsers() if os.getenv('TROFEU_ACCESO_BROWSER')=='1' else main()
+        if os.getenv('TROFEU_ACCESO_BROWSER')=='1':
+            browsers()
+        else:
+            main()
+            audit_available_accounts()
     except Exception as exc:
         raise SystemExit(str(exc) if isinstance(exc,CheckFailed) else type(exc).__name__) from None

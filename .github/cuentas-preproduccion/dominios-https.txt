@@ -9,3 +9,5 @@ Verificación HTTPS posterior a despliegue P0.
 Verificar alternativa AbortController.
 
 Comprobar el reintento de asignaciones y partidos tras publicar.
+
+Verificación posterior con script validado.

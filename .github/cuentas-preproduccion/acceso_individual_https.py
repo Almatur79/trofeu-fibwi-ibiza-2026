@@ -143,6 +143,16 @@ def browsers():
                         expect(page.locator('#total-matches')).to_have_text('145',timeout=20000)
                         require(page.evaluate("typeof accessTimeoutMs !== 'undefined' && accessTimeoutMs === 18000"),
                                 'El navegador no recibió la versión con tiempo límite.')
+                        require(page.evaluate(""" + '"""' + """() => {
+                            const original = Object.getOwnPropertyDescriptor(AbortSignal,'timeout');
+                            try{
+                                Object.defineProperty(AbortSignal,'timeout',{value:undefined,configurable:true});
+                                return networkDeadline(5) instanceof AbortSignal;
+                            }finally{
+                                if(original)Object.defineProperty(AbortSignal,'timeout',original);
+                                else delete AbortSignal.timeout;
+                            }
+                        }""" + '"""' + """),'Falta la alternativa de plazo en la versión publicada.')
                         welcome=page.locator('.welcome-enter')
                         if welcome.is_visible():
                             welcome.click()

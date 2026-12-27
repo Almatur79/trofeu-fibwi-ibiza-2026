@@ -19,6 +19,7 @@ def check(browser, device):
     with browser.new_context(**device) as context:
         page=context.new_page()
         page.clock.install()
+        page.add_init_script("Object.defineProperty(AbortSignal, 'timeout', {value:undefined, configurable:true})")
         mode='reject'
         pending=[]
         def intercept(route):
@@ -46,6 +47,10 @@ def check(browser, device):
             return route.fulfill(status=404)
         page.route('**/*',intercept)
         page.goto('https://fixture.test/')
+        page.evaluate('window.testFallback = networkDeadline(1000)')
+        assert page.evaluate('window.testFallback.aborted') is False
+        page.clock.fast_forward(1100)
+        assert page.evaluate('window.testFallback.aborted') is True
         welcome=page.locator('.welcome-enter')
         if welcome.is_visible():
             welcome.click()

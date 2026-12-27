@@ -648,7 +648,11 @@ async function schedulePublicRefresh(resuming=false){
  },nextPublicRefresh(feedFailures,feedRetryAfter,Math.random,{quiet,resume}));
 }
 function networkDeadline(ms){
- return typeof AbortSignal.timeout==='function'?AbortSignal.timeout(ms):undefined;
+ if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function')return AbortSignal.timeout(ms);
+ if(typeof AbortController!=='function')return undefined;
+ const controller=new AbortController();
+ setTimeout(()=>controller.abort(),ms);
+ return controller.signal;
 }
 async function refresh(){if(busy)return;busy=true;try{let snapshot=null,response=null;let when=Date.now();
 if(window.TROFEU_INTEGRATED){

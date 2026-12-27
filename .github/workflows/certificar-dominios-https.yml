@@ -41,5 +41,6 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/trofeu-acceso"
           py="$RUNNER_TEMP/trofeu-acceso/bin/python"
           "$py" -m pip install playwright==1.51.0
-          "$py" -m playwright install --with-deps chromium
+          "$py" -m playwright install --with-deps chromium webkit
+          TROFEU_WEBKIT=1 "$py" tests/acceso_timeout_browser.py
           "$py" .github/cuentas-preproduccion/acceso_individual_https.py

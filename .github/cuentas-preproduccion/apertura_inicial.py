@@ -59,7 +59,7 @@ def main():
         return
     if mode=='verificar-movil':
         return
-    require(mode in ('verificar-direccion','abrir','publicar-plantillas'), 'Modo desconocido.')
+    require(mode in ('verificar-direccion','abrir','publicar-plantillas','reabrir'), 'Modo desconocido.')
     invitation = os.getenv('TROFEU_GATEWAY_TEST_INVITATION','').strip()
     code = os.getenv('TROFEU_PREMIOS_ADMIN_CODE','').strip()
     mask(invitation)
@@ -92,6 +92,15 @@ def main():
                     all('photo_url' not in row for row in state['teams']),'Datos reservados en el calendario público.')
             if mode=='publicar-plantillas':
                 verify_public_squads(anon, state['teams'])
+            elif mode=='reabrir':
+                # Reopen the already authorized spectator window after restart.
+                # Roster authorization remains unchanged; do not assume historical roster counts.
+                for team in state['teams']:
+                    roster=http(anon,OFFICIAL,'/api/plantilla-publicada?'+urlencode({'team':team['id']}),
+                                stage='Comprobar alcance público de plantillas')
+                    require(all(set(player)=={'shirt_number','full_name'} for player in roster['players'])
+                            and all(set(coach)=={'full_name'} for coach in roster['coaches']),
+                            'El endpoint de plantilla expone campos fuera del alcance.')
             else:
                 require(http(anon,OFFICIAL,'/api/plantilla-publicada?team='+state['teams'][0]['id'],
                              stage='Plantillas públicas cerradas')=={'players':[],'coaches':[]},

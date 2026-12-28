@@ -129,6 +129,30 @@ class Sub11Tests(unittest.TestCase):
                     self.assertEqual(result['team'],'A2')
                 self.assertEqual(result['criterion'],criterion)
 
+    def test_all_group_matches_count_including_group_a_last_place(self):
+        # A2 has 9/4, B2 has 6/3 but a better goal difference.
+        # Removing A2's win against A5 would wrongly give B2 the place.
+        self.scores['B2-B4']={'status':'finished','home_score':5,'away_score':0}
+        _,tables=self.calculate()
+        result=u11_second(tables)
+        by_group={row['group']:row for row in result['candidates']}
+        self.assertEqual((by_group['A']['points'],by_group['A']['played']),(9,4))
+        self.assertEqual((by_group['B']['points'],by_group['B']['played']),(6,3))
+        self.assertEqual(result['team'],'A2')
+        self.assertEqual(result['criterion'],'points')
+
+    def test_valid_awarded_result_counts_in_five_team_group_b(self):
+        # A valid official 3–0 awarded to each of four opponents is a group result.
+        for i in range(1,5):
+            team=f'B{i}'
+            mid=f'{team}-B5'
+            self.fixtures[mid]=dict(self.fixtures['B1-B2'],id=mid,
+                                    home_team_id=team,away_team_id='B5',
+                                    status='finished',home_score=3,away_score=0)
+        _,tables=self.calculate()
+        by_group={row['group']:row for row in u11_second(tables)['candidates']}
+        self.assertEqual((by_group['B']['points'],by_group['B']['played']),(9,4))
+
     def test_fair_play_penalties_are_one_two_and_three(self):
         match={'home_team_id':'A2','away_team_id':'B2'}
         yellow={'event_type':'yellow_card','team_id':'A2','player_id':'p1'}

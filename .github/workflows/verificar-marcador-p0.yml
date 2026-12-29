@@ -40,3 +40,4 @@ jobs:
           python3 -m pip install playwright==1.51.0
           python3 -m playwright install --with-deps chromium
           PYTHONPATH=.github/cuentas-preproduccion python3 tests/marcador_https_browser.py
+

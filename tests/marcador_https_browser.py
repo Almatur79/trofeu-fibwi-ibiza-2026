@@ -38,7 +38,7 @@ with sync_playwright() as playwright, playwright.chromium.launch() as browser:
     page.get_by_label('Código personal').fill(credential('TROFEU_GATEWAY_TEST_CODE'))
     page.get_by_role('button', name='Iniciar sesión').click()
     expect(page.get_by_role('heading', name='Responsable de campo', exact=True)).to_be_visible(timeout=20000)
-    page.select_option('#cat', 'u10')
+    page.locator('#cat').select_option(index=1)
     page.evaluate('openPage(10)')
     expect(page.locator('.knockout-semifinals')).to_be_visible()
     expect(page.locator('.knockout-semifinals .teamlink')).to_have_count(4, timeout=45000)

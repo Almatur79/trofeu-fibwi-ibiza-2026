@@ -632,7 +632,7 @@ function feedStatus(){
   language.value,{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Europe/Madrid'}).format(lastSnapshot):'']
   .filter(Boolean).join(' ');
 }
-const canPollPublicFeed=()=>!document.hidden&&!session&&navigator.onLine&&
+const canPollPublicFeed=()=>!document.hidden&&navigator.onLine&&
  (teamProfile||[0,1,2,3,7,8,9,10].includes(page));
 async function schedulePublicRefresh(resuming=false){
  clearTimeout(feedTimer);
@@ -1836,6 +1836,7 @@ render();
 
 document.addEventListener('visibilitychange',()=>void schedulePublicRefresh(!document.hidden));
 window.addEventListener('online',()=>void schedulePublicRefresh(true));
+window.addEventListener('pageshow',event=>{if(event.persisted)void schedulePublicRefresh(true)});
 window.addEventListener('offline',()=>{clearTimeout(feedTimer);feedTimer=undefined;feedFailures=Math.max(1,feedFailures);feedStatus();});
 language.addEventListener('change',feedStatus);
 

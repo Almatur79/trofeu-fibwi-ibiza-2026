@@ -32,3 +32,18 @@ test('espacia la lectura en calma, escalona la reanudación y respeta Retry-Afte
  assert.equal(nextPublicRefresh(0,0,()=>0.99999,{quiet:true,resume:true}),5000);
  assert.equal(nextPublicRefresh(1,45000,()=>0,{quiet:true,resume:true}),45000);
 });
+
+test('una sesión de organización refresca el marcador público y deja intacto el panel privado', async ()=>{
+ const {readFile} = await import('node:fs/promises');
+ const {runInNewContext} = await import('node:vm');
+ const html = await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const rule = html.match(/const canPollPublicFeed=\(\)=>[\s\S]*?;/)[0];
+ const context={document:{hidden:false},navigator:{onLine:true},session:{role:'field_operator'},teamProfile:null};
+ const canPoll=page=>runInNewContext(rule+'canPollPublicFeed()', {...context,page});
+ assert.equal(canPoll(1),true);
+ assert.equal(canPoll(2),true);
+ assert.equal(canPoll(10),true);
+ assert.equal(canPoll(11),false);
+ context.document.hidden=true;
+ assert.equal(canPoll(10),false);
+});

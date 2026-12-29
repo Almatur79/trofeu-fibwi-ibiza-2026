@@ -1,0 +1,31 @@
+name: Sonda HTTPS del marcador
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/workflows/sonda-marcador-p0.yml]
+permissions:
+  contents: read
+jobs:
+  publico:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comparar respuesta pública y revalidación
+        run: |
+          python3 - <<'PY'
+          import json, time, urllib.request, urllib.error
+          url='https://app.trofeuibiza.com/api/publico'
+          tag=None
+          for _ in range(3):
+              try:
+                  req=urllib.request.Request(url,headers={'If-None-Match':tag} if tag else {})
+                  with urllib.request.urlopen(req,timeout=15) as res:
+                      tag=res.headers.get('ETag')
+                      data=json.load(res)
+                      print(res.status, res.headers.get('X-Trofeu-Snapshot-Age'), tag)
+                      for m in data['matches']:
+                          if m['id']=='oficial-084' or m['phase']=='semifinal':
+                              print(*(m.get(k) for k in ('id','status','home_score','away_score','home_team_id','away_team_id')))
+              except urllib.error.HTTPError as error:
+                  print(error.code, error.headers.get('X-Trofeu-Snapshot-Age'))
+              time.sleep(4)
+          PY

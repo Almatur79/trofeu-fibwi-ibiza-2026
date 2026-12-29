@@ -1,0 +1,42 @@
+name: Validar actualización del marcador en producción
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/workflows/verificar-marcador-p0.yml]
+permissions:
+  contents: read
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    environment: cuentas-preproduccion
+    timeout-minutes: 8
+    env:
+      TROFEU_PREMIOS_ADMIN_CODE: ${{ secrets.TROFEU_PREMIOS_ADMIN_CODE }}
+      TROFEU_GATEWAY_TEST_CODE: ${{ secrets.TROFEU_GATEWAY_TEST_CODE }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Conservar la ventana pública y cotejar el marcador
+        run: |
+          PYTHONPATH=.github/cuentas-preproduccion python3 - <<'PY'
+          import json, urllib.request
+          from acceso_individual_https import BASE, main
+          main()
+          with urllib.request.urlopen(BASE+'/api/publico',timeout=15) as result:
+              data=json.load(result)
+          match=next(m for m in data['matches'] if m['id']=='oficial-084')
+          assert (match['status'],match['home_score'],match['away_score'])==('finished',3,1)
+          for category in ('u9','u10','u11','u12','infantil','cadete'):
+              semis=[m for m in data['matches'] if m['category_id']==category and m['phase']=='semifinal']
+              assert len(semis)==2
+              if category in ('u10','u11','infantil'):
+                  assert all(m['home_team_id'] and m['away_team_id'] for m in semis)
+              print('::notice::'+category+' semifinales '+str([tuple(m[k] for k in ('home_team_id','away_team_id')) for m in semis]))
+          print('::notice::oficial-084: finalizado, 3–1.')
+          PY
+      - name: Verificar actualización en una pestaña abierta con sesión de campo
+        run: |
+          python3 -m pip install playwright==1.51.0
+          python3 -m playwright install --with-deps chromium
+          PYTHONPATH=.github/cuentas-preproduccion python3 tests/marcador_https_browser.py

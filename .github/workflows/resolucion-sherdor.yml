@@ -1,0 +1,20 @@
+name: Resolución de consolación Sherdor
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/workflows/resolucion-sherdor.yml]
+permissions:
+  contents: read
+concurrency: trofeu-resolucion-sherdor
+jobs:
+  aplicar:
+    runs-on: ubuntu-24.04
+    environment: cuentas-preproduccion
+    timeout-minutes: 235
+    env:
+      TROFEU_PREMIOS_ADMIN_CODE: ${{ secrets.TROFEU_PREMIOS_ADMIN_CODE }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: python3 .github/cuentas-preproduccion/resolucion_sherdor.py

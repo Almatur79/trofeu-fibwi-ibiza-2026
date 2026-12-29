@@ -23,7 +23,7 @@ jobs:
                       data=json.load(res)
                       print(res.status, res.headers.get('X-Trofeu-Snapshot-Age'), tag)
                       for m in data['matches']:
-                          if m['id']=='oficial-084' or m['phase']=='semifinal':
+                          if m['id'] in ('oficial-100','oficial-102','oficial-131') or (m['category_id']=='cadete' and m['phase']=='consolation'):
                               print(*(m.get(k) for k in ('id','status','home_score','away_score','home_team_id','away_team_id')))
               except urllib.error.HTTPError as error:
                   print(error.code, error.headers.get('X-Trofeu-Snapshot-Age'))

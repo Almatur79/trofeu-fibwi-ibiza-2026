@@ -42,6 +42,11 @@ TEST_ACCOUNTS={'admin@trofeu.test':'admin','superadmin@trofeu.test':'superadmin'
 FIELD_IDS={r['id'] for r in rest_rows('pitches',None)}
 
 STATIC={
+        '/lib/trofeu-icon/manifest-b-v1.webmanifest':('lib/trofeu-icon/manifest-b-v1.webmanifest','application/manifest+json'),
+        '/lib/trofeu-icon/app-b-v1-180.png':('lib/trofeu-icon/app-b-v1-180.png','image/png'),
+        '/lib/trofeu-icon/app-b-v1-192.png':('lib/trofeu-icon/app-b-v1-192.png','image/png'),
+        '/lib/trofeu-icon/app-b-v1-512.png':('lib/trofeu-icon/app-b-v1-512.png','image/png'),
+        '/lib/trofeu-icon/favicon-b-v1.ico':('lib/trofeu-icon/favicon-b-v1.ico','image/x-icon'),
         '/lib/quiz/quiz-ui.mjs':('lib/quiz/quiz-ui.mjs','text/javascript; charset=utf-8'),
         '/lib/quiz/quiz-day.mjs':('lib/quiz/quiz-day.mjs','text/javascript; charset=utf-8'),
         '/lib/quiz/Trofeu_Quiz_Challenge_2026.json':('lib/quiz/Trofeu_Quiz_Challenge_2026.json','application/json; charset=utf-8'),

@@ -389,6 +389,8 @@ func reserveOperations(next http.Handler, publicLimit, loginLimit, privateLimit 
 // does not make it public. Published squads have a separate, explicit gate.
 func spectatorReadPath(path string) bool {
 	switch path {
+	case "/lib/trofeu-icon/manifest-b-v1.webmanifest", "/lib/trofeu-icon/app-b-v1-180.png", "/lib/trofeu-icon/app-b-v1-192.png", "/lib/trofeu-icon/app-b-v1-512.png", "/lib/trofeu-icon/favicon-b-v1.ico":
+		return true
 	case "/", "/index.html", "/api/publico", "/api/contenidos", "/api/escudos", "/api/equipaciones", "/planner-core.js", "/planner-ui.js",
 		"/planificador/interfaz.js", "/planificador/estilos.css", "/lib/quiz/quiz-ui.mjs", "/lib/quiz/quiz-day.mjs", "/lib/quiz/Trofeu_Quiz_Challenge_2026.json", "/lib/audiencia.mjs", "/lib/descubre-ibiza.mjs", "/lib/actualizacion-publica.mjs",
 		"/lib/premios.mjs", "/lib/acta-pendiente.mjs", "/lib/kit-image.mjs", "/lib/roster-admin.mjs",

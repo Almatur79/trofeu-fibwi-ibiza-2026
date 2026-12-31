@@ -17,3 +17,8 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 .github/cuentas-preproduccion/reapertura_enero.py
+      - name: Verificar navegación en un contexto de incógnito
+        run: |
+          python3 -m pip install playwright==1.51.0
+          python3 -m playwright install --with-deps chromium
+          python3 .github/cuentas-preproduccion/reapertura_enero_browser.py

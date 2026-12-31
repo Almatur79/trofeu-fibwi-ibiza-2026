@@ -1,0 +1,19 @@
+name: Reapertura pública de enero
+on:
+  push:
+    branches: [trabajo/certificacion-interna]
+    paths: [.github/workflows/reapertura-enero.yml]
+permissions:
+  contents: read
+jobs:
+  comprobar:
+    runs-on: ubuntu-24.04
+    environment: cuentas-preproduccion
+    timeout-minutes: 8
+    env:
+      TROFEU_PREMIOS_ADMIN_CODE: ${{ secrets.TROFEU_PREMIOS_ADMIN_CODE }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: python3 .github/cuentas-preproduccion/reapertura_enero.py

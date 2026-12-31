@@ -20,5 +20,6 @@ jobs:
       - name: Verificar navegación en un contexto de incógnito
         run: |
           python3 -m pip install playwright==1.51.0
-          python3 -m playwright install --with-deps chromium
+          python3 -m playwright install --with-deps chromium webkit
           python3 .github/cuentas-preproduccion/reapertura_enero_browser.py
+          python3 .github/cuentas-preproduccion/icono_https.py
